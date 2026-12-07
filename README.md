@@ -4,6 +4,8 @@ Implementasi MVP mabit: React + TypeScript + Vite + Tailwind dan backend Supabas
 
 Panduan penggunaan untuk peserta, panitia, fasilitator, dan operator layar: [Panduan Aplikasi Jejak Sahabat](docs/PANDUAN-APLIKASI.md).
 
+[Panduan deploy VPS dan GitHub Actions](docs/DEPLOY-VPS.md).
+
 Tindak lanjut seluruh temuan review 6 Desember, keputusan lima sesi sebagai rundown bersama, bukti uji, dan batas verifikasi: [Tindak Lanjut Review](docs/TINDAK-LANJUT-REVIEW-2026-12-06.md). Retensi database beserta prosedur backup: [Retensi Data](docs/RETENSI-DATA.md).
 
 ## Yang sudah tersedia

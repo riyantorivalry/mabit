@@ -6,7 +6,7 @@ Domain produksi adalah `man-of-islam.web.id`. Caddy menyajikan frontend dan mene
 
 1. Arahkan record A `man-of-islam.web.id` ke IPv4 VPS. Gunakan record AAAA hanya jika IPv6 VPS juga aktif. Buka TCP 80 dan 443 serta port SSH yang dipakai.
 2. Pasang Docker Engine dan Compose 2.24.4 atau lebih baru. Ikuti [instalasi manual Supabase](https://supabase.com/docs/guides/self-hosting/docker#manual-installation) dan buat kredensial produksi sebelum menjalankan stack. Gunakan versi stack dengan layanan `api-gw`, `supavisor`, dan `functions`.
-3. Tempatkan checkout aplikasi pada path tetap, misalnya `/opt/mabit`. Buat direktori publik `sudo install -d -o mabit-deploy -g mabit-deploy -m 0755 /srv/mabit-web` setelah membuat akun SSH `mabit-deploy`. Akun CI hanya perlu hak tulis di direktori ini.
+3. Tempatkan checkout aplikasi pada path tetap, misalnya `/opt/mabit`. Pasang Node.js 24 dan jalankan `npm ci` di checkout tersebut untuk memakai versi Supabase CLI dari lockfile. Buat direktori publik `sudo install -d -o mabit-deploy -g mabit-deploy -m 0755 /srv/mabit-web` setelah membuat akun SSH `mabit-deploy`. Akun CI hanya perlu hak tulis di direktori ini.
 4. Tambahkan pengaturan berikut ke `.env` Supabase di VPS dan lindungi file tersebut dengan `chmod 600 .env`. Buat nilai HMAC sekali dengan `openssl rand -hex 32` dan simpan bersama backup database.
 
 ```dotenv

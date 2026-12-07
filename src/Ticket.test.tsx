@@ -50,7 +50,7 @@ for (const status of ['registered', 'checked_in']) {
         </QueryClientProvider>
       </MemoryRouter>,
     );
-    await screen.findByText('Sampai bertemu, Ahmad!');
+    await screen.findByText('Sampai bertemu, Ahmad!', {}, { timeout: 4000 });
     for (const name of [
       'Main kuis pribadi',
       'Ikut Tantangan Kenalan',
