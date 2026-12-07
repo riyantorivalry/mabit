@@ -1,0 +1,8 @@
+.local/
+node_modules/
+dist/
+coverage/
+supabase/migrations/
+supabase/.temp/
+*.lock
+package-lock.json

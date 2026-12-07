@@ -1,0 +1,210 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { afterEach, beforeEach, it, expect, vi } from 'vitest';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Dashboard, CheckInPanel } from './StaffDashboard';
+import { checkIn, loadDashboard, manageTeams } from './api';
+vi.mock('./QrScanner', () => ({
+  default: () => <div>Camera placeholder</div>,
+}));
+vi.mock('./api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./api')>()),
+  checkIn: vi.fn(),
+  loadDashboard: vi.fn(),
+  manageTeams: vi.fn(),
+}));
+const eventId = 'd1c96752-6abe-45bb-8702-8d754ee3e815',
+  teamId = '11111111-1111-4111-8111-111111111111',
+  pid = '22222222-2222-4222-8222-222222222222';
+const participant = {
+  id: pid,
+  fullName: 'Ahmad Farhan',
+  nickname: 'Farhan',
+  phone: '+6281234567890',
+  origin: 'Bekasi',
+  status: 'registered' as const,
+  checkedInAt: null,
+  createdAt: '2026-11-14T00:00:00Z',
+  isStudying: true,
+  studyMajor: 'Informatika',
+  institution: 'Universitas A',
+  isWorking: true,
+  occupation: 'Pengembang',
+  teamId: null,
+};
+const data = {
+  rosterVersion: 4,
+  participants: [participant],
+  teams: [
+    {
+      id: teamId,
+      companionName: 'Salman Al-Farisi',
+      label: '',
+      capacity: 8,
+      count: 0,
+    },
+  ],
+};
+let client: QueryClient;
+beforeEach(() => {
+  vi.clearAllMocks();
+  client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  vi.mocked(loadDashboard).mockResolvedValue(structuredClone(data));
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+    },
+  });
+});
+afterEach(() => {
+  cleanup();
+  client.clear();
+});
+const wrap = (ui: React.ReactNode) =>
+  render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+it('requires explicit confirmation after looking up a manual ticket', async () => {
+  const user = userEvent.setup(),
+    onChecked = vi.fn();
+  const preview = {
+    participantId: pid,
+    fullName: 'Ahmad Farhan',
+    nickname: 'Farhan',
+    status: 'registered',
+    checkedInAt: null,
+    teamName: 'Salman Al-Farisi',
+    alreadyCheckedIn: false,
+  };
+  vi.mocked(checkIn)
+    .mockResolvedValueOnce(preview)
+    .mockResolvedValueOnce({
+      ...preview,
+      status: 'checked_in',
+      checkedInAt: '2026-11-14T09:00:00Z',
+    });
+  wrap(<CheckInPanel eventId={eventId} onChecked={onChecked} />);
+  await user.type(
+    screen.getByLabelText(/Atau ketik kode peserta/),
+    'JS-TICKET:' + 'a'.repeat(64),
+  );
+  await user.click(screen.getByRole('button', { name: 'Cek tiket' }));
+  expect(await screen.findByText('Ahmad Farhan')).toBeTruthy();
+  expect(checkIn).toHaveBeenCalledExactlyOnceWith(
+    eventId,
+    'a'.repeat(64),
+    false,
+  );
+  expect(onChecked).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: /Tandai sudah hadir/ }));
+  await waitFor(() =>
+    expect(checkIn).toHaveBeenLastCalledWith(eventId, 'a'.repeat(64), true),
+  );
+  await waitFor(() => expect(onChecked).toHaveBeenCalledOnce());
+  expect(await screen.findByText('SUDAH TERCATAT HADIR')).toBeTruthy();
+});
+it('rejects unrelated QR/manual data before calling the backend', async () => {
+  const user = userEvent.setup();
+  wrap(<CheckInPanel eventId={eventId} onChecked={() => {}} />);
+  await user.type(
+    screen.getByLabelText(/Atau ketik kode peserta/),
+    'not-a-ticket',
+  );
+  await user.click(screen.getByRole('button', { name: 'Cek tiket' }));
+  expect(screen.getByRole('alert').textContent).toContain('8 huruf dan angka');
+  expect(checkIn).not.toHaveBeenCalled();
+});
+it('accepts the short participant/recovery code for manual check-in and still requires confirmation', async () => {
+  const user = userEvent.setup(),
+    onChecked = vi.fn();
+  vi.mocked(checkIn).mockResolvedValueOnce({
+    participantId: pid,
+    fullName: 'Ahmad Farhan',
+    nickname: 'Farhan',
+    status: 'registered',
+    checkedInAt: null,
+    teamName: null,
+    alreadyCheckedIn: false,
+  });
+  wrap(<CheckInPanel eventId={eventId} onChecked={onChecked} />);
+  await user.type(
+    screen.getByLabelText(/Atau ketik kode peserta/),
+    'abcd-efgh',
+  );
+  await user.click(screen.getByRole('button', { name: 'Cek tiket' }));
+  expect(await screen.findByText('Ahmad Farhan')).toBeTruthy();
+  expect(checkIn).toHaveBeenCalledExactlyOnceWith(eventId, 'ABCDEFGH', false);
+  expect(onChecked).not.toHaveBeenCalled();
+});
+it('surfaces failed confirmation without claiming attendance success', async () => {
+  const user = userEvent.setup();
+  vi.mocked(checkIn)
+    .mockResolvedValueOnce({
+      participantId: pid,
+      fullName: 'Ahmad Farhan',
+      nickname: 'Farhan',
+      status: 'registered',
+      checkedInAt: null,
+      teamName: null,
+      alreadyCheckedIn: false,
+    })
+    .mockRejectedValueOnce(new Error('Koneksi terputus'));
+  const onChecked = vi.fn();
+  wrap(<CheckInPanel eventId={eventId} onChecked={onChecked} />);
+  await user.type(
+    screen.getByLabelText(/Atau ketik kode peserta/),
+    'a'.repeat(64),
+  );
+  await user.click(screen.getByRole('button', { name: 'Cek tiket' }));
+  await user.click(
+    await screen.findByRole('button', { name: /Tandai sudah hadir/ }),
+  );
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  expect(onChecked).not.toHaveBeenCalled();
+  expect(screen.queryByText('SUDAH TERCATAT HADIR')).toBeNull();
+});
+it('searches roster and submits a reasoned group assignment with the opened version', async () => {
+  const user = userEvent.setup();
+  vi.mocked(manageTeams).mockResolvedValue();
+  wrap(<Dashboard eventId={eventId} userId="admin" title="Test" />);
+  expect(await screen.findByText('Ahmad Farhan')).toBeTruthy();
+  await user.type(screen.getByLabelText('Cari peserta'), 'unknown');
+  expect(
+    screen.getByText(
+      'Belum ada yang cocok. Coba ubah pencarian atau pilihannya.',
+    ),
+  ).toBeTruthy();
+  await user.clear(screen.getByLabelText('Cari peserta'));
+  await user.click(screen.getByRole('button', { name: /Detail/ }));
+  expect(screen.getByRole('dialog')).toBeTruthy();
+  await user.selectOptions(screen.getByLabelText('Kelompok sahabat'), teamId);
+  await user.type(
+    screen.getByLabelText('Kenapa masuk atau pindah kelompok ini?'),
+    'Pembagian awal',
+  );
+  await user.click(screen.getByRole('button', { name: 'Simpan kelompok' }));
+  await waitFor(() =>
+    expect(manageTeams).toHaveBeenCalledWith(eventId, 4, 'assign', {
+      participantId: pid,
+      teamId,
+      reason: 'Pembagian awal',
+    }),
+  );
+});
+it('never exposes stale participant data after access fails', async () => {
+  wrap(<Dashboard eventId={eventId} userId="admin" title="Test" />);
+  expect(await screen.findByText('Ahmad Farhan')).toBeTruthy();
+  vi.mocked(loadDashboard).mockRejectedValue(new Error('Akses dicabut'));
+  await client.invalidateQueries({ queryKey: ['staff-dashboard'] });
+  expect(await screen.findByText('Akses dicabut')).toBeTruthy();
+  expect(screen.queryByText('Ahmad Farhan')).toBeNull();
+});

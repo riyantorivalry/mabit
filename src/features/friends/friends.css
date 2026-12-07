@@ -1,0 +1,68 @@
+.friend-fields {
+  border: 0;
+  padding: 0;
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  max-width: 700px;
+}
+.friend-code code {
+  display: block;
+  font-size: 30px;
+  letter-spacing: 3px;
+  color: #53763e;
+  margin: 18px 0;
+}
+.friend-code p {
+  font-size: 13px;
+  line-height: 1.8;
+}
+.friend-leaderboard {
+  padding-left: 0;
+  list-style: none;
+}
+.friend-leaderboard li {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 0;
+  border-bottom: 1px solid #e0e6d8;
+  font-size: 14px;
+}
+.friend-entry {
+  padding: 18px 0;
+  border-bottom: 1px solid #e0e6d8;
+}
+.friend-entry h3 {
+  font-size: 20px;
+}
+.friend-entry p {
+  font-size: 13px;
+  line-height: 1.8;
+}
+.friends-panel h1 {
+  font-size: 38px;
+}
+.feature-shell .game-header {
+  flex-wrap: wrap;
+}
+@media (max-width: 600px) {
+  .friends-panel h1 {
+    font-size: 29px;
+  }
+  .friend-leaderboard li {
+    flex-wrap: wrap;
+  }
+  .friend-fields .primary {
+    width: 100%;
+  }
+}
+
+.friend-portrait {
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid #e2dabc;
+  margin-bottom: 12px;
+}

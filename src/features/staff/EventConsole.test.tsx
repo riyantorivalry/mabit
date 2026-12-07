@@ -1,0 +1,108 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { it, afterEach, expect, vi } from 'vitest';
+import {
+  render,
+  screen,
+  cleanup,
+  fireEvent,
+  waitFor,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import EventConsole from './EventConsole';
+const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+vi.mock('./api', () => ({ staffClient: { rpc } }));
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+function mount() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+  render(
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <EventConsole userId="admin" />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+}
+it('creates schedules in WIB and stores UTC independently of the browser timezone', async () => {
+  rpc.mockImplementation(async (name: string) => ({
+    data:
+      name === 'get_managed_events'
+        ? { canCreate: true, events: [] }
+        : { id: 'event', slug: 'mabit-uji' },
+    error: null,
+  }));
+  mount();
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'Buat acara baru' }),
+  );
+  await user.type(screen.getByLabelText('Nama acara'), 'Mabit uji');
+  await user.type(screen.getByLabelText('Lokasi'), 'Depok DIY');
+  await user.type(
+    screen.getByLabelText('Cerita singkat acara'),
+    'Kajian pemuda',
+  );
+  fireEvent.change(screen.getByLabelText('Mulai (WIB)'), {
+    target: { value: '2026-12-01T18:00' },
+  });
+  fireEvent.change(screen.getByLabelText('Selesai (WIB)'), {
+    target: { value: '2026-12-02T06:00' },
+  });
+  await user.click(screen.getByRole('button', { name: 'Simpan acara' }));
+  await waitFor(() =>
+    expect(rpc).toHaveBeenCalledWith('manage_event', {
+      p_id: null,
+      p_version: 0,
+      p_payload: {
+        title: 'Mabit uji',
+        slug: 'mabit-uji',
+        description: 'Kajian pemuda',
+        location: 'Depok DIY',
+        startsAt: '2026-12-01T11:00:00.000Z',
+        endsAt: '2026-12-01T23:00:00.000Z',
+        capacity: 100,
+        registrationOpen: true,
+      },
+    }),
+  );
+});
+it('shows event-specific registration links without letting a facilitator create events', async () => {
+  rpc.mockResolvedValue({
+    data: {
+      canCreate: false,
+      events: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          slug: 'acara-dua',
+          title: 'Acara kedua',
+          description: 'Kajian',
+          location: 'Depok',
+          startsAt: null,
+          endsAt: null,
+          status: 'live',
+          registrationOpen: true,
+          capacity: 100,
+          version: 0,
+          canEdit: false,
+        },
+      ],
+    },
+    error: null,
+  });
+  mount();
+  await screen.findByText('Acara kedua');
+  expect(
+    (screen.getByLabelText('Link pendaftaran') as HTMLInputElement).value,
+  ).toContain('/e/acara-dua');
+  expect(screen.queryByRole('button', { name: 'Buat acara baru' })).toBeNull();
+  expect(
+    screen.queryByRole('button', { name: 'Ubah jadwal & data' }),
+  ).toBeNull();
+});

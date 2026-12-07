@@ -1,0 +1,270 @@
+.projector .projection-session {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #d6bd754d;
+  border-radius: 22px;
+  padding: 18px 26px 22px;
+  margin: 0 0 24px;
+  text-align: left;
+  background: linear-gradient(112deg, #244c47 0%, #173b3a 58%, #233f37 100%);
+  box-shadow:
+    0 16px 45px #061f2733,
+    inset 0 1px #fff1;
+  animation: session-arrive 0.5s ease-out;
+}
+.projector .projection-session::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 440px;
+  height: 440px;
+  right: -130px;
+  top: -320px;
+  border: 1px solid #d4bf7040;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 42px #d4bf7008,
+    0 0 0 84px #d4bf7005;
+  pointer-events: none;
+}
+.projector .session-identity {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  color: #c0cdb3;
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: 1.2px;
+}
+.projector .session-identity > span:first-child {
+  overflow-wrap: anywhere;
+}
+.projector .session-identity > span:last-child {
+  color: #d9c68b;
+  white-space: nowrap;
+  font-size: 13px;
+  letter-spacing: 2px;
+}
+.projector .session-hero {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr) 260px;
+  gap: 24px;
+  align-items: center;
+  margin-top: 17px;
+}
+.projector .session-index {
+  display: grid;
+  place-items: center;
+  padding-right: 22px;
+  border-right: 1px solid #dbc78e40;
+}
+.projector .session-index strong {
+  font-size: 78px;
+  line-height: 0.95;
+  font-weight: 500;
+  letter-spacing: -5px;
+  color: #f1d99e;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 3px 30px #d7b96b22;
+}
+.projector .session-index > span {
+  font-size: 14px;
+  color: #c5cba8;
+  letter-spacing: 1px;
+  margin-top: 10px;
+}
+.projector .session-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #d8e5c4;
+  background: #c1d89a12;
+  border: 1px solid #c1d89a35;
+  padding: 5px 12px;
+  border-radius: 99px;
+  font-size: 16px;
+}
+.projector .session-status > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #b8d99a;
+  animation: session-pulse 2.8s ease-in-out infinite;
+}
+.projector .is-ended .session-status {
+  color: #f0d994;
+  background: #dfc47f12;
+  border-color: #dfc47f50;
+}
+.projector .session-heading h1 {
+  font-family: Georgia, serif;
+  font-size: clamp(32px, 2.8vw, 48px);
+  line-height: 1.12;
+  letter-spacing: -0.8px;
+  color: #fff0cf;
+  font-weight: 400;
+  margin: 10px 0 8px;
+  overflow-wrap: anywhere;
+}
+.projector .session-heading p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.4;
+  color: #c2d1b9;
+}
+.projector .session-heading p svg {
+  color: #ead191;
+  flex-shrink: 0;
+}
+.projector .session-journey {
+  text-align: center;
+  padding-left: 8px;
+}
+.projector .session-journey > span {
+  display: block;
+  color: #c6cfad;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+}
+.projector .session-journey ol {
+  display: flex;
+  justify-content: space-between;
+  list-style: none;
+  padding: 0;
+  margin: 15px 0 12px;
+  position: relative;
+  gap: 8px;
+}
+.projector .session-journey ol::before {
+  content: '';
+  position: absolute;
+  height: 1px;
+  background: #d2c28845;
+  left: 20px;
+  right: 20px;
+  top: 20px;
+  z-index: -1;
+}
+.projector .session-journey li > span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #244642;
+  color: #9db4a2;
+  border: 1px solid #b9c7a738;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.projector .session-journey li.is-done > span {
+  background: #dfc587;
+  border-color: #e4ce99;
+  color: #23483f;
+}
+.projector .session-journey li.is-current > span {
+  border-color: #e6ce8b;
+  color: #f4dfaa;
+  box-shadow: 0 0 0 4px #e6ce8b12;
+}
+.projector .session-journey small {
+  color: #aebfa5;
+  font-size: 14px;
+}
+.projector .projection-session.is-compact {
+  padding: 12px 20px;
+  margin-bottom: 16px;
+}
+.projector .is-compact .session-identity,
+.projector .is-compact .session-journey,
+.projector .is-compact .session-index > span,
+.projector .is-compact .session-heading > p {
+  display: none;
+}
+.projector .is-compact .session-hero {
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+}
+.projector .is-compact .session-index {
+  padding-right: 12px;
+}
+.projector .is-compact .session-index strong {
+  font-size: 36px;
+  letter-spacing: -1px;
+}
+.projector .is-compact .session-heading {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.projector .is-compact .session-heading h1 {
+  margin: 0;
+  font-size: 24px;
+}
+@media (min-width: 1000px) and (max-height: 850px) {
+  .projector .projection-session {
+    padding: 12px 20px 14px;
+    margin-bottom: 14px;
+  }
+  .projector .session-hero {
+    margin-top: 10px;
+    gap: 20px;
+  }
+  .projector .session-index strong {
+    font-size: 68px;
+  }
+  .projector .session-heading h1 {
+    font-size: 34px;
+    margin: 8px 0 5px;
+  }
+  .projector .session-journey small {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .projector .session-hero {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .projector .session-journey {
+    display: none;
+  }
+  .projector .session-identity > span:last-child {
+    display: none;
+  }
+  .projector .session-index strong {
+    font-size: 58px;
+  }
+  .projector .session-index {
+    padding-right: 12px;
+  }
+  .projector .session-heading h1 {
+    font-size: 30px;
+  }
+}
+@keyframes session-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes session-pulse {
+  50% {
+    box-shadow: 0 0 0 6px #b8d99a14;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .projector .projection-session,
+  .projector .session-status > i {
+    animation: none;
+  }
+}

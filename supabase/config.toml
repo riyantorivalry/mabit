@@ -1,0 +1,32 @@
+project_id = "jejak-sahabat"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+enable_anonymous_sign_ins = true
+
+[functions.registration]
+verify_jwt = false
+
+[functions.check-in]
+verify_jwt = false
+
+[functions.staff-admin]
+verify_jwt = false
+
+[functions.push-message]
+verify_jwt = false

@@ -1,0 +1,307 @@
+.projector .lentera-panel.projection-energy {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 44px;
+  max-width: none;
+  padding: 24px 30px;
+  margin: 0 0 23px;
+  border-radius: 22px;
+  border: 1px solid #d2ba7640;
+  background:
+    radial-gradient(ellipse at 13% 10%, #d9bc7220, transparent 55%),
+    linear-gradient(105deg, #234641, #153838);
+  box-shadow:
+    inset 0 1px #fff1,
+    0 10px 30px #041d251f;
+  text-align: left;
+}
+.projector .lentera-total {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.projector .lentera-flame {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 74px;
+  height: 90px;
+  color: #f0d18b;
+  border-radius: 36px 36px 24px 24px;
+  border: 1px solid #e5c57a55;
+  background: linear-gradient(150deg, #d0b46e22, #d0b46e05);
+  box-shadow: 0 0 35px #dec47c12;
+}
+.projector .lentera-eyebrow {
+  color: #d3c99d;
+  font-size: 15px;
+  letter-spacing: 2px;
+}
+.projector .lentera-value {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+}
+.projector .lentera-value strong {
+  font-family: Georgia, serif;
+  font-size: 92px;
+  line-height: 1;
+  font-weight: 400;
+  color: #f5dfac;
+  letter-spacing: -3px;
+  font-variant-numeric: tabular-nums;
+}
+.projector .lentera-value > span {
+  font-size: 29px;
+  color: #b6c5a7;
+  font-variant-numeric: tabular-nums;
+}
+.projector .lentera-total p {
+  margin: 7px 0 0;
+  font-size: 17px;
+  color: #c0cfb7;
+}
+.projector .lentera-goal {
+  padding-left: 34px;
+  border-left: 1px solid #b7c29430;
+}
+.projector .goal-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 13px;
+  gap: 16px;
+}
+.projector .goal-heading > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #d9d5af;
+  font-size: 15px;
+  letter-spacing: 1.5px;
+}
+.projector .goal-heading > b {
+  font-size: 34px;
+  font-weight: 500;
+  color: #efd99b;
+  font-variant-numeric: tabular-nums;
+}
+.projector .goal-heading small {
+  font-size: 20px;
+  margin-left: 3px;
+}
+.projector .goal-meter {
+  position: relative;
+}
+.projector .goal-meter progress {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.projector .goal-track {
+  height: 13px;
+  border-radius: 20px;
+  background: #071e266b;
+  border: 1px solid #c9d6af24;
+  padding: 2px;
+  overflow: hidden;
+}
+.projector .goal-track > span {
+  display: block;
+  min-width: 0;
+  height: 100%;
+  border-radius: 20px;
+  background: linear-gradient(90deg, #899b68, #e4c77f, #f6e5b7);
+  box-shadow: 0 0 16px #ead18966;
+  transition: width 0.8s ease;
+}
+.projector .goal-message {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #bccdb4;
+  font-size: 18px;
+  line-height: 1.4;
+  margin-top: 15px;
+}
+.projector .goal-message > svg {
+  color: #dcc387;
+  flex-shrink: 0;
+}
+.projector .goal-message b {
+  color: #e9dcad;
+  font-weight: 500;
+}
+.projector .goal-reached {
+  border-color: #e7cf8c80;
+}
+.projector .projector-content .projection-teams > .section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 15px;
+}
+.projector .projection-teams .group-grid-title {
+  text-align: left;
+  font-size: 20px;
+  color: #ecdfb9;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.projector .projection-teams .group-grid-meta {
+  font-size: 15px;
+  color: #aebfa8;
+  letter-spacing: 0.5px;
+}
+.projector .projection-teams > .projection-group-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+.projector .projection-teams .projection-group-grid article {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #bec99e38;
+  border-radius: 17px;
+  padding: 16px 14px;
+  background: linear-gradient(150deg, #2b4d47b3, #143636);
+  box-shadow:
+    inset 0 1px #fff1,
+    0 10px 24px #071d221a;
+  text-align: left;
+}
+.projector .projection-teams .projection-group-grid article.has-light {
+  border-color: #dfc17d77;
+  background:
+    radial-gradient(ellipse at 10% 0%, #d9bb6d17, transparent 70%),
+    linear-gradient(150deg, #2b4d47, #173b36);
+}
+.projector .group-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.projector .group-card-top > svg {
+  color: #d2bf83;
+  flex-shrink: 0;
+}
+.projector .group-card-top > span {
+  font-size: 12px;
+  color: #c3cfae;
+  padding: 4px 7px;
+  background: #b5c99c12;
+  border: 1px solid #c4cfac25;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.projector .projection-teams .projection-group-grid h3 {
+  min-height: 2.4em;
+  font-size: 24px;
+  line-height: 1.2;
+  margin: 12px 0;
+  color: #f0e5c8;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.projector .group-card-score {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.projector .group-card-score > svg {
+  align-self: center;
+  color: #e2c781;
+}
+.projector .group-card-score b {
+  font-size: 38px;
+  line-height: 1;
+  color: #e9d5a0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.projector .group-card-score span {
+  color: #b5c7af;
+  font-size: 14px;
+}
+.projector .projection-group-grid .mission-dots {
+  justify-content: stretch;
+  gap: 5px;
+}
+.projector .projection-group-grid .mission-dots i {
+  flex: 1;
+  height: 5px;
+  width: auto;
+  border-radius: 10px;
+  background: #bed0a61c;
+}
+.projector .projection-group-grid .mission-dots i.lit {
+  background: linear-gradient(90deg, #b2c18a, #ebd19a);
+  box-shadow: 0 0 9px #d8c57a30;
+}
+@media (min-width: 1000px) and (max-height: 850px) {
+  .projector .lentera-panel.projection-energy {
+    padding: 17px 24px;
+    gap: 30px;
+    margin-bottom: 16px;
+  }
+  .projector .lentera-value strong {
+    font-size: 72px;
+  }
+  .projector .lentera-flame {
+    width: 62px;
+    height: 78px;
+  }
+  .projector .lentera-total p {
+    font-size: 16px;
+    margin-top: 5px;
+  }
+  .projector .goal-message {
+    margin-top: 11px;
+    font-size: 17px;
+  }
+  .projector .projection-teams .projection-group-grid article {
+    padding: 12px;
+  }
+  .projector .projection-teams .projection-group-grid h3 {
+    font-size: 22px;
+    margin: 9px 0;
+  }
+  .projector .group-card-score b {
+    font-size: 32px;
+  }
+  .projector .projector-content .projection-teams > .section-label {
+    margin: 0 0 12px;
+  }
+  .projector .projection-group-grid .group-card-score {
+    margin-bottom: 10px;
+  }
+}
+@media (max-width: 1000px) {
+  .projector .lentera-panel.projection-energy {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .projector .lentera-goal {
+    padding: 0;
+    border-left: 0;
+  }
+  .projector .projection-teams > .projection-group-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .projector .projector-content .projection-teams > .section-label {
+    flex-wrap: wrap;
+  }
+  .projector .lentera-value strong {
+    font-size: 70px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .projector .goal-track > span {
+    transition: none;
+  }
+}

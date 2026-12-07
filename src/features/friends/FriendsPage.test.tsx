@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { FriendsPanel } from './FriendsPage';
+const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+vi.mock('../../lib/supabase', () => ({ supabase: { rpc } }));
+vi.mock('../staff/api', () => ({ staffClient: { rpc } }));
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+const data = {
+  code: 'ABC123',
+  canSubmit: true,
+  blockReason: null,
+  rankingState: 'live',
+  count: 0,
+  leaderboard: [],
+  entries: [],
+};
+function mount(staff = false) {
+  const cache = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+  return render(
+    <QueryClientProvider client={cache}>
+      <FriendsPanel eventId="event" userId="user" staff={staff} />
+    </QueryClientProvider>,
+  );
+}
+it('submits a consensual acquaintance with hobbies, likes, and dislikes', async () => {
+  rpc.mockImplementation(async (name: string) => ({
+    data: name === 'get_friend_snapshot' ? data : null,
+    error: null,
+  }));
+  mount();
+  const user = userEvent.setup();
+  await screen.findByText('K-ABC123');
+  for (const [label, value] of [
+    ['Kode kenalan teman', 'K-DEF456'],
+    ['Nama panggilan teman', 'Budi'],
+    ['Asal kota / komunitas', 'Bekasi'],
+    ['Hobi temanmu', 'Membaca'],
+    ['Hal yang disukai', 'Buku'],
+    ['Hal yang tidak disukai', 'Berisik'],
+  ])
+    await user.type(screen.getByLabelText(label), value);
+  await user.click(screen.getByRole('checkbox'));
+  await user.click(screen.getByRole('button', { name: 'Catat kenalan' }));
+  await waitFor(() =>
+    expect(rpc).toHaveBeenCalledWith('add_acquaintance', {
+      p_event: 'event',
+      p_payload: {
+        code: 'K-DEF456',
+        nickname: 'Budi',
+        origin: 'Bekasi',
+        hobby: 'Membaca',
+        likes: 'Buku',
+        dislikes: 'Berisik',
+        met: true,
+      },
+    }),
+  );
+  await screen.findByText(/Kenalan sudah dicatat/);
+});
+it('shows the staff leaderboard without exposing private notes or form', async () => {
+  rpc.mockResolvedValue({
+    data: {
+      ...data,
+      leaderboard: [{ rank: 1, nickname: 'Ahmad', count: 12 }],
+      entries: [
+        { id: 'secret', nickname: 'PRIVATE NOTE', hobby: 'PRIVATE HOBBY' },
+      ],
+    },
+    error: null,
+  });
+  mount(true);
+  await screen.findByText('1. Ahmad');
+  expect(screen.queryByText('PRIVATE NOTE')).toBeNull();
+  expect(screen.queryByText('PRIVATE HOBBY')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Catat kenalan' })).toBeNull();
+});

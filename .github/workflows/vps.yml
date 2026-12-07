@@ -1,0 +1,79 @@
+name: Build and deploy to VPS
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Build frontend
+        env:
+          VITE_SUPABASE_URL: https://man-of-islam.web.id
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          VITE_EVENT_SLUG: jejak-sahabat
+          VITE_PUSH_PUBLIC_KEY: ${{ vars.PUSH_PUBLIC_KEY }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            : "${VITE_SUPABASE_PUBLISHABLE_KEY:?Configure the repository variable before deploying}"
+          fi
+          npm run build
+      - if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend
+          path: dist/
+          if-no-files-found: error
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: mabit-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend
+          path: dist
+      - name: Publish over SSH
+        env:
+          VPS_HOST: ${{ vars.VPS_HOST }}
+          VPS_USER: ${{ vars.VPS_USER }}
+          VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          : "${VPS_HOST:?}" "${VPS_USER:?}" "${VPS_SSH_KEY:?}" "${VPS_KNOWN_HOSTS:?}"
+          umask 077
+          key_dir=$(mktemp -d)
+          trap 'rm -rf "$key_dir"' EXIT
+          printf '%s\n' "$VPS_SSH_KEY" > "$key_dir/key"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$key_dir/known_hosts"
+          release="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          tar -C dist -czf - . |
+            ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o "UserKnownHostsFile=$key_dir/known_hosts" -i "$key_dir/key" \
+              -p "$VPS_PORT" -l "$VPS_USER" -- "$VPS_HOST" \
+              "set -eu; cd /srv/mabit-web; umask 022;
+               mkdir -p releases; mkdir releases/$release;
+               tar -xzf - -C releases/$release;
+               test -s releases/$release/index.html;
+               ln -s releases/$release .current-$release;
+               mv -Tf .current-$release current"
+          curl --fail --silent --show-error --retry 3 \
+            https://man-of-islam.web.id/e/jejak-sahabat > /dev/null

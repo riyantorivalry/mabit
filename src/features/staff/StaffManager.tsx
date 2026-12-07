@@ -1,0 +1,302 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Eye, EyeOff, RefreshCw, UserPlus } from 'lucide-react';
+import { z } from 'zod';
+import { staffClient } from './api';
+const schema = z.object({
+  version: z.number(),
+  members: z.array(
+    z.object({
+      userId: z.uuid(),
+      email: z.string(),
+      name: z.string(),
+      role: z.string(),
+      active: z.boolean(),
+    }),
+  ),
+});
+const roles: Record<string, string> = {
+  admin: 'Admin acara',
+  facilitator: 'Pendamping kelompok',
+  station_guard: 'Penjaga pos',
+  display: 'Layar proyektor',
+  moderator: 'Moderator',
+};
+const errors: Record<string, string> = {
+  FORBIDDEN: 'Hanya admin acara yang bisa mengelola panitia.',
+  LAST_ADMIN:
+    'Minimal satu admin harus tetap aktif. Tambahkan admin lain dulu, ya.',
+  VERSION_CONFLICT: 'Daftar panitia sudah berubah. Muat ulang, lalu coba lagi.',
+  EMAIL_EXISTS:
+    'Email ini sudah punya akun. Pilih “Pakai akun yang sudah ada” untuk memberinya akses, tanpa mengganti kata sandi.',
+  ACCOUNT_NOT_FOUND: 'Akun dengan email ini belum ada. Pilih “Buat akun baru”.',
+  VALIDATION_ERROR:
+    'Cek nama, email, dan kata sandinya. Kata sandi minimal 10 karakter.',
+  RATE_LIMITED: 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.',
+};
+const message = (text: string) =>
+  new Error(
+    errors[Object.keys(errors).find((k) => text.includes(k)) ?? ''] ??
+      'Belum berhasil. Cek koneksi, lalu coba lagi, ya.',
+  );
+export default function StaffManager({
+  eventId,
+  userId,
+}: {
+  eventId: string;
+  userId: string;
+}) {
+  const cache = useQueryClient(),
+    queryKey = ['staff-management', userId, eventId];
+  const query = useQuery({
+    queryKey,
+    queryFn: async () => {
+      const { data, error } = await staffClient!.rpc('get_event_staff', {
+        p_event: eventId,
+      });
+      if (error) throw message(error.message);
+      return schema.parse(data);
+    },
+    retry: false,
+  });
+  const [operation, setOperation] = useState<'create' | 'grant'>('create'),
+    [name, setName] = useState(''),
+    [email, setEmail] = useState(''),
+    [password, setPassword] = useState(''),
+    [role, setRole] = useState('facilitator'),
+    [visible, setVisible] = useState(false),
+    [notice, setNotice] = useState('');
+  const refresh = async () => {
+    await cache.invalidateQueries({ queryKey });
+    await cache.invalidateQueries({ queryKey: ['game', 'staff'] });
+  };
+  const create = useMutation({
+    gcTime: 0,
+    mutationFn: async () => {
+      const { error } = await staffClient!.functions.invoke('staff-admin', {
+        body: {
+          eventId,
+          version: query.data!.version,
+          operation,
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          ...(operation === 'create' ? { password } : {}),
+          role,
+        },
+      });
+      if (error) {
+        let code = '';
+        try {
+          code = (await error.context?.json())?.code;
+        } catch {}
+        throw message(code);
+      }
+    },
+    onSuccess: async () => {
+      setNotice(
+        operation === 'create'
+          ? 'Akun panitia sudah dibuat. Panitia bisa langsung masuk dengan email dan kata sandi yang tadi kamu isi.'
+          : 'Akses acara sudah ditambahkan. Kata sandi akun tetap sama.',
+      );
+      setName('');
+      setEmail('');
+      setPassword('');
+      setVisible(false);
+      await refresh();
+    },
+    onSettled: () => {
+      setPassword('');
+    },
+    onError: () => void cache.invalidateQueries({ queryKey }),
+  });
+  const toggle = useMutation({
+    mutationFn: async (member: z.infer<typeof schema>['members'][number]) => {
+      const { error } = await staffClient!.rpc('manage_event_staff', {
+        p_event: eventId,
+        p_user: member.userId,
+        p_role: member.role,
+        p_active: !member.active,
+        p_version: query.data!.version,
+      });
+      if (error) throw message(error.message);
+    },
+    onSuccess: async () => {
+      setNotice('Akses panitia sudah diperbarui.');
+      await refresh();
+      await cache.invalidateQueries({ queryKey: ['staff-dashboard'] });
+    },
+    onError: () => void cache.invalidateQueries({ queryKey }),
+  });
+  if (query.isPending) return <p role="status">Memuat daftar panitia…</p>;
+  if (query.error || !query.data)
+    return (
+      <div className="game-panel">
+        <p role="alert">{query.error?.message}</p>
+        <button className="secondary" onClick={() => void query.refetch()}>
+          Coba lagi
+        </button>
+      </div>
+    );
+  const pending = create.isPending || toggle.isPending;
+  return (
+    <section className="staff-manager">
+      <div className="section-toolbar">
+        <div>
+          <div className="section-label">ADMIN CONSOLE</div>
+          <h2>Kelola panitia acara.</h2>
+          <p className="muted">
+            Buat akun baru atau beri akses acara ke akun yang sudah ada.
+          </p>
+        </div>
+        <button
+          className="secondary"
+          disabled={pending}
+          onClick={() => void query.refetch()}
+        >
+          <RefreshCw size={16} />
+          Muat ulang
+        </button>
+      </div>
+      {notice && (
+        <p className="staff-success" role="status">
+          {notice}
+        </p>
+      )}
+      {(create.error || toggle.error) && (
+        <p role="alert" className="alert">
+          {create.error?.message || toggle.error?.message}
+        </p>
+      )}
+      <form
+        className="game-panel"
+        onSubmit={(e) => {
+          e.preventDefault();
+          create.mutate();
+        }}
+      >
+        <h3>
+          <UserPlus size={18} /> Tambah panitia
+        </h3>
+        <fieldset disabled={pending} className="staff-account-fields">
+          <label className="field">
+            Jenis penambahan
+            <select
+              value={operation}
+              onChange={(e) => {
+                setOperation(e.target.value as 'create' | 'grant');
+                setPassword('');
+                create.reset();
+              }}
+            >
+              <option value="create">Buat akun baru</option>
+              <option value="grant">Pakai akun yang sudah ada</option>
+            </select>
+          </label>
+          {operation === 'create' && (
+            <label className="field">
+              Nama panitia
+              <input
+                required
+                minLength={2}
+                maxLength={120}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoComplete="name"
+              />
+            </label>
+          )}
+          <label className="field">
+            Email panitia baru
+            <input
+              required
+              type="email"
+              autoComplete="off"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          {operation === 'create' && (
+            <label className="field">
+              Kata sandi panitia baru
+              <div className="staff-password">
+                <input
+                  required
+                  type={visible ? 'text' : 'password'}
+                  minLength={10}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="secondary"
+                  aria-label={
+                    visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+                  }
+                  onClick={() => setVisible((v) => !v)}
+                >
+                  {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              <small>
+                Minimal 10 karakter. Bagikan langsung ke panitia yang
+                bersangkutan.
+              </small>
+            </label>
+          )}
+          <label className="field">
+            Tugas panitia
+            <select value={role} onChange={(e) => setRole(e.target.value)}>
+              {['facilitator', 'station_guard', 'admin', 'display'].map((r) => (
+                <option value={r} key={r}>
+                  {roles[r]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="muted">
+            {role === 'admin'
+              ? 'Admin bisa mengelola peserta, misi, akun panitia, dan penutupan.'
+              : role === 'display'
+                ? 'Akun ini khusus masuk ke layar proyektor.'
+                : 'Pendamping dan penjaga pos menilai kelompok yang ditugaskan lewat halaman pemeriksaan misi.'}{' '}
+            Tidak memakai OTP.{' '}
+            {operation === 'grant' ? 'Kata sandi akun lama tidak diubah.' : ''}
+          </p>
+          <button className="primary" disabled={pending}>
+            {create.isPending
+              ? 'Menyimpan…'
+              : operation === 'create'
+                ? 'Buat akun panitia'
+                : 'Tambahkan akses acara'}
+          </button>
+        </fieldset>
+      </form>
+      <div className="game-panel">
+        <h3>Panitia terdaftar ({query.data.members.length} akses)</h3>
+        <div className="staff-member-list">
+          {query.data.members.map((m) => (
+            <article key={`${m.userId}:${m.role}`}>
+              <div>
+                <strong>{m.name}</strong>
+                <p>{m.email}</p>
+                <small>
+                  {roles[m.role] ?? m.role} · {m.active ? 'Aktif' : 'Nonaktif'}
+                  {m.userId === userId ? ' · Akunmu' : ''}
+                </small>
+              </div>
+              <button
+                className="secondary"
+                disabled={pending}
+                onClick={() => toggle.mutate(m)}
+              >
+                {m.active ? 'Nonaktifkan akses' : 'Aktifkan akses'}
+              </button>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

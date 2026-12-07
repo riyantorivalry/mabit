@@ -1,0 +1,37 @@
+services:
+  api-gw:
+    ports: !override
+      - "127.0.0.1:8000:8000"
+  supavisor:
+    ports: !reset []
+  db:
+    ports:
+      - "127.0.0.1:5434:5432"
+  auth:
+    environment:
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "true"
+  functions:
+    environment:
+      ALLOWED_ORIGINS: https://man-of-islam.web.id
+      REGISTRATION_HMAC_SECRET: ${REGISTRATION_HMAC_SECRET:?Set the registration HMAC secret in Supabase .env}
+    volumes:
+      - ${MABIT_RELEASE_DIR:?Set the application checkout path}/shared:/home/shared:ro
+      - ${MABIT_RELEASE_DIR}/supabase/functions/registration:/home/deno/functions/registration:ro
+      - ${MABIT_RELEASE_DIR}/supabase/functions/check-in:/home/deno/functions/check-in:ro
+      - ${MABIT_RELEASE_DIR}/supabase/functions/staff-admin:/home/deno/functions/staff-admin:ro
+      - ${MABIT_RELEASE_DIR}/supabase/functions/push-message:/home/deno/functions/push-message:ro
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ${MABIT_RELEASE_DIR}/deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - /srv/mabit-web:/srv:ro
+      - mabit-caddy-data:/data
+      - mabit-caddy-config:/config
+
+volumes:
+  mabit-caddy-data:
+  mabit-caddy-config:

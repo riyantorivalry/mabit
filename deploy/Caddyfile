@@ -1,0 +1,14 @@
+man-of-islam.web.id {
+	encode zstd gzip
+
+	@supabase path /auth/v1/* /rest/v1/* /functions/v1/registration /functions/v1/check-in /functions/v1/staff-admin /functions/v1/push-message
+	handle @supabase {
+		reverse_proxy api-gw:8000
+	}
+
+	handle {
+		root * /srv/current
+		try_files {path} /index.html
+		file_server
+	}
+}
