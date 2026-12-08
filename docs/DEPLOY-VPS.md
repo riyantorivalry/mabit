@@ -2,11 +2,38 @@
 
 Domain produksi adalah `man-of-islam.web.id`. Caddy menyajikan frontend dan meneruskan endpoint aplikasi ke Supabase pada domain yang sama. Studio dan akses langsung ke database tersedia melalui loopback VPS. GitHub Actions menguji dan membangun aplikasi, lalu menerbitkan frontend saat workflow dijalankan secara manual dari branch utama.
 
+## Masuk lewat SSH dan clone repo privat
+
+Dari PowerShell di komputer kamu, ganti `USER_VPS` dan `IP_VPS` dengan informasi dari panel. Cocokkan fingerprint SSH pertama dengan konsol VPS. Tambahkan `-p PORT_SSH` jika penyedia memakai port selain 22.
+
+```powershell
+ssh USER_VPS@IP_VPS
+```
+
+Perintah berikut dijalankan di VPS melalui Bash, dengan akun yang punya akses `sudo`. Pasang Git dan buat key khusus untuk clone.
+
+```bash
+sudo apt update
+sudo apt install -y git openssh-client curl ca-certificates openssl jq
+install -d -m 700 ~/.ssh
+ssh-keygen -t ed25519 -f ~/.ssh/mabit_github -C mabit-vps
+cat ~/.ssh/mabit_github.pub
+```
+
+Di [Settings → Deploy keys](https://github.com/riyantorivalry/mabit/settings/keys), tambahkan isi file `.pub` dan biarkan **Allow write access** kosong. Saat koneksi pertama ke GitHub, cocokkan fingerprint dengan [fingerprint resmi GitHub](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints). Private key tetap di VPS.
+
+```bash
+sudo install -d -m 0755 -o "$(id -un)" -g "$(id -gn)" /opt/mabit /srv/mabit-web
+GIT_SSH_COMMAND="ssh -i $HOME/.ssh/mabit_github -o IdentitiesOnly=yes" \
+  git clone git@github.com:riyantorivalry/mabit.git /opt/mabit
+git -C /opt/mabit config core.sshCommand "ssh -i $HOME/.ssh/mabit_github -o IdentitiesOnly=yes"
+```
+
 ## Siapkan VPS dan DNS
 
 1. Arahkan record A `man-of-islam.web.id` ke IPv4 VPS. Gunakan record AAAA hanya jika IPv6 VPS juga aktif. Buka TCP 80 dan 443 serta port SSH yang dipakai.
-2. Pasang Docker Engine dan Compose 2.24.4 atau lebih baru. Ikuti [instalasi manual Supabase](https://supabase.com/docs/guides/self-hosting/docker#manual-installation) dan buat kredensial produksi sebelum menjalankan stack. Gunakan versi stack dengan layanan `api-gw`, `supavisor`, dan `functions`.
-3. Tempatkan checkout aplikasi pada path tetap, misalnya `/opt/mabit`. Pasang Node.js 24 dan jalankan `npm ci` di checkout tersebut untuk memakai versi Supabase CLI dari lockfile. Buat direktori publik `sudo install -d -o mabit-deploy -g mabit-deploy -m 0755 /srv/mabit-web` setelah membuat akun SSH `mabit-deploy`. Akun CI hanya perlu hak tulis di direktori ini.
+2. Pasang [Docker Engine untuk Ubuntu](https://docs.docker.com/engine/install/ubuntu/) dan Compose 2.24.4 atau lebih baru. Perintah Compose di bawah menggunakan `sudo`. Ikuti [instalasi manual Supabase](https://supabase.com/docs/guides/self-hosting/docker#manual-installation) sampai file Compose dan kredensial produksi siap. Gunakan versi stack dengan layanan `api-gw`, `supavisor`, dan `functions`. Jalankan stack pertama kali dengan kedua file Compose pada langkah berikut.
+3. Pasang [Node.js 24](https://nodejs.org/en/download) dan jalankan `cd /opt/mabit && npm ci` agar CLI Supabase mengikuti lockfile. Untuk jalur SSH, akun SSH yang menyiapkan direktori pada langkah sebelumnya juga menerbitkan frontend.
 4. Tambahkan pengaturan berikut ke `.env` Supabase di VPS dan lindungi file tersebut dengan `chmod 600 .env`. Buat nilai HMAC sekali dengan `openssl rand -hex 32` dan simpan bersama backup database.
 
 ```dotenv
@@ -25,12 +52,12 @@ Nilai `FUNCTIONS_VERIFY_JWT` mengikuti konfigurasi repo. Registration, check-in,
 Dari direktori Docker Supabase di VPS, gunakan kedua file Compose pada setiap perintah pengelolaan stack ini.
 
 ```bash
-docker compose -f docker-compose.yml -f /opt/mabit/deploy/compose.yml config --quiet
-docker compose -f docker-compose.yml -f /opt/mabit/deploy/compose.yml up -d --wait
-docker compose -f docker-compose.yml -f /opt/mabit/deploy/compose.yml ps
+sudo docker compose -f docker-compose.yml -f /opt/mabit/deploy/compose.yml config --quiet
+sudo docker compose -f docker-compose.yml -f /opt/mabit/deploy/compose.yml up -d --wait
+sudo docker compose -f docker-compose.yml -f /opt/mabit/deploy/compose.yml ps
 ```
 
-Gunakan Supabase CLI dari checkout aplikasi dengan URL Postgres langsung di `127.0.0.1:5434`. Masukkan URL produksi saat diminta. Password dalam URL perlu di-encode bila mengandung karakter khusus.
+Gunakan Supabase CLI dari checkout aplikasi. Masukkan URL `postgresql://postgres:PASSWORD@127.0.0.1:5434/postgres` saat diminta. Ganti `PASSWORD` dengan nilai `POSTGRES_PASSWORD` dari `.env` Supabase. Encode karakter khusus pada bagian password URL jika diperlukan. Tinjau daftar migrasi sebelum menjalankan perintah kedua.
 
 ```bash
 cd /opt/mabit
@@ -43,7 +70,67 @@ unset mabit_db_url
 
 Buat acara produksi dengan slug `jejak-sahabat` serta akun panitia sesuai README. Biarkan pendaftaran tertutup sampai uji selesai. Akses Studio melalui tunnel SSH ke port 8000 VPS dan login dengan kredensial dashboard produksi. Untuk mengaktifkan Web Push, siapkan worker dan pasangan kunci sesuai [panduan Web Push](PUSH-NOTIFIKASI.md).
 
-## Siapkan GitHub Actions
+Untuk membuka Studio, jalankan di terminal PowerShell lain pada komputer kamu dan biarkan sesi tetap terbuka. Akses `http://127.0.0.1:8000` di browser. Gunakan SQL Editor untuk mengisi judul, kapasitas, waktu, dan lokasi acara, lalu ikuti [langkah pemberian akses panitia](../README.md#mengaktifkan-dashboard-panitia). File `supabase/seed.sql` berisi data pengembangan.
+
+```powershell
+ssh -N -L 8000:127.0.0.1:8000 USER_VPS@IP_VPS
+```
+
+Di SQL Editor Studio, contoh berikut membuat acara dengan kapasitas 100 dan pendaftaran tertutup. Sesuaikan judul dan deskripsi, lalu isi lokasi serta waktu acara yang sebenarnya sebelum membuka pendaftaran.
+
+```sql
+insert into public.events (slug, title, description, capacity, registration_open, status)
+values ('jejak-sahabat', 'Jejak Sahabat', 'Acara mabit', 100, false, 'live')
+on conflict (slug) do nothing;
+```
+
+## Build dan publish langsung lewat SSH
+
+Di `/opt/mabit`, buat `.env.production.local`. Salin nilai `SUPABASE_PUBLISHABLE_KEY` dari konfigurasi Supabase ke `VITE_SUPABASE_PUBLISHABLE_KEY`. Legacy anon key juga bisa dipakai. Semua nilai `VITE_*` dapat dibaca browser.
+
+```dotenv
+VITE_SUPABASE_URL=https://man-of-islam.web.id
+VITE_SUPABASE_PUBLISHABLE_KEY=GANTI_DENGAN_PUBLISHABLE_KEY
+VITE_EVENT_SLUG=jejak-sahabat
+```
+
+Jalankan blok berikut di VPS. Symlink `current` baru dipindah setelah build dan penyalinan berhasil. Caddy membaca rilis baru tanpa restart.
+
+```bash
+(
+  set -eu
+  umask 022
+  cd /opt/mabit
+  npm run build
+  test -s dist/index.html
+  cd /srv/mabit-web
+  mkdir -p releases
+  release_dir=$(mktemp -d "releases/ssh-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")
+  chmod 0755 "$release_dir"
+  cp -R /opt/mabit/dist/. "$release_dir/"
+  ln -s "$release_dir" ".current-${release_dir##*/}"
+  mv -Tf ".current-${release_dir##*/}" current
+)
+
+curl -fsS -o /dev/null https://man-of-islam.web.id/e/jejak-sahabat
+read -r -p 'Supabase publishable key: ' mabit_public_key
+curl -fsS -H "apikey: $mabit_public_key" https://man-of-islam.web.id/auth/v1/health
+unset mabit_public_key
+```
+
+Buka halaman acara di HP, uji registrasi, pemulihan tiket, check-in kamera, kuis, dan unggah foto dengan data uji. Jika HTTPS gagal, periksa DNS dan port 80/443, lalu lihat log Caddy dengan `sudo docker compose -f docker-compose.yml -f /opt/mabit/deploy/compose.yml logs --tail 80 caddy` dari direktori Docker Supabase.
+
+Untuk rilis berikutnya, jalankan `git -C /opt/mabit pull --ff-only`, lalu `npm ci` dari checkout tersebut. Jika ada perubahan DB, simpan backup di luar VPS dan terapkan migrasi sebelum publish frontend baru. Jalankan `sudo docker compose -f docker-compose.yml -f /opt/mabit/deploy/compose.yml up -d --force-recreate --no-deps functions` dari direktori Supabase jika kode Edge Functions berubah. Setelah itu ulangi blok build dan publish.
+
+Untuk rollback frontend, lihat isi `/srv/mabit-web/releases`, lalu jalankan dari `/srv/mabit-web` dengan mengganti `NAMA_RILIS_LAMA` dengan rilis yang sudah diuji. Perubahan database dan Edge Functions membutuhkan penanganan tersendiri.
+
+```bash
+test -s releases/NAMA_RILIS_LAMA/index.html &&
+  ln -s releases/NAMA_RILIS_LAMA .current-rollback &&
+  mv -Tf .current-rollback current
+```
+
+## GitHub Actions (opsional)
 
 - Tambahkan repository variable `SUPABASE_PUBLISHABLE_KEY` dengan nilai publishable key atau anon key produksi. Jika memakai Web Push, tambahkan `PUSH_PUBLIC_KEY`.
 - Buat GitHub environment `production`. Tambahkan variables `VPS_HOST`, `VPS_USER`, dan bila perlu `VPS_PORT`.

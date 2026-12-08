@@ -16,6 +16,7 @@ services:
       REGISTRATION_HMAC_SECRET: ${REGISTRATION_HMAC_SECRET:?Set the registration HMAC secret in Supabase .env}
     volumes:
       - ${MABIT_RELEASE_DIR:?Set the application checkout path}/shared:/home/shared:ro
+      - ${MABIT_RELEASE_DIR}/supabase/functions/registration/deno.json:/home/deno/functions/deno.jsonc:ro
       - ${MABIT_RELEASE_DIR}/supabase/functions/registration:/home/deno/functions/registration:ro
       - ${MABIT_RELEASE_DIR}/supabase/functions/check-in:/home/deno/functions/check-in:ro
       - ${MABIT_RELEASE_DIR}/supabase/functions/staff-admin:/home/deno/functions/staff-admin:ro
