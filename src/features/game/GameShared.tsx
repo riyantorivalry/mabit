@@ -14,14 +14,14 @@ export function Energy({ data }: { data: GameSnapshot }) {
   return (
     <section className="energy-card">
       <div>
-        <span className="section-label">LENTERA KEBERSAMAAN</span>
+        <span className="section-label">LENTERA BERSAMA</span>
         <h2>
           <Flame size={26} />
           {data.total ?? 0}
           <small>/ {data.target ?? '—'} Lentera</small>
         </h2>
         <p>
-          Lentera dari semua kelompok dikumpulkan bareng menuju Fajar Ukhuwah.
+          Lentera dari semua kelompok dikumpulkan untuk mencapai target bersama.
         </p>
       </div>
       <div>

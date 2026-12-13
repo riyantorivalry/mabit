@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { it, afterEach, expect, vi } from 'vitest';
+import { it, beforeEach, afterEach, expect, vi } from 'vitest';
 import {
   render,
   screen,
@@ -14,6 +14,20 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import EventConsole from './EventConsole';
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('./api', () => ({ staffClient: { rpc } }));
+beforeEach(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = false;
+    },
+  });
+});
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -43,6 +57,7 @@ it('creates schedules in WIB and stores UTC independently of the browser timezon
   await user.click(
     await screen.findByRole('button', { name: 'Buat acara baru' }),
   );
+  expect(screen.getByRole('dialog', { name: 'Buat acara baru' })).toBeDefined();
   await user.type(screen.getByLabelText('Nama acara'), 'Mabit uji');
   await user.type(screen.getByLabelText('Lokasi'), 'Depok DIY');
   await user.type(

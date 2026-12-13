@@ -206,7 +206,7 @@ export default function ProjectorPage() {
       )}
       {gate ? (
         <div className="projection-gate">
-          <h1>Fajar Ukhuwah</h1>
+          <h1>Sesi Penutup</h1>
           <p role="status">{gate}</p>
           <button onClick={() => void event.refetch()}>
             <RefreshCw size={16} /> Coba lagi
@@ -344,9 +344,9 @@ export function ProjectorScreen({
                   ? 'Ini dia jago kuis kita!'
                   : 'Jago kuis malam ini.'
               : data.phase === 'unlocked'
-                ? 'Fajar sudah tiba!'
+                ? 'Terima kasih sudah ikut mabit!'
                 : data.phase === 'puzzle' || data.phase === 'ready'
-                  ? 'Semua potongan berarti.'
+                  ? 'Susun Pesan Bersama'
                   : 'Kumpulkan Lentera bareng-bareng!'}
           </h1>
         </div>
@@ -355,14 +355,14 @@ export function ProjectorScreen({
         (data.phase === 'unlocked' ? (
           <section className="projection-celebration">
             <Sunrise size={82} />
-            <h2>Kapsul Fajar sudah dibuka!</h2>
+            <h2>Pesan & Kartu Kenangan sudah dibuka!</h2>
             <p>{data.message}</p>
             <div className="projection-qr">
               <QRCodeSVG value={capsuleUrl} size={150} />
               <div>
                 <strong>Yuk, simpan kenanganmu.</strong>
                 <span>
-                  Scan QR ini, lalu buka Kapsul Fajar di HP-mu.
+                  Scan QR ini, lalu buka Pesan & Kartu Kenangan di HP-mu.
                   <br />
                   Kartu dan lencana bisa diambil tanpa isi survei.
                 </span>
@@ -380,7 +380,7 @@ export function ProjectorScreen({
                     <blockquote>{data.solution}</blockquote>
                     <p>
                       {data.phase === 'ready'
-                        ? 'Puzzle selesai dan target tercapai! Tunggu panitia membuka Kapsul Fajar, ya.'
+                        ? 'Puzzle selesai dan target tercapai! Tunggu panitia membuka Pesan & Kartu Kenangan, ya.'
                         : 'Puzzle sudah selesai. Yuk, lanjut kumpulkan Lentera bareng-bareng.'}
                     </p>
                   </>

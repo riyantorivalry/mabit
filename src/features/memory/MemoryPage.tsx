@@ -69,7 +69,7 @@ export function MemoryContent({
         <PhotoUpload eventId={eventId} userId={userId} data={data} />
         {!data.unlocked && (
           <p className="notice">
-            Buku lengkap dibuka setelah Kapsul Fajar dan peringkat akhir
+            Buku lengkap dibuka setelah Pesan & Kartu Kenangan dan peringkat akhir
             diumumkan. Kamu bisa menyiapkan foto sekarang.
           </p>
         )}

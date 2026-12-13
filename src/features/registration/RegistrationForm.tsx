@@ -27,9 +27,11 @@ export default function RegistrationForm({
   error: string;
 }) {
   const [review, setReview] = useState<RegistrationData | null>(null);
+  const [other, setOther] = useState(false);
   const {
     register,
     watch,
+    setValue,
     handleSubmit,
     formState: { errors },
   } = useForm<FormInput, unknown, RegistrationData>({
@@ -96,10 +98,6 @@ export default function RegistrationForm({
       <div className="form-content">
         <div className="section-label">LANGKAH 02 / 02</div>
         <h2>Datanya sudah benar?</h2>
-        {event && <h3>{event.title}</h3>}
-        <p className="muted">
-          Cek dulu, ya. Kalau sudah benar, tinggal daftar!
-        </p>
         <dl className="review-list">
           {[
             ['Nama lengkap', review.fullName],
@@ -113,10 +111,7 @@ export default function RegistrationForm({
                 ]
               : []),
             ...(review.isWorking ? [['Pekerjaan', review.occupation]] : []),
-            [
-              'Izin membagikan foto',
-              review.photoConsent ? 'Boleh' : 'Tidak boleh',
-            ],
+            ...(other ? [['Kegiatan sehari-hari', 'Lainnya']] : []),
           ].map(([k, v]) => (
             <div key={k}>
               <dt>{k}</dt>
@@ -125,9 +120,7 @@ export default function RegistrationForm({
           ))}
         </dl>
         <p className="notice">
-          Nomor HP cuma buat panitia menghubungimu. Tidak perlu kode dari SMS.
-          Setelah daftar, simpan kode peserta untuk check-in atau buka tiket di
-          HP lain.
+          Setelah daftar, simpan kode peserta untuk check-in saat datang.
         </p>
         {error && (
           <p role="alert" className="alert">
@@ -164,13 +157,10 @@ export default function RegistrationForm({
       <div className="form-heading">
         <div>
           <div className="section-label">LANGKAH 01 / 02</div>
-          <h2>Kenalan dulu, yuk.</h2>
+          <h2>Yuk, ikut mabit!</h2>
         </div>
-        <span className="step-circle">01</span>
       </div>
-      <p className="muted intro">
-        Isi sedikit tentang kamu biar panitia bisa kenal lebih dekat.
-      </p>
+      <p className="muted intro">Isi data singkat untuk dapat tiket gratis.</p>
       <div className="fields-grid">
         {field('fullName', 'Nama lengkap', 'Nama lengkapmu', 'name')}
         {field(
@@ -191,16 +181,18 @@ export default function RegistrationForm({
         Nomor HP cuma bisa dilihat panitia, bukan peserta lain.
       </p>
       <div className="status-block">
-        <h3>Sekarang lagi sibuk apa?</h3>
+        <h3>Apa kegiatanmu sehari-hari?</h3>
         <p className="muted">
-          Pilih yang cocok. Boleh pilih dua-duanya atau lewati kalau belum
-          kuliah dan belum bekerja.
+          Boleh pilih kuliah dan bekerja sekaligus. Pilih Lainnya jika keduanya
+          kurang cocok.
         </p>
         <label className={`choice ${studying ? 'selected' : ''}`}>
-          <input type="checkbox" {...register('isStudying')} />
+          <input
+            type="checkbox"
+            {...register('isStudying', { onChange: () => setOther(false) })}
+          />
           <span>
             <strong>Lagi kuliah</strong>
-            <small>Kuliah di mana dan ambil jurusan apa?</small>
           </span>
         </label>
         {studying && (
@@ -210,7 +202,10 @@ export default function RegistrationForm({
           </div>
         )}
         <label className={`choice ${working ? 'selected' : ''}`}>
-          <input type="checkbox" {...register('isWorking')} />
+          <input
+            type="checkbox"
+            {...register('isWorking', { onChange: () => setOther(false) })}
+          />
           <span>
             <strong>Lagi bekerja</strong>
             <small>Punya usaha atau kerja freelance juga boleh</small>
@@ -225,6 +220,23 @@ export default function RegistrationForm({
             )}
           </div>
         )}
+        <label className={`choice ${other ? 'selected' : ''}`}>
+          <input
+            type="checkbox"
+            checked={other}
+            onChange={(event) => {
+              const checked = event.target.checked;
+              setOther(checked);
+              if (checked) {
+                setValue('isStudying', false, { shouldValidate: true });
+                setValue('isWorking', false, { shouldValidate: true });
+              }
+            }}
+          />
+          <span>
+            <strong>Lainnya</strong>
+          </span>
+        </label>
       </div>
       <div className="privacy">
         <ShieldCheck size={19} />
@@ -234,9 +246,7 @@ export default function RegistrationForm({
           di proyektor. Tantangan Kenalan menampilkan nama panggilan dan jumlah
           teman. Foto profilmu terlihat oleh teman yang mencatat perkenalan
           denganmu; foto kegiatan pribadi dan catatan kenalan masuk ke buku
-          kenanganmu. Penghapusan biodata dan foto dijadwalkan 90 hari setelah
-          acara. Tiket bisa dibuka sampai 30 hari setelah acara. Mau ubah atau
-          hapus data? Hubungi panitia, ya.
+          kenanganmu.
         </p>
       </div>
       <label className="consent">
@@ -251,17 +261,9 @@ export default function RegistrationForm({
           {errors.privacyAccepted.message}
         </small>
       )}
-      <label className="consent optional">
-        <input type="checkbox" {...register('photoConsent')} />
-        <span>
-          Saya setuju foto kegiatan yang menampilkan saya dibagikan oleh
-          panitia. <em>Boleh dilewati</em>
-        </span>
-      </label>
       <button type="submit" className="primary wide">
         Cek data saya <ArrowRight size={18} />
       </button>
-      <p className="form-footnote">Daftar lewat aplikasi ini gratis.</p>
     </form>
   );
 }

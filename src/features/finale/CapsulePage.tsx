@@ -114,7 +114,7 @@ function CapsuleContent({
     refetchInterval: 10000,
     refetchOnWindowFocus: true,
   });
-  if (query.isPending) return <p role="status">Membuka Kapsul Fajar…</p>;
+  if (query.isPending) return <p role="status">Membuka Pesan & Kartu Kenangan…</p>;
   if (query.error || !query.data)
     return (
       <GameError
@@ -161,9 +161,9 @@ export function CapsuleView({
       <section className="capsule-locked">
         <LockKeyhole size={38} />
         <div className="section-label">KENANGANMU LAGI DISIAPKAN</div>
-        <h1>Kapsul Fajar belum dibuka.</h1>
+        <h1>Pesan & Kartu Kenangan belum dibuka.</h1>
         <p>
-          Panitia akan membuka Kapsul Fajar pada sesi penutup.
+          Panitia akan membuka Pesan & Kartu Kenangan pada sesi penutup.
           <br />
           Sambil menunggu, nikmati acaranya bareng teman-temanmu, ya.
         </p>
@@ -173,7 +173,7 @@ export function CapsuleView({
     <>
       <section className="capsule-welcome">
         <Sunrise size={50} />
-        <div className="section-label">KAPSUL FAJAR</div>
+        <div className="section-label">KARTU KENANGAN</div>
         <h1>Simpan cerita serunya, yuk.</h1>
         <p>{data.message}</p>
       </section>
@@ -206,7 +206,7 @@ export function CapsuleView({
         <section className="game-panel">
           <h2>Ambil kartu kenanganmu.</h2>
           <p>
-            Baru check-in setelah Kapsul Fajar dibuka? Kamu tetap bisa ambil
+            Baru check-in setelah Pesan & Kartu Kenangan dibuka? Kamu tetap bisa ambil
             kartu di sini.
           </p>
           <button

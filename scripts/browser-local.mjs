@@ -435,9 +435,9 @@ async function main() {
     console.log(
       'PASS browser: registrasi kuliah+kerja, unduh tiket, check-in, lima jawaban dan validasi panitia.',
     );
-    await staffPage.click('Penutupan & Kapsul Fajar', 'summary');
+    await staffPage.click('Sesi Penutup & Kenangan', 'summary');
     await staffPage.click('Muat ulang sesi penutup');
-    await staffPage.click('Mulai puzzle Semua Potongan Berarti');
+    await staffPage.click('Mulai Susun Pesan Bersama');
     await participant.wait(
       "document.body.textContent.includes('Ambil potongan kelompok')",
       'Fragmen peserta',
@@ -455,7 +455,7 @@ async function main() {
     await staffPage.click('Selesaikan puzzle');
     await until(async () => (await finale()).phase === 'ready', 'Penutup siap');
     await staffPage.click('Muat ulang sesi penutup');
-    await staffPage.click('Buka Kapsul Fajar untuk peserta');
+    await staffPage.click('Buka Pesan & Kartu Kenangan untuk peserta');
     await until(
       async () => (await finale()).phase === 'unlocked',
       'Kapsul dibuka',
@@ -485,7 +485,7 @@ async function main() {
     await projection.input('Kata sandi', credentials.display.password);
     await projection.click('Buka proyektor');
     await projection.wait(
-      "document.body.textContent.includes('Kapsul Fajar sudah dibuka!')",
+      "document.body.textContent.includes('Pesan & Kartu Kenangan sudah dibuka!')",
       'Proyektor final',
     );
     assert(
@@ -511,7 +511,7 @@ async function main() {
       ) + '\n',
     );
     console.log(
-      'PASS browser: puzzle, Kapsul Fajar, PNG nyata, dan proyektor tanpa nama individu.',
+      'PASS browser: puzzle, Pesan & Kartu Kenangan, PNG nyata, dan proyektor tanpa nama individu.',
     );
   } catch (error) {
     for (let i = 0; i < pages.length; i++) {

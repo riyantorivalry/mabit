@@ -5,9 +5,11 @@ import { PhotoUpload } from './PhotoUpload';
 export default function MissionPhotos({
   eventId,
   userId,
+  allowGroup = true,
 }: {
   eventId: string;
   userId: string;
+  allowGroup?: boolean;
 }) {
   const query = useQuery({
     queryKey: ['memory', 'participant', userId, eventId],
@@ -25,25 +27,23 @@ export default function MissionPhotos({
         </button>
       </p>
     );
-  const data = query.data,
+  const data = allowGroup
+      ? query.data
+      : {
+          ...query.data,
+          photoContext: undefined,
+          photos: query.data.photos.filter((photo) => photo.kind !== 'group'),
+        },
     portrait = data.photos.find((p) => p.kind === 'portrait'),
     group = data.photos.find((p) => p.kind === 'group');
   return (
     <section className="mission-photos">
-      <h3>Kenalan dulu, foto bareng juga!</h3>
-      <p>
-        Isi foto dirimu untuk profilmu. Minta satu teman memotret kelompok
-        setelah semuanya siap. Foto ini otomatis masuk ke buku dan kartu
-        kenangan akhir acara.
-      </p>
-      <p className="muted">
-        Foto pribadi diunggah lewat akun masing-masing. Pengirim jawaban
-        kelompok bisa memilih jenis Foto kelompok. Panitia juga bisa membantu.
-        Foto disimpan untuk profil dan buku kenangan. Unggah foto belum mengirim
-        jawaban misi. Untuk Sesi 1, pengirim kelompok tetap mengisi tiga
-        kesamaan dan anggota yang ikut, lalu menekan Kirim jawaban di halaman
-        misi. Foto tidak wajib untuk mendapatkan poin misi.
-      </p>
+      <p>Tambahkan foto untuk profil dan Buku Kenanganmu.</p>
+      {allowGroup && data.photoContext?.canUploadGroup && (
+        <p className="muted">
+          Pengirim jawaban kelompok juga bisa mengunggah foto kelompok di sini.
+        </p>
+      )}
       <div className="mission-photo-preview">
         {portrait?.image && (
           <figure>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { staffClient } from './api';
 import { z } from 'zod';
+import CenteredDialog from '../CenteredDialog';
 const managedEventsSchema = z.object({
   canCreate: z.boolean(),
   events: z.array(
@@ -229,122 +230,130 @@ function EventForm({
     onSuccess: (data) => saved(data.slug),
   });
   return (
-    <form
-      className="event-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        save.mutate();
-      }}
+    <CenteredDialog
+      title={event ? 'Ubah acara' : 'Buat acara baru'}
+      onClose={close}
+      busy={save.isPending}
     >
-      <h3>{event ? 'Ubah acara' : 'Buat acara baru'}</h3>
-      <fieldset disabled={save.isPending}>
-        <div className="fields-grid">
+      <form
+        className="event-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate();
+        }}
+      >
+        <fieldset disabled={save.isPending}>
+          <div className="fields-grid">
+            <label className="field">
+              Nama acara
+              <input
+                required
+                minLength={3}
+                maxLength={120}
+                value={title}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  if (!event)
+                    setSlug(
+                      e.target.value
+                        .toLowerCase()
+                        .replace(/[^a-z0-9]+/g, '-')
+                        .replace(/^-|-$/g, '')
+                        .slice(0, 80),
+                    );
+                }}
+              />
+            </label>
+            <label className="field">
+              Alamat link acara
+              <input
+                required
+                readOnly={!!event}
+                pattern="[a-z0-9][a-z0-9-]{2,79}"
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+              />
+              <small>
+                Huruf kecil, angka, dan tanda hubung. Alamat tetap setelah
+                dibuat.
+              </small>
+            </label>
+            <label className="field">
+              Mulai (WIB)
+              <input
+                type="datetime-local"
+                required
+                value={start}
+                onChange={(e) => setStart(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              Selesai (WIB)
+              <input
+                type="datetime-local"
+                required
+                min={start || undefined}
+                value={end}
+                onChange={(e) => setEnd(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              Lokasi
+              <input
+                required
+                minLength={2}
+                maxLength={200}
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              Kapasitas peserta
+              <input
+                type="number"
+                required
+                min={1}
+                max={2000}
+                value={capacity}
+                onChange={(e) => setCapacity(Number(e.target.value))}
+              />
+            </label>
+          </div>
           <label className="field">
-            Nama acara
-            <input
+            Cerita singkat acara
+            <textarea
               required
               minLength={3}
-              maxLength={120}
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                if (!event)
-                  setSlug(
-                    e.target.value
-                      .toLowerCase()
-                      .replace(/[^a-z0-9]+/g, '-')
-                      .replace(/^-|-$/g, '')
-                      .slice(0, 80),
-                  );
-              }}
+              maxLength={3000}
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
             />
           </label>
-          <label className="field">
-            Alamat link acara
+          <label className="consent">
             <input
-              required
-              readOnly={!!event}
-              pattern="[a-z0-9][a-z0-9-]{2,79}"
-              value={slug}
-              onChange={(e) => setSlug(e.target.value)}
+              type="checkbox"
+              checked={open}
+              onChange={(e) => setOpen(e.target.checked)}
             />
-            <small>
-              Huruf kecil, angka, dan tanda hubung. Alamat tetap setelah dibuat.
-            </small>
+            Buka pendaftaran
           </label>
-          <label className="field">
-            Mulai (WIB)
-            <input
-              type="datetime-local"
-              required
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            Selesai (WIB)
-            <input
-              type="datetime-local"
-              required
-              min={start || undefined}
-              value={end}
-              onChange={(e) => setEnd(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            Lokasi
-            <input
-              required
-              minLength={2}
-              maxLength={200}
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            Kapasitas peserta
-            <input
-              type="number"
-              required
-              min={1}
-              max={2000}
-              value={capacity}
-              onChange={(e) => setCapacity(Number(e.target.value))}
-            />
-          </label>
-        </div>
-        <label className="field">
-          Cerita singkat acara
-          <textarea
-            required
-            minLength={3}
-            maxLength={3000}
-            rows={3}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </label>
-        <label className="consent">
-          <input
-            type="checkbox"
-            checked={open}
-            onChange={(e) => setOpen(e.target.checked)}
-          />
-          Buka pendaftaran
-        </label>
-        <p className="muted">
-          Pendaftaran boleh dibuka sebelum acara mulai. Setelah waktu selesai
-          lewat, pendaftaran dan permainan ditutup otomatis; riwayat tetap
-          tersimpan.
-        </p>
-        <button className="primary">
-          {save.isPending ? 'Menyimpan...' : 'Simpan acara'}
-        </button>{' '}
-        <button className="secondary" type="button" onClick={close}>
-          Batal
-        </button>
-      </fieldset>
-      {save.error && <p role="alert">{save.error.message}</p>}
-    </form>
+          <p className="muted">
+            Pendaftaran boleh dibuka sebelum acara mulai. Setelah waktu selesai
+            lewat, pendaftaran dan permainan ditutup otomatis; riwayat tetap
+            tersimpan.
+          </p>
+          <div className="event-form-actions">
+            <button className="secondary" type="button" onClick={close}>
+              Batal
+            </button>
+            <button className="primary" type="submit">
+              {save.isPending ? 'Menyimpan...' : 'Simpan acara'}
+            </button>
+          </div>
+        </fieldset>
+        {save.error && <p role="alert">{save.error.message}</p>}
+      </form>
+    </CenteredDialog>
   );
 }

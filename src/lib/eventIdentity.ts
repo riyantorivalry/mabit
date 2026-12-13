@@ -1,1 +1,1 @@
-export const eventIdentity = 'Mabit Pemuda MTA Cabang Depok, DIY';
+export const eventIdentity = 'Mabit Pemuda MTA Sektor Sleman Timur - DIY';

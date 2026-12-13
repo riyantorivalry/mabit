@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
-export default function PushSettings({ eventId }: { eventId: string }) {
+export default function PushSettings({
+  eventId,
+  variant = 'default',
+}: {
+  eventId: string;
+  variant?: 'default' | 'ticket';
+}) {
   const [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false);
   const supported =
@@ -55,7 +61,13 @@ export default function PushSettings({ eventId }: { eventId: string }) {
     }
   };
   return (
-    <details className="game-panel">
+    <details
+      className={
+        variant === 'ticket'
+          ? 'ticket-details ticket-notifications'
+          : 'game-panel'
+      }
+    >
       <summary>Notifikasi di HP</summary>
       <p className="muted">
         Misi dimulai, kuis wajib dibuka, dan kabar masuk 10 besar. Ranking tidak
@@ -63,13 +75,13 @@ export default function PushSettings({ eventId }: { eventId: string }) {
         Screen dulu. Pakai HTTPS saat membuka dari HP.
       </p>
       {supported && key ? (
-        <div>
+        <div className="notification-actions">
           <button
             className="secondary"
             disabled={busy}
             onClick={() => void change(true)}
           >
-            Aktifkan notifikasi HP
+            Aktifkan notifikasi
           </button>{' '}
           <button
             className="text-button"

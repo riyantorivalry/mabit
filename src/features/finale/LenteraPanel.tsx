@@ -15,14 +15,14 @@ export default function LenteraPanel({
   return (
     <section
       className={`projection-energy lentera-panel ${reached ? 'goal-reached' : ''}`}
-      aria-label="Lentera Kebersamaan"
+      aria-label="Lentera Bersama"
     >
       <div className="lentera-total">
         <span className="lentera-flame" aria-hidden="true">
           <Flame size={38} />
         </span>
         <div>
-          <span className="lentera-eyebrow">LENTERA KEBERSAMAAN</span>
+          <span className="lentera-eyebrow">LENTERA BERSAMA</span>
           <div className="lentera-value">
             <strong key={total} className="score-change">
               {total}

@@ -123,7 +123,7 @@ export async function createStory(
     ctx.closePath();
     ctx.fill();
   }
-  text('JEJAK SAHABAT  /  FAJAR UKHUWAH', 76, 119, 23, '#e3d6a7');
+  text('JEJAK SAHABAT  /  KENANGAN MABIT', 76, 119, 23, '#e3d6a7');
   text(fit(eventIdentity, 910, 30), 76, 167, 30);
   const lines = headline.split('\n').slice(0, 2);
   lines.forEach((line, i) =>

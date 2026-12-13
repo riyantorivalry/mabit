@@ -170,8 +170,8 @@ it('ready projection still waits for explicit capsule publication', () => {
       capsuleUrl="https://example.test/capsule"
     />,
   );
-  expect(screen.getByText(/Tunggu panitia membuka Kapsul Fajar/)).toBeTruthy();
-  expect(screen.queryByText('Kapsul Fajar sudah dibuka!')).toBeNull();
+  expect(screen.getByText(/Tunggu panitia membuka Pesan & Kartu Kenangan/)).toBeTruthy();
+  expect(screen.queryByText('Pesan & Kartu Kenangan sudah dibuka!')).toBeNull();
 });
 it('requires saving the reordered board before confirming the puzzle', async () => {
   const user = userEvent.setup(),
@@ -202,7 +202,7 @@ it('requires a meaningful override reason when the target or puzzle is not ready
   vi.spyOn(window, 'confirm').mockReturnValue(true);
   render(<FinaleControls liveData={finale} send={send} pending={false} />);
   const button = screen.getByRole('button', {
-    name: 'Buka Kapsul Fajar untuk peserta',
+    name: 'Buka Pesan & Kartu Kenangan untuk peserta',
   }) as HTMLButtonElement;
   expect(button.disabled).toBe(true);
   await user.click(screen.getByLabelText(/Buka lebih awal karena/));
@@ -227,7 +227,7 @@ it('never exposes a capsule card or draft message before unlocking', () => {
     message: null,
     expiresAt: null,
   });
-  expect(screen.getByText('Kapsul Fajar belum dibuka.')).toBeTruthy();
+  expect(screen.getByText('Pesan & Kartu Kenangan belum dibuka.')).toBeTruthy();
   expect(screen.queryByRole('img')).toBeNull();
   expect(
     screen.queryByRole('button', { name: 'Simpan kartu kenangan' }),

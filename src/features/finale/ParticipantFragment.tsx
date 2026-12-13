@@ -31,11 +31,11 @@ export default function ParticipantFragment({
   return (
     <section className="game-panel personal-fragment">
       <div className="section-label">
-        <Sunrise size={18} /> MENUJU FAJAR UKHUWAH
+        <Sunrise size={18} /> PERSIAPAN SESI PENUTUP
       </div>
       {data.unlockedAt ? (
         <>
-          <h2>Kapsul Fajar sudah terbuka.</h2>
+          <h2>Pesan & Kartu Kenangan sudah terbuka.</h2>
           <p>Ada kartu kenangan, lencana, dan pesan panitia buatmu.</p>
           <Link className="primary" to={`/e/${slug}/capsule`}>
             Buka kenanganku

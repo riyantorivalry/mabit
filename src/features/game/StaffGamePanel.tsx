@@ -376,7 +376,7 @@ export default function StaffGamePanel({
       </details>
       {data.isAdmin && (
         <details className="game-panel">
-          <summary>Penutupan & Kapsul Fajar</summary>
+          <summary>Sesi Penutup & Kenangan</summary>
           <FinaleAdmin eventId={eventId} userId={userId} />
         </details>
       )}

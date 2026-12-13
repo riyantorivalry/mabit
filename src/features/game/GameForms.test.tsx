@@ -234,7 +234,7 @@ it('hides the cooperative score during quiet mode for participants', () => {
     <Energy data={{ ...data, mode: 'quiet', total: null, target: null }} />,
   );
   expect(screen.getByText('Waktunya hening.')).toBeTruthy();
-  expect(screen.queryByText('LENTERA KEBERSAMAAN')).toBeNull();
+  expect(screen.queryByText('LENTERA BERSAMA')).toBeNull();
 });
 it('preserves an in-memory draft through pause/resume while disabling input during quiet mode', async () => {
   const user = userEvent.setup(),

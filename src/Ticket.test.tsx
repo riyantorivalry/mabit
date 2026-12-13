@@ -2,6 +2,7 @@
 import React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
@@ -13,13 +14,26 @@ vi.mock('./features/registration/api', () => ({
     title: 'Mabit',
     starts_at: null,
     ends_at: null,
+    registration_open: true,
   })),
   myParticipant: vi.fn(),
   register: vi.fn(),
   recover: vi.fn(),
   reissue: vi.fn(),
 }));
-vi.mock('./lib/supabase', () => ({ supabase: {} }));
+vi.mock('./lib/supabase', () => ({
+  supabase: {
+    rpc: vi.fn(async () => ({
+      data: {
+        path: 'quiz',
+        title: 'Waktunya kuis',
+        description: 'Coba satu soal.',
+        action: 'Buka kuis santai',
+      },
+      error: null,
+    })),
+  },
+}));
 vi.mock('./features/memory/ProfilePhoto', () => ({
   default: () => <p>Foto profil aktif</p>,
 }));
@@ -31,6 +45,22 @@ vi.mock('./features/PushSettings', () => ({ default: () => null }));
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+});
+it('shows the invitation first and opens the form only after the participant clicks', async () => {
+  vi.mocked(myParticipant).mockResolvedValue(null);
+  const cache = new QueryClient();
+  render(
+    <MemoryRouter initialEntries={['/e/test']}>
+      <QueryClientProvider client={cache}>
+        <App />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+  const open = await screen.findByRole('button', { name: 'Yuk, ikut mabit!' });
+  expect(screen.queryByLabelText(/Nama lengkap/)).toBeNull();
+  await userEvent.setup().click(open);
+  expect(screen.getByLabelText(/Nama lengkap/)).toBeDefined();
+  expect(document.activeElement?.id).toBe('registrasi');
 });
 for (const status of ['registered', 'checked_in']) {
   it(`shows ticket activities only after check-in: ${status}`, async () => {
@@ -50,17 +80,29 @@ for (const status of ['registered', 'checked_in']) {
         </QueryClientProvider>
       </MemoryRouter>,
     );
-    await screen.findByText('Sampai bertemu, Ahmad!', {}, { timeout: 4000 });
+    await screen.findByText(
+      status === 'checked_in'
+        ? 'Selamat datang, Ahmad!'
+        : 'Sampai bertemu di Mabit, Ahmad!',
+      {},
+      { timeout: 4000 },
+    );
+    if (status === 'checked_in') await screen.findByText('Waktunya kuis');
     for (const name of [
       'Main kuis pribadi',
-      'Ikut Tantangan Kenalan',
-      'Kuis wajib setelah sesi',
-      'Buku Kenangan & foto pribadiku',
+      'Tantangan Kenalan',
+      'Kuis wajib',
     ]) {
       expect(!!screen.queryByRole('link', { name })).toBe(
         status === 'checked_in',
       );
     }
+    expect(document.querySelectorAll('a[href="/e/test/quiz"]')).toHaveLength(
+      status === 'checked_in' ? 1 : 0,
+    );
+    expect(screen.queryByRole('link', { name: 'Misi kelompok' })).toBeNull();
+    expect(screen.queryByText('Foto profil dan kelompok')).toBeNull();
+    expect(screen.queryByText('Tentang acara')).toBeNull();
     expect(!!screen.queryByText('Foto profil aktif')).toBe(
       status === 'checked_in',
     );

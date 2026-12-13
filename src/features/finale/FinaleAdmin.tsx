@@ -45,7 +45,7 @@ export default function FinaleAdmin({
         <div>
           <div className="section-label">PENUTUP PERJALANAN</div>
           <h2>
-            <Sunrise size={24} /> Fajar Ukhuwah & Kapsul Fajar
+            <Sunrise size={24} /> Sesi Penutup & Kenangan
           </h2>
         </div>
         <button
@@ -157,7 +157,7 @@ export function FinaleControls({
         }}
       >
         <label className="field">
-          Pesan panitia di Kapsul Fajar
+          Pesan panitia di Pesan & Kartu Kenangan
           <textarea
             rows={4}
             required
@@ -186,7 +186,7 @@ export function FinaleControls({
             disabled={pending || data.mode === 'quiet'}
             onClick={() => submit('start_puzzle')}
           >
-            Mulai puzzle Semua Potongan Berarti
+            Mulai Susun Pesan Bersama
           </button>
         </div>
       ) : (
@@ -326,7 +326,7 @@ export function FinaleControls({
         </>
       )}
       <div className="finale-stage">
-        <h3>Buka Kapsul Fajar saat penutupan</h3>
+        <h3>Buka Pesan & Kartu Kenangan saat penutupan</h3>
         <p className="muted">
           Lentera: {data.total ?? 0} / {data.target ?? 'belum dikunci'}. Puzzle:{' '}
           {data.completedAt ? 'selesai' : 'belum selesai'}. Peserta bisa ambil
@@ -337,7 +337,7 @@ export function FinaleControls({
             e.preventDefault();
             if (
               window.confirm(
-                'Buka Kapsul Fajar sekarang? Setelah dibuka, pesan dan kartu kenangan tidak bisa diubah lagi.',
+                'Buka Pesan & Kartu Kenangan sekarang? Setelah dibuka, pesan dan kartu kenangan tidak bisa diubah lagi.',
               )
             )
               submit('unlock', { note: override ? note : '' });
@@ -368,7 +368,7 @@ export function FinaleControls({
             className="primary wide"
             disabled={pending || (!override && data.phase !== 'ready')}
           >
-            Buka Kapsul Fajar untuk peserta
+            Buka Pesan & Kartu Kenangan untuk peserta
           </button>
         </form>
       </div>

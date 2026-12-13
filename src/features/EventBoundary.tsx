@@ -5,7 +5,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
+import { ArrowUpRight, BookOpen, KeyRound, Sunrise } from 'lucide-react';
+import './event-closed.css';
 import { useQuery } from '@tanstack/react-query';
 import { loadEvent } from './registration/api';
 const EventClosedContext = createContext(false);
@@ -64,25 +66,45 @@ export default function EventBoundary({ children }: { children: ReactNode }) {
   const keepsake = ['memories', 'capsule', 'ticket'].includes(section);
   return (
     <EventClosedContext.Provider value={true}>
-      <section
-        className="game-panel"
-        role="status"
-        aria-live="polite"
-        style={{ margin: '24px auto', maxWidth: 680, padding: 24 }}
-      >
-        <h1>Acara sudah usai</h1>
-        <p>
-          Terima kasih sudah ikut mabit! Pendaftaran, check-in, kuis, foto, dan
-          tantangan sudah ditutup.
-        </p>
-        <p>
-          Kenangan yang sudah dibuka panitia tetap bisa kamu lihat dan unduh.
-        </p>
-        <nav className="quiz-nav">
-          <Link to={`/e/${slug}/memories`}>Buku Kenangan</Link>
-          <Link to={`/e/${slug}/capsule`}>Kapsul Fajar</Link>
-          <Link to={`/e/${slug}/ticket`}>Buka akses dengan kode peserta</Link>
+      <section className="closed-event" aria-labelledby="closed-event-title">
+        <header>
+          <p className="closed-event-name">{data.title}</p>
+          <h1 id="closed-event-title">Acara sudah usai</h1>
+          <p>
+            Terima kasih sudah ikut mabit! Kenangan yang sudah dibuka panitia
+            bisa kamu lihat dan unduh di sini.
+          </p>
+        </header>
+        <nav className="closed-keepsakes" aria-label="Kenangan acara">
+          <NavLink to={`/e/${slug}/memories`} end>
+            <BookOpen aria-hidden="true" />
+            <span>
+              <strong>Buku Kenangan</strong>
+              <small>Lihat foto dan rangkuman perjalananmu selama mabit.</small>
+            </span>
+            <ArrowUpRight aria-hidden="true" />
+          </NavLink>
+          <NavLink to={`/e/${slug}/capsule`} end>
+            <Sunrise aria-hidden="true" />
+            <span>
+              <strong>Pesan & Kartu Kenangan</strong>
+              <small>Baca pesan penutup dan simpan kartu kenanganmu.</small>
+            </span>
+            <ArrowUpRight aria-hidden="true" />
+          </NavLink>
         </nav>
+        {section !== 'ticket' && (
+          <div className="closed-access">
+            <KeyRound aria-hidden="true" />
+            <p>
+              <strong>Pindah HP atau browser?</strong>
+              <br />
+              Pakai kode peserta dari tiket untuk membuka kembali akses
+              kenangan.
+            </p>
+            <NavLink to={`/e/${slug}/ticket`}>Masukkan kode peserta</NavLink>
+          </div>
+        )}
       </section>
       {keepsake && children}
     </EventClosedContext.Provider>

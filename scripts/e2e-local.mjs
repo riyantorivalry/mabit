@@ -310,7 +310,7 @@ async function main() {
   assert.equal(locked.unlocked, false);
   await close('message', {
     message:
-      'Terima kasih sudah menjalani simulasi dari awal hingga Fajar Ukhuwah.',
+      'Terima kasih sudah menjalani simulasi dari awal hingga Sesi Penutup.',
   });
   const before = await finale(),
     request = randomUUID();
@@ -390,7 +390,7 @@ async function main() {
     ) + '\n',
   );
   console.log(
-    'PASS: mode hening, puzzle, Kapsul Fajar, survei privat, dan pemulihan binding.',
+    'PASS: mode hening, puzzle, Pesan & Kartu Kenangan, survei privat, dan pemulihan binding.',
   );
   console.log(
     `Acara pengujian lengkap: ${slug}. Acara manual jejak-sahabat tidak diubah.`,

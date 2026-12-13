@@ -120,7 +120,7 @@ unset mabit_public_key
 
 Buka halaman acara di HP, uji registrasi, pemulihan tiket, check-in kamera, kuis, dan unggah foto dengan data uji. Jika HTTPS gagal, periksa DNS dan port 80/443, lalu lihat log Caddy dengan `sudo docker compose -f docker-compose.yml -f /opt/mabit/deploy/compose.yml logs --tail 80 caddy` dari direktori Docker Supabase.
 
-Untuk rilis berikutnya, jalankan `git -C /opt/mabit pull --ff-only`, lalu `npm ci` dari checkout tersebut. Jika ada perubahan DB, simpan backup di luar VPS dan terapkan migrasi sebelum publish frontend baru. Jalankan `sudo docker compose -f docker-compose.yml -f /opt/mabit/deploy/compose.yml up -d --force-recreate --no-deps functions` dari direktori Supabase jika kode Edge Functions berubah. Setelah itu ulangi blok build dan publish.
+Untuk rilis berikutnya dari checkout Git yang sudah memiliki akses repo, jalankan `git -C /opt/mabit pull --ff-only`, lalu `npm ci` dari checkout tersebut. Jika VPS memakai snapshot source lokal, ikuti bagian **Update dari source lokal** di bawah. Jika ada perubahan DB, simpan backup di luar VPS dan terapkan migrasi sebelum publish frontend baru. Jalankan `sudo docker compose -f docker-compose.yml -f /opt/mabit/deploy/compose.yml up -d --force-recreate --no-deps functions` dari direktori Supabase jika kode Edge Functions berubah. Setelah itu ulangi blok build dan publish.
 
 Untuk rollback frontend, lihat isi `/srv/mabit-web/releases`, lalu jalankan dari `/srv/mabit-web` dengan mengganti `NAMA_RILIS_LAMA` dengan rilis yang sudah diuji. Perubahan database dan Edge Functions membutuhkan penanganan tersendiri.
 
@@ -129,6 +129,138 @@ test -s releases/NAMA_RILIS_LAMA/index.html &&
   ln -s releases/NAMA_RILIS_LAMA .current-rollback &&
   mv -Tf .current-rollback current
 ```
+
+## Update dari source lokal
+
+Deployment VPS saat ini memakai snapshot workspace lokal di `/opt/mabit`. Gunakan alur ini untuk mengirim perubahan dari `D:\Project\mabit`; `git pull` memerlukan checkout Git dan akses repo yang disiapkan terpisah. Contoh berikut memakai akun `root`, port SSH `20240`, dan private key deployment lokal yang sudah dipasang di VPS.
+
+### 1. Uji dan kirim source dari PowerShell lokal
+
+Jalankan tes dari folder project. Lanjutkan hanya jika tes lulus.
+
+```powershell
+Set-Location D:\Project\mabit
+npm.cmd test -- --maxWorkers=2 --hookTimeout=120000
+```
+
+Buat arsip source dan kirim ke VPS. Pengecualian `.env*` mencegah konfigurasi lokal menimpa konfigurasi produksi. `node_modules`, `dist`, kredensial deployment, dan backup di `.local` tidak termasuk dalam daftar source yang diarsipkan.
+
+```powershell
+$deployKey = 'D:\Project\mabit\.local\vps-deploy-ed25519'
+
+& C:\Windows\System32\tar.exe -czf .local/mabit-update.tar.gz `
+  --exclude='.env*' --exclude='.temp' --exclude='.branches' `
+  src shared public scripts supabase deploy `
+  package.json package-lock.json index.html `
+  tsconfig.json tsconfig.tests.json vite.config.ts
+if ($LASTEXITCODE -ne 0) { throw 'Pembuatan arsip gagal' }
+
+& C:\Windows\System32\OpenSSH\scp.exe -i $deployKey -P 20240 `
+  -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes `
+  .local/mabit-update.tar.gz root@217.217.46.211:/opt/mabit-update.tar.gz
+if ($LASTEXITCODE -ne 0) { throw 'Pengiriman source gagal' }
+
+& C:\Windows\System32\OpenSSH\ssh.exe -i $deployKey -p 20240 `
+  -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes root@217.217.46.211
+```
+
+### 2. Backup database di VPS
+
+Perintah Bash berikut dijalankan setelah masuk SSH. `pipefail` memastikan kegagalan `pg_dump` menghentikan proses backup.
+
+```bash
+set -euo pipefail
+umask 077
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+
+mkdir -p /root/mabit-backups
+docker exec supabase-db pg_dump -U postgres -d postgres --no-owner |
+  gzip > "/root/mabit-backups/before-update-$stamp.sql.gz"
+printf 'Backup: /root/mabit-backups/before-update-%s.sql.gz\n' "$stamp"
+```
+
+Sebelum menerapkan migrasi, salin backup ke komputer melalui terminal PowerShell lain. Ganti `TIMESTAMP` dengan waktu pada nama file yang baru dicetak.
+
+```powershell
+& C:\Windows\System32\OpenSSH\scp.exe `
+  -i D:\Project\mabit\.local\vps-deploy-ed25519 -P 20240 `
+  -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes `
+  root@217.217.46.211:/root/mabit-backups/before-update-TIMESTAMP.sql.gz `
+  D:\Project\mabit\.local\
+if ($LASTEXITCODE -ne 0) { throw 'Pengambilan backup gagal' }
+```
+
+### 3. Perbarui source dan migrasi di VPS
+
+Kembali ke sesi SSH. Ekstraksi mempertahankan `.env.production.local` dan `.env.push` produksi karena file tersebut tidak ada dalam arsip. Ekstraksi tidak menghapus file lama; jika perubahan menghapus atau mengganti nama file source, tinjau dan hapus file lama yang bersangkutan di VPS secara terpisah.
+
+```bash
+tar -xzf /opt/mabit-update.tar.gz -C /opt/mabit
+cd /opt/mabit
+npm ci
+```
+
+Jika ada migrasi SQL baru, gunakan URL database produksi seperti pada bagian **Jalankan backend dan terapkan migrasi**. Jalankan dry run terlebih dahulu dan tinjau daftar migrasi sebelum menerapkannya.
+
+```bash
+read -r -s -p 'Production Postgres URL: ' mabit_db_url
+printf '\n'
+npx supabase db push --db-url "$mabit_db_url" --dry-run
+# Jalankan setelah hasil dry run ditinjau dan backup tersimpan di luar VPS:
+npx supabase db push --db-url "$mabit_db_url"
+unset mabit_db_url
+```
+
+Jangan menjalankan reset database, seed pengembangan, atau skrip konfigurasi awal yang membuat ulang kredensial Supabase, `REGISTRATION_HMAC_SECRET`, maupun pasangan kunci push saat update.
+
+### 4. Build dan publish frontend di VPS
+
+Build menggunakan environment produksi yang sudah ada. Symlink `current` baru dipindahkan setelah build dan penyalinan selesai; Caddy membaca frontend baru tanpa restart.
+
+```bash
+(
+  set -eu
+  umask 022
+  cd /opt/mabit
+  npm run build
+  test -s dist/index.html
+
+  cd /srv/mabit-web
+  mkdir -p releases
+  release_dir=$(mktemp -d "releases/ssh-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")
+  chmod 0755 "$release_dir"
+  cp -R /opt/mabit/dist/. "$release_dir/"
+  ln -s "$release_dir" ".current-${release_dir##*/}"
+  mv -Tf ".current-${release_dir##*/}" current
+)
+```
+
+### 5. Perbarui layanan yang berubah dan verifikasi
+
+Jika mengubah `supabase/functions` atau `shared`, recreate Functions agar semua worker memuat kode baru:
+
+```bash
+cd /opt/supabase
+docker compose -f docker-compose.yml -f /opt/mabit/deploy/compose.yml \
+  config --quiet
+docker compose -f docker-compose.yml -f /opt/mabit/deploy/compose.yml \
+  up -d --force-recreate --no-deps --wait functions
+```
+
+Jika mengubah `scripts/push-worker.mjs` atau dependensinya, restart worker push:
+
+```bash
+systemctl restart mabit-push.service
+systemctl is-active mabit-push.service
+```
+
+Perubahan `deploy/compose.yml` atau `deploy/Caddyfile` juga membutuhkan penerapan konfigurasi layanan terkait; publish frontend saja tidak menerapkan konfigurasi tersebut.
+
+```bash
+curl -fsS -o /dev/null https://man-of-islam.web.id/e/jejak-sahabat
+```
+
+Buka aplikasi dan uji fitur yang berubah, termasuk login panitia dan alur peserta bila terdampak. Perintah `curl` hanya memastikan halaman dapat diakses. Untuk rollback frontend, gunakan langkah rollback pada bagian sebelumnya; rollback database dan Functions ditangani terpisah.
 
 ## GitHub Actions (opsional)
 

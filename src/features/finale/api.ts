@@ -113,8 +113,8 @@ const errors: Record<string, string> = {
     'Total Lentera belum cocok dengan nilai misi. Minta pengelola aplikasi mengecek riwayat nilainya sebelum membuka kapsul, ya.',
   FINALE_FINISHED:
     'Kapsul sudah dibuka, jadi pesan dan kartu yang sudah dibagikan tidak bisa diubah lagi.',
-  CAPSULE_LOCKED: 'Kapsul Fajar belum dibuka oleh panitia.',
-  CAPSULE_EXPIRED: 'Waktu untuk membuka Kapsul Fajar sudah habis.',
+  CAPSULE_LOCKED: 'Pesan & Kartu Kenangan belum dibuka oleh panitia.',
+  CAPSULE_EXPIRED: 'Waktu untuk membuka Pesan & Kartu Kenangan sudah habis.',
   VALIDATION_ERROR:
     'Cek lagi isianmu. Pastikan lengkap dan tidak terlalu panjang, ya.',
   INVALID_STATE: 'Tahap puzzlenya sudah berubah. Muat ulang dulu, ya.',

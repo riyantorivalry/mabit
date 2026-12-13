@@ -445,12 +445,18 @@ td small {
   font-weight: 400;
 }
 .staff-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
   border: 0;
   border-radius: 15px;
-  padding: 28px;
-  width: min(95vw, 520px);
-  max-height: 88vh;
+  padding: clamp(16px, 5vw, 28px);
+  width: min(calc(100% - 32px), 520px);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow: auto;
+  overscroll-behavior: contain;
   background: white;
   color: #284638;
   box-shadow: 0 20px 80px #102d3240;
