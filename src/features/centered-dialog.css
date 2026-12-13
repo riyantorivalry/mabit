@@ -1,0 +1,73 @@
+.centered-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(680px, calc(100% - 24px));
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid #d5e0d3;
+  border-radius: 18px;
+  background: #fffdf7;
+  color: #21463c;
+  box-shadow: 0 24px 70px #102d324d;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.centered-dialog::backdrop {
+  background: #17312bb8;
+}
+.centered-dialog-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px clamp(14px, 4vw, 24px);
+  border-bottom: 1px solid #d5e0d3;
+  background: #fffdf7;
+}
+.centered-dialog-header h2 {
+  margin: 0;
+  font-size: clamp(21px, 4vw, 28px);
+}
+.centered-dialog-header button {
+  flex-shrink: 0;
+  min-height: 44px;
+  min-width: 44px;
+}
+.centered-dialog-body {
+  padding: clamp(14px, 4vw, 24px);
+}
+.centered-dialog .event-form {
+  margin: 0;
+}
+.centered-dialog .event-form fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.centered-dialog .event-form .fields-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.centered-dialog .event-form :is(input, textarea) {
+  min-width: 0;
+}
+.centered-dialog .event-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.centered-dialog .event-form-actions button {
+  min-height: 44px;
+}
+@media (max-width: 570px) {
+  .centered-dialog .event-form .fields-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

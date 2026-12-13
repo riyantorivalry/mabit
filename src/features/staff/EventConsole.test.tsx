@@ -7,6 +7,7 @@ import {
   cleanup,
   fireEvent,
   waitFor,
+  within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -32,14 +33,14 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
-function mount() {
+function mount(activeSlug?: string) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
   render(
     <MemoryRouter>
       <QueryClientProvider client={client}>
-        <EventConsole userId="admin" />
+        <EventConsole userId="admin" activeSlug={activeSlug} />
       </QueryClientProvider>
     </MemoryRouter>,
   );
@@ -54,6 +55,7 @@ it('creates schedules in WIB and stores UTC independently of the browser timezon
   }));
   mount();
   const user = userEvent.setup();
+  await user.click(await screen.findByText('Acara & jadwal'));
   await user.click(
     await screen.findByRole('button', { name: 'Buat acara baru' }),
   );
@@ -88,36 +90,72 @@ it('creates schedules in WIB and stores UTC independently of the browser timezon
     }),
   );
 });
-it('shows event-specific registration links without letting a facilitator create events', async () => {
+it('copies the registration link for each row and jumps to the current event', async () => {
+  const event = {
+    id: '11111111-1111-4111-8111-111111111111',
+    slug: 'acara-satu',
+    title: 'Acara pertama',
+    description: 'Kajian',
+    location: 'Depok',
+    startsAt: null,
+    endsAt: null,
+    status: 'live',
+    registrationOpen: true,
+    capacity: 100,
+    version: 0,
+    canEdit: false,
+  };
   rpc.mockResolvedValue({
     data: {
       canCreate: false,
       events: [
+        event,
         {
-          id: '11111111-1111-4111-8111-111111111111',
+          ...event,
+          id: '22222222-2222-4222-8222-222222222222',
           slug: 'acara-dua',
           title: 'Acara kedua',
-          description: 'Kajian',
-          location: 'Depok',
-          startsAt: null,
-          endsAt: null,
-          status: 'live',
-          registrationOpen: true,
-          capacity: 100,
-          version: 0,
-          canEdit: false,
         },
       ],
     },
     error: null,
   });
-  mount();
-  await screen.findByText('Acara kedua');
+  const user = userEvent.setup();
+  const copy = vi.spyOn(navigator.clipboard, 'writeText');
+  mount('acara-dua');
+  await user.click(await screen.findByText('Acara & jadwal'));
+  const current = screen.getByRole('listitem', { name: 'Acara kedua' });
+  const scroll = vi.fn();
+  current.scrollIntoView = scroll;
+  await user.click(screen.getByRole('button', { name: 'Ke acara saat ini' }));
+  expect(document.activeElement).toBe(current);
+  expect(scroll).toHaveBeenCalledWith({ block: 'center' });
+  expect(current.getAttribute('aria-current')).toBe('true');
   expect(
-    (screen.getByLabelText('Link pendaftaran') as HTMLInputElement).value,
-  ).toContain('/e/acara-dua');
-  expect(screen.queryByRole('button', { name: 'Buat acara baru' })).toBeNull();
-  expect(
-    screen.queryByRole('button', { name: 'Ubah jadwal & data' }),
+    within(current).queryByRole('link', { name: 'Kelola acara' }),
   ).toBeNull();
+
+  await user.click(within(current).getByRole('button', { name: 'Salin link' }));
+  expect(copy).toHaveBeenCalledWith(`${window.location.origin}/e/acara-dua`);
+  expect(
+    within(current).getByRole('button', { name: 'Link tersalin' }),
+  ).toBeDefined();
+
+  const first = within(screen.getByRole('listitem', { name: 'Acara pertama' }));
+  expect(
+    first.getByRole('link', { name: 'Kelola acara' }).getAttribute('href'),
+  ).toBe('/e/acara-satu/staff');
+  expect(screen.queryByRole('button', { name: 'Buat acara baru' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Ubah jadwal' })).toBeNull();
+
+  copy.mockRejectedValueOnce(new Error('Clipboard unavailable'));
+  await user.click(first.getByRole('button', { name: 'Salin link' }));
+  const fallback = screen.getByRole('dialog', {
+    name: 'Salin link pendaftaran',
+  });
+  expect(
+    (within(fallback).getByLabelText('Link pendaftaran') as HTMLInputElement)
+      .value,
+  ).toBe(`${window.location.origin}/e/acara-satu`);
+  copy.mockRestore();
 });

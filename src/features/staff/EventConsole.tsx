@@ -1,6 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowDownToLine,
+  ArrowRight,
+  Check,
+  Link2,
+  Pencil,
+  Plus,
+} from 'lucide-react';
 import { staffClient } from './api';
 import { z } from 'zod';
 import CenteredDialog from '../CenteredDialog';
@@ -41,6 +49,23 @@ const localDate = (value: string | null) =>
   value
     ? new Date(Date.parse(value) + 7 * 3600000).toISOString().slice(0, 16)
     : '';
+const scheduleFormat = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'Asia/Jakarta',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+function eventSchedule({ startsAt, endsAt }: EventRow) {
+  if (startsAt && endsAt) {
+    return `${scheduleFormat.formatRange(new Date(startsAt), new Date(endsAt))} WIB`;
+  }
+  if (startsAt) return `Mulai ${scheduleFormat.format(new Date(startsAt))} WIB`;
+  if (endsAt) return `Selesai ${scheduleFormat.format(new Date(endsAt))} WIB`;
+  return 'Jadwal belum diatur';
+}
 const errors: Record<string, string> = {
   FORBIDDEN: 'Hanya admin acara yang bisa membuat dan mengubah acara.',
   EVENT_FINISHED:
@@ -77,7 +102,10 @@ export default function EventConsole({
       refetchInterval: 5000,
     });
   const [edit, setEdit] = useState<EventRow | null | undefined>(undefined),
-    [notice, setNotice] = useState('');
+    [notice, setNotice] = useState(''),
+    [copiedSlug, setCopiedSlug] = useState<string>(),
+    [manualLink, setManualLink] = useState<string>();
+  const currentRow = useRef<HTMLLIElement>(null);
   if (query.isPending) return <p role="status">Memuat daftar acara...</p>;
   if (query.error || !query.data)
     return (
@@ -88,86 +116,138 @@ export default function EventConsole({
         </button>
       </p>
     );
+  const { canCreate, events } = query.data;
+  const hasCurrentEvent = events.some((event) => event.slug === activeSlug);
+  const copyRegistrationLink = async (slug: string) => {
+    const link = `${window.location.origin}/e/${slug}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedSlug(slug);
+    } catch {
+      setManualLink(link);
+    }
+  };
   return (
     <details className="game-panel event-console">
-      <summary>Acara & jadwal</summary>
-      <p>
-        Kelola beberapa acara dan ambil link pendaftarannya di sini. Semua jam
-        memakai WIB (Depok, DIY). Acara otomatis selesai setelah batas waktunya.
-      </p>
-      {query.data.canCreate && (
-        <button className="primary" onClick={() => setEdit(null)}>
-          Buat acara baru
-        </button>
-      )}
-      {notice && <p role="status">{notice}</p>}
-      <div className="event-list">
-        {query.data.events.map((e) => (
-          <article key={e.id}>
-            <h3>{e.title}</h3>
-            {e.slug === activeSlug && (
-              <strong aria-current="true">Sedang dikelola</strong>
-            )}
-            <p>
-              {e.status === 'finished'
-                ? 'Selesai'
-                : e.status === 'archived'
-                  ? 'Diarsipkan'
-                  : e.startsAt && Date.parse(e.startsAt) > Date.now()
-                    ? 'Terjadwal'
-                    : 'Berjalan'}{' '}
-              ·{' '}
-              {e.startsAt
-                ? new Date(e.startsAt).toLocaleString('id-ID', {
-                    timeZone: 'Asia/Jakarta',
-                  })
-                : 'Mulai belum diatur'}{' '}
-              —{' '}
-              {e.endsAt
-                ? new Date(e.endsAt).toLocaleString('id-ID', {
-                    timeZone: 'Asia/Jakarta',
-                  })
-                : 'Selesai belum diatur'}{' '}
-              WIB
-            </p>
-            <label className="field">
-              Link pendaftaran
-              <input
-                readOnly
-                value={`${window.location.origin}/e/${e.slug}`}
-                onFocus={(ev) => ev.target.select()}
-              />
-            </label>
-            <div className="toolbar-actions">
-              <button
-                className="secondary"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(
-                      `${window.location.origin}/e/${e.slug}`,
-                    );
-                    setNotice('Link pendaftaran sudah disalin.');
-                  } catch {
-                    setNotice('Pilih kolom link, lalu salin manual, ya.');
-                  }
-                }}
-              >
-                Salin link pendaftaran
-              </button>
-              <Link className="secondary" to={`/e/${e.slug}/staff`}>
-                Kelola acara ini
-              </Link>
-              {e.canEdit &&
-                e.status !== 'finished' &&
-                e.status !== 'archived' && (
-                  <button className="secondary" onClick={() => setEdit(e)}>
-                    Ubah jadwal & data
-                  </button>
-                )}
-            </div>
-          </article>
-        ))}
+      <summary>
+        Acara & jadwal{' '}
+        <span className="event-count">{events.length} acara</span>
+      </summary>
+      <div className="event-list-tools">
+        {hasCurrentEvent && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              currentRow.current?.focus({ preventScroll: true });
+              currentRow.current?.scrollIntoView({ block: 'center' });
+            }}
+          >
+            <ArrowDownToLine size={16} aria-hidden="true" />
+            Ke acara saat ini
+          </button>
+        )}
+        {canCreate && (
+          <button
+            type="button"
+            className="primary"
+            onClick={() => setEdit(null)}
+          >
+            <Plus size={16} aria-hidden="true" />
+            Buat acara baru
+          </button>
+        )}
       </div>
+      {notice && <p role="status">{notice}</p>}
+      <span className="sr-only" role="status">
+        {copiedSlug && 'Link pendaftaran sudah disalin.'}
+      </span>
+      {events.length === 0 ? (
+        <p className="muted">Belum ada acara yang bisa kamu kelola.</p>
+      ) : (
+        <ul className="event-list" role="list" aria-label="Daftar acara">
+          {events.map((event) => {
+            const current = event.slug === activeSlug;
+            const copied = event.slug === copiedSlug;
+            const status =
+              event.status === 'finished'
+                ? 'Selesai'
+                : event.status === 'archived'
+                  ? 'Diarsipkan'
+                  : event.startsAt && Date.parse(event.startsAt) > Date.now()
+                    ? 'Terjadwal'
+                    : 'Berjalan';
+            return (
+              <li
+                key={event.id}
+                ref={current ? currentRow : undefined}
+                tabIndex={current ? -1 : undefined}
+                aria-current={current ? 'true' : undefined}
+                aria-labelledby={`managed-event-${event.id}`}
+              >
+                <div className="event-row-info">
+                  <h3 id={`managed-event-${event.id}`}>{event.title}</h3>
+                  <div className="event-row-meta">
+                    <span>{status}</span>
+                    <span>{eventSchedule(event)}</span>
+                    {current && <strong>Sedang dikelola</strong>}
+                  </div>
+                </div>
+                <div className="event-row-actions">
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => void copyRegistrationLink(event.slug)}
+                  >
+                    {copied ? (
+                      <Check size={16} aria-hidden="true" />
+                    ) : (
+                      <Link2 size={16} aria-hidden="true" />
+                    )}
+                    {copied ? 'Link tersalin' : 'Salin link'}
+                  </button>
+                  {event.canEdit &&
+                    event.status !== 'finished' &&
+                    event.status !== 'archived' && (
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => setEdit(event)}
+                      >
+                        <Pencil size={15} aria-hidden="true" />
+                        Ubah jadwal
+                      </button>
+                    )}
+                  {!current && (
+                    <Link
+                      className="secondary event-manage-link"
+                      to={`/e/${event.slug}/staff`}
+                    >
+                      Kelola acara <ArrowRight size={16} aria-hidden="true" />
+                    </Link>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {manualLink && (
+        <CenteredDialog
+          title="Salin link pendaftaran"
+          onClose={() => setManualLink(undefined)}
+        >
+          <p>Salin otomatis belum bisa. Pilih link ini untuk menyalinnya.</p>
+          <label className="field">
+            Link pendaftaran
+            <input
+              readOnly
+              value={manualLink}
+              onFocus={(event) => event.target.select()}
+            />
+          </label>
+        </CenteredDialog>
+      )}
       {edit !== undefined && (
         <EventForm
           key={edit?.id ?? 'new'}

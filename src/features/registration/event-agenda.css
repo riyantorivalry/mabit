@@ -1,0 +1,52 @@
+.agenda-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  min-height: 44px;
+}
+.agenda-note {
+  margin: 0 0 20px;
+  line-height: 1.55;
+}
+.agenda-day + .agenda-day {
+  margin-top: 24px;
+}
+.agenda-day h3 {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #eaf1e6;
+}
+.agenda-day ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.agenda-day li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 8px 12px;
+  padding: 10px 8px;
+  border-bottom: 1px solid #d5e0d3;
+  line-height: 1.45;
+}
+.agenda-day li small {
+  display: block;
+  margin-top: 3px;
+  color: #526757;
+}
+.agenda-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+.agenda-actions button {
+  min-height: 44px;
+}
+@media (max-width: 480px) {
+  .agenda-day li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
