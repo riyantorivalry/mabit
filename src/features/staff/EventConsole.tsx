@@ -8,6 +8,7 @@ import {
   Link2,
   Pencil,
   Plus,
+  Trash2,
 } from 'lucide-react';
 import { staffClient } from './api';
 import { z } from 'zod';
@@ -102,6 +103,7 @@ export default function EventConsole({
       refetchInterval: 5000,
     });
   const [edit, setEdit] = useState<EventRow | null | undefined>(undefined),
+    [deleting, setDeleting] = useState<EventRow>(),
     [notice, setNotice] = useState(''),
     [copiedSlug, setCopiedSlug] = useState<string>(),
     [manualLink, setManualLink] = useState<string>();
@@ -227,6 +229,16 @@ export default function EventConsole({
                       Kelola acara <ArrowRight size={16} aria-hidden="true" />
                     </Link>
                   )}
+                  {event.canEdit && (
+                    <button
+                      type="button"
+                      className="secondary event-delete-link"
+                      onClick={() => setDeleting(event)}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                      Hapus acara
+                    </button>
+                  )}
                 </div>
               </li>
             );
@@ -264,7 +276,120 @@ export default function EventConsole({
           }}
         />
       )}
+      {deleting && (
+        <DeleteEventDialog
+          event={deleting}
+          close={() => setDeleting(undefined)}
+          deleted={async () => {
+            const keys = [
+              ['managed-events', userId],
+              ['staff-event', userId, deleting.slug],
+              ['event', deleting.slug],
+            ];
+            await Promise.all(
+              keys.map((queryKey) => cache.cancelQueries({ queryKey })),
+            );
+            cache.setQueryData<typeof query.data>(
+              keys[0],
+              (data) =>
+                data && {
+                  ...data,
+                  events: data.events.filter(
+                    (event) => event.id !== deleting.id,
+                  ),
+                },
+            );
+            for (const queryKey of keys.slice(1))
+              cache.setQueryData(queryKey, null);
+            setNotice(`${deleting.title} sudah dihapus permanen.`);
+            setDeleting(undefined);
+            void cache.invalidateQueries({ queryKey: keys[0] });
+          }}
+        />
+      )}
     </details>
+  );
+}
+function DeleteEventDialog({
+  event,
+  close,
+  deleted,
+}: {
+  event: EventRow;
+  close: () => void;
+  deleted: () => Promise<void>;
+}) {
+  const [confirmation, setConfirmation] = useState('');
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { error } = await staffClient!.rpc('delete_event', {
+        p_event: event.id,
+        p_confirm_slug: confirmation.trim(),
+      });
+      if (error) {
+        if (error.message.includes('FORBIDDEN'))
+          throw Error(
+            'Acara sudah tidak tersedia atau akses adminmu sudah berubah.',
+          );
+        if (error.message.includes('CONFIRMATION_MISMATCH'))
+          throw Error('Ketik alamat acara sesuai dengan yang tertera.');
+        throw Error(
+          'Penghapusan belum bisa dikonfirmasi. Muat ulang daftar acara dan coba lagi jika masih muncul.',
+        );
+      }
+    },
+    onSuccess: deleted,
+  });
+  const confirmed = confirmation.trim() === event.slug;
+  return (
+    <CenteredDialog
+      title="Hapus acara permanen?"
+      onClose={close}
+      busy={remove.isPending}
+    >
+      <p>
+        <strong>{event.title}</strong> beserta data peserta, jadwal, misi, kuis,
+        foto, dan masukan akan dihapus permanen. Tindakan ini tidak bisa
+        dibatalkan.
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (confirmed && !remove.isPending) remove.mutate();
+        }}
+      >
+        <label className="field">
+          Ketik <strong className="event-delete-slug">{event.slug}</strong>{' '}
+          untuk konfirmasi
+          <input
+            value={confirmation}
+            onChange={(e) => setConfirmation(e.target.value)}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            disabled={remove.isPending}
+          />
+        </label>
+        {remove.error && <p role="alert">{remove.error.message}</p>}
+        <div className="event-form-actions">
+          <button
+            type="button"
+            className="secondary"
+            onClick={close}
+            disabled={remove.isPending}
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            className="primary event-delete-confirm"
+            disabled={!confirmed || remove.isPending}
+          >
+            {remove.isPending ? 'Menghapus...' : 'Hapus permanen'}
+          </button>
+        </div>
+      </form>
+    </CenteredDialog>
   );
 }
 function EventForm({

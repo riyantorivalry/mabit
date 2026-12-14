@@ -926,6 +926,19 @@ td small {
 .event-row-actions .event-manage-link:hover {
   background: #dceadd;
 }
+.event-row-actions .event-delete-link {
+  color: #982c25;
+}
+.event-row-actions .event-delete-link:hover {
+  background: #faebe8;
+}
+.event-delete-slug {
+  overflow-wrap: anywhere;
+}
+.primary.event-delete-confirm {
+  background: #9f3028;
+  color: white;
+}
 .event-console > p {
   font-size: 13px;
 }

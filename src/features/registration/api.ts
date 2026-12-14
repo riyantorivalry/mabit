@@ -61,6 +61,12 @@ export async function loadEvent(slug: string, staff?: SupabaseClient | null) {
       })
     : null;
 }
+export async function loadHomeEventSlug() {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc('get_home_event_slug');
+  if (error) throw new Error('Info acara belum bisa dimuat. Coba lagi, ya.');
+  return z.string().nullable().parse(data);
+}
 async function invoke(body: Record<string, unknown>) {
   const client = await requireSession();
   const { data, error } = await client.functions.invoke('registration', {

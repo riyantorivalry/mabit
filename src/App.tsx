@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import EventBoundary from './features/EventBoundary';
+import { loadHomeEventSlug } from './features/registration/api';
 const ParticipantEntry = lazy(
   () => import('./features/registration/ParticipantEntry'),
 );
@@ -104,7 +106,7 @@ function App() {
             </Suspense>
           }
         />
-        <Route path="/" element={<Page />} />
+        <Route path="/" element={<HomePage />} />
         <Route path="/e/:slug/*" element={<Page />} />
         <Route
           path="*"
@@ -117,6 +119,41 @@ function App() {
         />
       </Routes>
     </EventBoundary>
+  );
+}
+function HomePage() {
+  const { search, hash } = useLocation();
+  const event = useQuery({
+    queryKey: ['home-event'],
+    queryFn: loadHomeEventSlug,
+    refetchOnMount: 'always',
+    retry: false,
+  });
+  if (event.isPending || event.isFetching)
+    return <p role="status">Mencari acara...</p>;
+  if (event.isError)
+    return (
+      <section className="not-found">
+        <p role="alert">Info acara belum bisa dimuat.</p>
+        <button className="secondary" onClick={() => void event.refetch()}>
+          Coba lagi
+        </button>
+      </section>
+    );
+  if (event.data)
+    return (
+      <Navigate
+        to={`/e/${encodeURIComponent(event.data)}${search}${hash}`}
+        replace
+      />
+    );
+  return (
+    <section className="not-found">
+      <h1>Belum ada acara aktif</h1>
+      <p>
+        Punya link undangan atau tiket? Kamu masih bisa membukanya langsung.
+      </p>
+    </section>
   );
 }
 function Page() {

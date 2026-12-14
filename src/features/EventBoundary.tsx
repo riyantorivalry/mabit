@@ -19,8 +19,7 @@ export default function EventBoundary({ children }: { children: ReactNode }) {
   const slug = match?.[1] || import.meta.env.VITE_EVENT_SLUG || 'jejak-sahabat';
   const section = match?.[2]?.replace(/\/+$/, '') || '';
   const participantRoute =
-    pathname === '/' ||
-    (!!match && !['staff', 'reviews', 'display'].includes(section));
+    !!match && !['staff', 'reviews', 'display'].includes(section);
   const event = useQuery({
     queryKey: ['event', slug],
     queryFn: () => loadEvent(slug),
@@ -54,7 +53,7 @@ export default function EventBoundary({ children }: { children: ReactNode }) {
   if (!closed)
     return (
       <>
-        {event.error && (
+        {participantRoute && event.error && (
           <p role="status">
             Koneksi terputus. Halaman terakhir masih ditampilkan. Hubungkan lagi
             sebelum mengirim.

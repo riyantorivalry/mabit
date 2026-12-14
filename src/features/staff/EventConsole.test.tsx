@@ -147,6 +147,7 @@ it('copies the registration link for each row and jumps to the current event', a
   ).toBe('/e/acara-satu/staff');
   expect(screen.queryByRole('button', { name: 'Buat acara baru' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Ubah jadwal' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Hapus acara' })).toBeNull();
 
   copy.mockRejectedValueOnce(new Error('Clipboard unavailable'));
   await user.click(first.getByRole('button', { name: 'Salin link' }));
@@ -158,4 +159,49 @@ it('copies the registration link for each row and jumps to the current event', a
       .value,
   ).toBe(`${window.location.origin}/e/acara-satu`);
   copy.mockRestore();
+});
+
+it('requires the exact event slug before permanently deleting a finished event', async () => {
+  const event = {
+    id: '11111111-1111-4111-8111-111111111111',
+    slug: 'acara-selesai',
+    title: 'Acara selesai',
+    description: 'Kajian',
+    location: 'Depok',
+    startsAt: null,
+    endsAt: null,
+    status: 'finished',
+    registrationOpen: false,
+    capacity: 100,
+    version: 1,
+    canEdit: true,
+  };
+  let events = [event];
+  rpc.mockImplementation(async (name: string) => {
+    if (name === 'delete_event') events = [];
+    return { data: { canCreate: true, events }, error: null };
+  });
+  const user = userEvent.setup();
+  mount(event.slug);
+  await user.click(await screen.findByText('Acara & jadwal'));
+  await user.click(screen.getByRole('button', { name: 'Hapus acara' }));
+  const dialog = within(
+    screen.getByRole('dialog', { name: 'Hapus acara permanen?' }),
+  );
+  const submit = dialog.getByRole('button', {
+    name: 'Hapus permanen',
+  }) as HTMLButtonElement;
+  const input = dialog.getByRole('textbox');
+  fireEvent.change(input, { target: { value: 'acara-lain' } });
+  expect(submit.disabled).toBe(true);
+  fireEvent.change(input, { target: { value: event.slug } });
+  await user.click(submit);
+  expect(rpc).toHaveBeenCalledWith('delete_event', {
+    p_event: event.id,
+    p_confirm_slug: event.slug,
+  });
+  expect(
+    await screen.findByText('Acara selesai sudah dihapus permanen.'),
+  ).toBeDefined();
+  expect(screen.queryByRole('listitem', { name: event.title })).toBeNull();
 });
