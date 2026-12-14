@@ -50,9 +50,9 @@ export function CheckInPanel({
     <div className="checkin-grid">
       <section className="checkin-card">
         <div className="section-label">MEJA KEDATANGAN</div>
-        <h2>Yuk, check-in dulu.</h2>
+        <h2>Periksa tiket peserta</h2>
         <p className="muted">
-          Scan QR atau ketik kode peserta. Cocokkan namanya dulu, lalu tandai
+          Pindai QR atau masukkan kode peserta. Cocokkan namanya, lalu tandai
           sudah hadir.
         </p>
         {!lookup.isPending && !preview && <QrScanner onScan={inspect} />}
@@ -83,8 +83,7 @@ export function CheckInPanel({
           </button>
         </form>
         <p className="muted">
-          Cukup pakai kode di tiket, tanpa kode dari SMS. Kode panjang yang lama
-          juga bisa. Pastikan nama pesertanya cocok, ya.
+          Pakai kode di tiket peserta. Kode panjang yang lama juga bisa dipakai.
         </p>
         {(validation || lookup.error) && (
           <p className="alert" role="alert">
@@ -103,7 +102,11 @@ export function CheckInPanel({
               <Users size={25} />
             </div>
             <div className="section-label">
-              {success ? 'SUDAH TERCATAT HADIR' : 'COCOKKAN NAMA PESERTA'}
+              {preview.alreadyCheckedIn
+                ? 'SUDAH HADIR SEBELUMNYA'
+                : success
+                  ? 'SUDAH TERCATAT HADIR'
+                  : 'COCOKKAN NAMA PESERTA'}
             </div>
             <h2>{preview.fullName}</h2>
             <p className="muted">Dipanggil {preview.nickname}</p>

@@ -1,4 +1,11 @@
 import type { Assignment, GameSnapshot } from './api';
+const reviewTime = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'Asia/Jakarta',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
 export function missionScoring(
   data: Pick<GameSnapshot, 'assignments'>,
   missionId: string,
@@ -57,7 +64,13 @@ export function PendingMissionReviews({
   data: GameSnapshot;
   onReview: (assignment: Assignment) => void;
 }) {
-  const pending = data.assignments.filter((a) => a.state === 'submitted');
+  const pending = data.assignments
+    .filter((a) => a.state === 'submitted')
+    .sort((a, b) =>
+      (a.submissions.at(-1)?.submittedAt ?? '').localeCompare(
+        b.submissions.at(-1)?.submittedAt ?? '',
+      ),
+    );
   const missing = data.missions
     .map((m) => ({
       code: m.code,
@@ -70,28 +83,67 @@ export function PendingMissionReviews({
       ).length,
     }))
     .filter((m) => m.count > 0);
-  if (!pending.length && !missing.length) return null;
   return (
-    <section className="game-panel" aria-label="Jawaban menunggu Lentera">
-      <h3>Penilaian Lentera · {pending.length} jawaban belum dinilai</h3>
-      {missing.map((m) => (
-        <p key={m.code} role="status">
-          Sesi {m.code} sudah ditutup: {m.count} kelompok tidak memiliki kiriman
-          untuk dinilai, sehingga belum mendapat Lentera sesi ini.
-        </p>
-      ))}
-      {!!pending.length && (
-        <p>
-          Kiriman sesi sebelumnya tetap bisa dinilai setelah sesi diakhiri.
-          Pilih kiriman di bawah untuk mencatat Lenteranya.
+    <section className="game-panel" aria-label="Antrean penilaian misi">
+      <h3>{pending.length} kiriman menunggu</h3>
+      {!pending.length && (
+        <p className="muted">
+          Jawaban kelompok akan muncul di sini setelah dikirim.
         </p>
       )}
-      {pending.map((a) => (
-        <button key={a.id} className="secondary" onClick={() => onReview(a)}>
-          Nilai Sesi {data.missions.find((m) => m.id === a.missionId)?.code} ·{' '}
-          {data.teams.find((t) => t.id === a.teamId)?.name}
-        </button>
-      ))}
+      {!!pending.length && (
+        <ul className="mission-review-queue" role="list">
+          {pending.map((a) => {
+            const session = data.missions.find((m) => m.id === a.missionId);
+            const team =
+              data.teams.find((t) => t.id === a.teamId)?.name ?? 'Kelompok';
+            const submission = a.submissions.at(-1);
+            const sessionLabel = session ? `Sesi ${session.code}` : 'Misi';
+            return (
+              <li key={a.id}>
+                <div>
+                  <strong>{team}</strong>
+                  <span>
+                    {sessionLabel}
+                    {session && ` · ${session.title}`}
+                  </span>
+                  <small>
+                    {submission && (
+                      <time dateTime={submission.submittedAt}>
+                        {reviewTime.format(new Date(submission.submittedAt))}{' '}
+                        WIB
+                      </time>
+                    )}
+                    {submission &&
+                      submission.revision > 1 &&
+                      ` · Kiriman ke-${submission.revision}`}
+                    {a.sessionEndedAt &&
+                      (submission ? ' · Sesi selesai' : 'Sesi selesai')}
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className="secondary"
+                  aria-label={`Nilai ${sessionLabel} · ${team}`}
+                  onClick={() => onReview(a)}
+                >
+                  Nilai jawaban
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {!!missing.length && (
+        <details className="review-missing">
+          <summary>Kelompok tanpa kiriman di sesi selesai</summary>
+          {missing.map((m) => (
+            <p key={m.code}>
+              Sesi {m.code} · {m.count} kelompok belum mengirim.
+            </p>
+          ))}
+        </details>
+      )}
     </section>
   );
 }

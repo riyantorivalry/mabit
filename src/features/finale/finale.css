@@ -204,7 +204,31 @@
 }
 .projector-toolbar > div {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
+}
+.projector-control-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-inline-end: 8px;
+  border-inline-end: 1px solid #d4d6af55;
+}
+.projector-control-group button[aria-pressed='true'] {
+  border-color: #dcc999;
+  color: #fff3d4;
+}
+.projector-toolbar[data-fullscreen='true'],
+.projector[data-quiet='true'] .projector-toolbar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  opacity: 0;
+  background: #142b29;
+}
+.projector-toolbar[data-fullscreen='true']:is(:hover, :focus-within),
+.projector[data-quiet='true'] .projector-toolbar:is(:hover, :focus-within) {
+  opacity: 1;
 }
 .projector button {
   display: inline-flex;
@@ -452,7 +476,7 @@
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  min-height: 80vh;
+  min-height: 100vh;
   text-align: center;
   padding: 40px;
 }
@@ -471,13 +495,12 @@
   color: #8ca68a;
 }
 .projection-celebration {
-  text-align: center;
-  max-width: 1100px;
-  margin: 15px auto 35px;
-}
-.projection-celebration > svg {
-  color: #d9bb76;
-  margin: auto auto 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.64fr);
+  align-items: center;
+  gap: clamp(20px, 4vw, 70px);
+  max-width: 1500px;
+  margin: clamp(10px, 5vh, 65px) auto 0;
 }
 .projection-celebration h2 {
   font-family: Georgia, serif;
@@ -485,41 +508,44 @@
   font-size: clamp(30px, 3vw, 56px);
   margin: 12px 0;
 }
-.projection-celebration > p {
-  font-size: clamp(15px, 1.3vw, 23px);
-  line-height: 1.8;
-  color: #b3c1a0;
-  white-space: pre-wrap;
-  max-width: 1000px;
-  margin: 20px auto;
+.projector .projection-card-message .section-label {
+  font-size: clamp(16px, 1.4vw, 24px);
+  letter-spacing: 0;
+}
+.projection-card-message p {
+  font-size: clamp(22px, 1.75vw, 32px);
+  line-height: 1.4;
+  color: #d9e2c8;
+  overflow-wrap: anywhere;
+  margin: 14px 0;
+}
+.projection-card-message small {
+  font-size: 16px;
+  color: #c4d2b8;
 }
 .projection-qr {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  text-align: left;
-  margin: 22px auto;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
 }
 .projection-qr > svg {
+  width: clamp(200px, 42vh, 400px);
+  height: auto;
   background: white;
-  padding: 9px;
-  box-sizing: content-box;
   border-radius: 9px;
-  flex-shrink: 0;
 }
 .projection-qr strong {
   font-family: Georgia, serif;
   font-weight: 400;
-  font-size: 28px;
+  font-size: clamp(24px, 2.1vw, 36px);
+  line-height: 1.2;
   color: #ded5ae;
 }
 .projection-qr span {
   display: block;
-  font-size: 12px;
-  line-height: 1.9;
-  color: #98af91;
-  margin-top: 10px;
+  font-size: clamp(16px, 1.35vw, 23px);
+  color: #c4d2b8;
 }
 .projector-notice {
   font-size: 11px;
@@ -604,8 +630,8 @@
   .projection-fragments {
     grid-template-columns: 1fr;
   }
-  .projection-qr {
-    flex-direction: column;
+  .projection-celebration {
+    grid-template-columns: minmax(0, 1fr);
     text-align: center;
   }
   .projection-qr strong {
@@ -622,7 +648,7 @@
     transition: none !important;
   }
 }
-/* Projection information is read from a distance; six teams per rotating page. */
+/* Projection information is read from a distance. */
 .projector .projection-teams > .section-label {
   display: block;
 }

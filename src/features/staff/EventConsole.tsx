@@ -160,7 +160,8 @@ export default function EventConsole({
       </div>
       {notice && <p role="status">{notice}</p>}
       <span className="sr-only" role="status">
-        {copiedSlug && 'Link pendaftaran sudah disalin.'}
+        {copiedSlug &&
+          `Link pendaftaran ${events.find((event) => event.slug === copiedSlug)?.title ?? ''} sudah disalin.`}
       </span>
       {events.length === 0 ? (
         <p className="muted">Belum ada acara yang bisa kamu kelola.</p>
@@ -176,7 +177,7 @@ export default function EventConsole({
                   ? 'Diarsipkan'
                   : event.startsAt && Date.parse(event.startsAt) > Date.now()
                     ? 'Terjadwal'
-                    : 'Berjalan';
+                    : 'Berlangsung';
             return (
               <li
                 key={event.id}
@@ -190,7 +191,7 @@ export default function EventConsole({
                   <div className="event-row-meta">
                     <span>{status}</span>
                     <span>{eventSchedule(event)}</span>
-                    {current && <strong>Sedang dikelola</strong>}
+                    {current && <strong>Dibuka di dashboard ini</strong>}
                   </div>
                 </div>
                 <div className="event-row-actions">
@@ -253,9 +254,9 @@ export default function EventConsole({
           key={edit?.id ?? 'new'}
           event={edit}
           close={() => setEdit(undefined)}
-          saved={async (slug) => {
+          saved={async (slug, title) => {
             setNotice(
-              `Acara disimpan. Link pendaftaran: ${window.location.origin}/e/${slug}`,
+              `${title} sudah disimpan. Link pendaftaran: ${window.location.origin}/e/${slug}`,
             );
             setEdit(undefined);
             await cache.invalidateQueries({ queryKey: ['managed-events'] });
@@ -273,7 +274,7 @@ function EventForm({
 }: {
   event: EventRow | null;
   close: () => void;
-  saved: (slug: string) => Promise<void>;
+  saved: (slug: string, title: string) => Promise<void>;
 }) {
   const [title, setTitle] = useState(event?.title ?? ''),
     [slug, setSlug] = useState(event?.slug ?? ''),
@@ -307,7 +308,7 @@ function EventForm({
       }
       return data as { slug: string };
     },
-    onSuccess: (data) => saved(data.slug),
+    onSuccess: (data) => saved(data.slug, title),
   });
   return (
     <CenteredDialog

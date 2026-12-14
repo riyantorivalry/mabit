@@ -1,3 +1,4 @@
+import ParticipantNav from '../ParticipantNav';
 import { useParticipantSession } from '../useParticipantSession';
 import { useEffect, useId, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -44,12 +45,7 @@ export default function ParticipantGame() {
             <small>MISI KELOMPOK</small>
           </span>
         </Link>
-        <nav className="quiz-nav">
-          <Link to={`/e/${slug}/required-quiz`}>Kuis wajib</Link>
-          <Link to={`/e/${slug}/friends`}>Kenalan</Link>
-          <Link to={`/e/${slug}/quiz`}>Kuis pribadi</Link>
-          <Link to={`/e/${slug}/ticket`}>Tiket & check-in</Link>
-        </nav>
+        <ParticipantNav slug={slug} />
       </header>
       <main className="game-main">
         {!supabase ? (
@@ -127,6 +123,46 @@ export function TeamJourney({
   const next = missions.find(
     (candidate) => candidate.code === (m?.code ?? 0) + 1 && unlocked(candidate),
   );
+  const operator = team?.members.find(
+    (member) => member.id === team.operatorId,
+  );
+  const quiet = data.mode === 'quiet' || !!a?.pausedAt;
+  let statusMessage: string | undefined;
+  if (a && m) {
+    if (a.sessionEndedAt) {
+      const transition =
+        m.code === 5
+          ? 'Lima sesi sudah selesai. Yuk, ikuti penutup bersama.'
+          : `Sesi ${m.code} selesai. Tunggu panitia membuka Sesi ${m.code + 1}.`;
+      statusMessage =
+        a.state === 'submitted'
+          ? `${transition} Jawaban sudah masuk dan menunggu penilaian.`
+          : transition;
+    } else if (a.state === 'completed') {
+      statusMessage =
+        'Jawaban disetujui. Kamu bisa main kuis pribadi jika tersedia.';
+    } else if (a.state === 'submitted') {
+      statusMessage = 'Jawaban sudah masuk dan menunggu penilaian.';
+    } else if (quiet) {
+      statusMessage = 'Kita jeda dulu. Ikuti arahan panitia, ya.';
+    } else if (a.state === 'locked') {
+      statusMessage = `Sesi ${m.code} belum dimulai. Tunggu arahan panitia, ya.`;
+    } else if (a.state === 'expired') {
+      statusMessage = 'Waktu pengiriman habis. Tunggu arahan panitia.';
+    } else if (!team?.canSubmit) {
+      statusMessage = operator
+        ? `Diskusikan bareng kelompokmu. ${operator.nickname} yang akan mengirim jawaban.`
+        : 'Pengirim jawaban belum dipilih. Hubungi pendamping kelompokmu.';
+    } else if (a.state === 'revision_requested') {
+      statusMessage =
+        'Jawaban perlu diperbaiki. Lihat catatan panitia di bawah.';
+    } else {
+      statusMessage =
+        m.code === 1
+          ? 'Kirim tiga kesamaan dan pilih anggota yang ikut.'
+          : 'Tulis hasil diskusi kelompokmu dan kirim lewat aplikasi.';
+    }
+  }
   return (
     <>
       {query.error && (
@@ -171,11 +207,6 @@ export function TeamJourney({
           {mutation.error.message}
         </p>
       )}
-      <p className="notice">
-        Kerjakan misi dari kiri ke kanan. Tab berikutnya terbuka setelah panitia
-        mengakhiri sesi sebelumnya untuk seluruh acara. Setelah misi selesai,
-        anggota kelompok bisa memakai sisa waktu untuk kuis.
-      </p>
       <MissionTabs
         id={tabsId}
         missions={missions}
@@ -209,33 +240,30 @@ export function TeamJourney({
             SESI {m.code} DARI 5 · {missionStatus(a)}
           </div>
           <h2>{m.title}</h2>
-          <section className="notice" aria-label="Kirim jawaban lewat aplikasi">
-            <h3>Kirim jawaban lewat aplikasi</h3>
-            <p>
-              {m.code === 1
-                ? 'Foto profil dan foto kegiatan disimpan untuk kenangan. Jawaban Sesi 1 adalah tiga kesamaan kelompok dan daftar anggota yang ikut; kirim dari form di halaman ini.'
-                : 'Isi dan kirim hasil kegiatan dari form di halaman ini. Panitia menilainya melalui dashboard.'}
-            </p>
-            {!team?.canSubmit && (
-              <p>
-                {team?.members.find((p) => p.id === team.operatorId)
-                  ?.nickname || 'Anggota yang dipilih panitia'}{' '}
-                yang mengisi dan mengirim jawaban kelompok. Semua anggota tetap
-                ikut berdiskusi.
-              </p>
-            )}
-            {a.sessionEndedAt && (
-              <p>
-                Sesi sudah ditutup, jadi form kirim terkunci. Jika sesi
-                berikutnya belum dimulai, panitia bisa memakai Buka kembali sesi
-                untuk memberi waktu kirim melalui aplikasi.
-              </p>
-            )}
-            {team?.canSubmit &&
+          <p className="muted">
+            {a.location || 'Lokasi mengikuti arahan panitia'}
+            {a.closesAt &&
               !a.sessionEndedAt &&
+              !quiet &&
+              ` ? Batas kirim ${new Date(a.closesAt).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' })} WIB`}
+          </p>
+          <section className="notice" aria-label="Status sesi">
+            <p>{statusMessage}</p>
+            {a.sessionEndedAt && next && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setSelected(next.id)}
+              >
+                Lihat Sesi {next.code}
+              </button>
+            )}
+            {!a.sessionEndedAt &&
+              !quiet &&
+              team?.canSubmit &&
               ['available', 'revision_requested'].includes(a.state) && (
                 <button
-                  disabled={mutation.isPending || data.mode === 'quiet'}
+                  disabled={mutation.isPending}
                   className="primary"
                   onClick={() =>
                     mutation.mutate({
@@ -250,91 +278,18 @@ export function TeamJourney({
                     : 'Mulai misi'}
                 </button>
               )}
-            {team?.canSubmit &&
-              !a.sessionEndedAt &&
-              a.state === 'in_progress' && (
-                <button
-                  className="secondary"
-                  onClick={() =>
-                    document
-                      .querySelector('.mission-form')
-                      ?.scrollIntoView?.({ block: 'start' })
-                  }
-                >
-                  Isi jawaban kelompok
-                </button>
-              )}
           </section>
-          <p className="instructions">{missionInstructions(m.instructions)}</p>
-          <MissionGuide mission={m} />
-          {a.sessionEndedAt && (
-            <p className="notice">
-              Sesi ini sudah diakhiri panitia. Jawaban yang sudah dikirim tetap
-              tersimpan. Buka tab berikutnya dan tunggu panitia memulai sesi
-              baru.
-            </p>
-          )}
-          {a.sessionEndedAt && next && (
-            <button className="secondary" onClick={() => setSelected(next.id)}>
-              Lihat Sesi {next.code}
-            </button>
-          )}
-          {a.sessionEndedAt && m.code === 5 && (
-            <p className="notice">
-              Lima sesi sudah dilalui. Ikuti penutup bersama. Penilaian jawaban
-              tetap diperiksa terpisah.
-            </p>
-          )}
-          {m.code === 1 && <MissionPhotos eventId={eventId} userId={userId} />}
-          {a.state === 'locked' && (
-            <p className="notice">
-              Misi ini sudah siap. Tunggu panitia membuka sesinya, ya.
-            </p>
-          )}
-          {a.state === 'expired' && !a.sessionEndedAt && (
-            <p className="notice">
-              Waktu pengerjaan habis. Tunggu panitia mengakhiri sesi atau
-              memperpanjang waktu, ya.
-            </p>
-          )}
-          {a.state === 'submitted' && (
-            <p className="notice">
-              Jawaban kelompokmu sudah masuk. Panitia sedang mengecek. Sesi
-              berikutnya menunggu panitia mengakhiri sesi acara.
-            </p>
-          )}
-          {a.state === 'completed' && (
-            <div className="game-success">
-              <p>
-                Misi selesai! Anggota kelompok bisa main kuis selama belum ada
-                sesi misi baru.
-              </p>
-              {next && (
-                <button
-                  className="secondary"
-                  onClick={() => setSelected(next.id)}
-                >
-                  Lanjut ke Misi {next.code}
-                </button>
-              )}
-            </div>
-          )}
-          <p className="muted">
-            {a.location || 'Lokasi mengikuti arahan panitia'}
-            {a.closesAt &&
-              ` · Batas kirim: ${new Date(a.closesAt).toLocaleTimeString('id-ID')}`}
-            {a.pausedAt && ' · Waktu dijeda'}
-          </p>
-          {m.code === 2 && (
-            <p className="notice">
-              Sudah {a.attempts} kiriman. Baca kartu digital di panduan,
-              diskusikan, dan perbaiki lewat aplikasi jika diminta. Bantuan
-              panitia tersedia kalau diperlukan.
-            </p>
-          )}
           {a.submissions.map((s) => (
             <AnswerView submission={s} key={s.id} members={team?.members} />
           ))}
+          <details>
+            <summary>Panduan misi</summary>
+            <p className="instructions">
+              {missionInstructions(m.instructions)}
+            </p>
+            <MissionGuide mission={m} />
+          </details>
+          {m.code === 1 && <MissionPhotos eventId={eventId} userId={userId} />}
           {!a.sessionEndedAt &&
             team?.canSubmit &&
             a.state === 'in_progress' && (

@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, it, expect, vi } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  cleanup,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Dashboard, CheckInPanel } from './StaffDashboard';
@@ -73,6 +79,41 @@ afterEach(() => {
 });
 const wrap = (ui: React.ReactNode) =>
   render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+it('opens the staff schedule with session leads from the dashboard', async () => {
+  wrap(
+    <Dashboard
+      eventId={eventId}
+      userId="admin"
+      title="Mabit"
+      agendaEvent={{
+        slug: 'mabit-pemuda-depok',
+        starts_at: '2026-12-31T11:15:00Z',
+        ends_at: '2027-01-01T00:45:00Z',
+      }}
+    />,
+  );
+  await userEvent
+    .setup()
+    .click(await screen.findByRole('button', { name: 'Lihat susunan acara' }));
+  const schedule = screen.getByRole('dialog', { name: 'Susunan acara mabit' });
+  expect(within(schedule).getByText('Sekretariat')).toBeTruthy();
+});
+it('shows only the tasks for the chosen staff menu category', async () => {
+  wrap(<Dashboard eventId={eventId} userId="admin" title="Mabit" />);
+  const nav = within(
+    await screen.findByRole('navigation', { name: 'Menu panitia' }),
+  );
+  expect(
+    nav.getByRole('button', { name: 'Daftar peserta', current: 'page' }),
+  ).toBeTruthy();
+  expect(nav.queryByRole('button', { name: 'Penilaian' })).toBeNull();
+  await userEvent.click(nav.getByRole('button', { name: 'Kegiatan' }));
+  expect(
+    nav.getByRole('button', { name: 'Misi & Lentera', current: 'page' }),
+  ).toBeTruthy();
+  expect(nav.getByRole('button', { name: /Penilaian/ })).toBeTruthy();
+  expect(nav.queryByRole('button', { name: 'Check-in' })).toBeNull();
+});
 it('requires explicit confirmation after looking up a manual ticket', async () => {
   const user = userEvent.setup(),
     onChecked = vi.fn();
@@ -191,7 +232,7 @@ it('searches roster and submits a reasoned group assignment with the opened vers
     screen.getByLabelText('Kenapa masuk atau pindah kelompok ini?'),
     'Pembagian awal',
   );
-  await user.click(screen.getByRole('button', { name: 'Simpan kelompok' }));
+  await user.click(screen.getByRole('button', { name: 'Tempatkan peserta' }));
   await waitFor(() =>
     expect(manageTeams).toHaveBeenCalledWith(eventId, 4, 'assign', {
       participantId: pid,

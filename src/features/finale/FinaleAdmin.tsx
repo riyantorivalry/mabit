@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import CenteredDialog from '../CenteredDialog';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowDown,
@@ -66,13 +67,11 @@ export default function FinaleAdmin({
         {query.data.phase === 'ready'
           ? 'Siap dibuka'
           : query.data.phase === 'unlocked'
-            ? 'Kapsul sudah dibuka'
+            ? 'Pesan & Kartu Kenangan sudah dibuka'
             : query.data.phase === 'puzzle'
-              ? 'Lagi menyusun puzzle'
-              : 'Menunggu puzzle'}
-        . Kapsul tetap perlu dibuka panitia meski target dan puzzle sudah
-        selesai. Setelah ada perubahan, tekan “Muat ulang sesi penutup” untuk
-        melihat data terbaru sebelum lanjut.
+              ? 'Sedang menyusun pesan'
+              : 'Potongan belum dibagikan'}
+        . Gunakan Muat ulang sesi penutup untuk melihat perubahan terbaru.
       </p>
       <Link
         className="secondary"
@@ -124,6 +123,7 @@ export function FinaleControls({
     [order, setOrder] = useState(data.fragments.map((f) => f.id)),
     [fallback, setFallback] = useState<Record<string, string>>({}),
     [override, setOverride] = useState(false),
+    [confirmUnlock, setConfirmUnlock] = useState(false),
     [note, setNote] = useState('');
   const submit = (action: string, payload: Record<string, unknown> = {}) =>
     send({ action, version: data.version, payload });
@@ -135,7 +135,7 @@ export function FinaleControls({
   if (data.unlockedAt)
     return (
       <div className="finale-published">
-        <h3>Kapsul sudah dibuka</h3>
+        <h3>Pesan &amp; Kartu Kenangan sudah dibuka</h3>
         <p>{data.message}</p>
         <p className="muted">
           Dibuka {new Date(data.unlockedAt).toLocaleString('id-ID')}. Pesan dan
@@ -150,6 +150,11 @@ export function FinaleControls({
     );
   return (
     <>
+      <p className="notice">Bagikan potongan → Susun pesan → Buka kartu</p>
+      <details className="finale-stage">
+        <summary>Pratinjau pesan publik</summary>
+        <p>{data.message || 'Pesan penutup belum disimpan.'}</p>
+      </details>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -192,7 +197,7 @@ export function FinaleControls({
       ) : (
         <>
           <div className="finale-stage">
-            <h3>Bagikan potongan puzzle</h3>
+            <h3>Bagikan potongan</h3>
             {data.fragments.map((f) => (
               <div className="fragment-issue" key={f.id}>
                 <div>
@@ -238,7 +243,7 @@ export function FinaleControls({
                       }
                     >
                       {f.eligible
-                        ? 'Bagikan potongan'
+                        ? 'Bagikan dan tampilkan potongan'
                         : 'Bagikan potongan cadangan'}
                     </button>
                   </form>
@@ -296,7 +301,7 @@ export function FinaleControls({
                   disabled={pending || data.mode === 'quiet'}
                   onClick={() => submit('order', { fragmentIds: order })}
                 >
-                  Tampilkan susunan ini
+                  Tampilkan susunan di proyektor
                 </button>
                 <button
                   className="primary"
@@ -309,17 +314,17 @@ export function FinaleControls({
                   }
                   onClick={() => submit('complete_puzzle')}
                 >
-                  Selesaikan puzzle
+                  Selesaikan susunan
                 </button>
               </div>
               <details className="puzzle-solution">
-                <summary>Lihat kunci jawaban</summary>
+                <summary>Kunci jawaban · khusus panitia</summary>
                 <p>{data.solution}</p>
               </details>
             </div>
           ) : (
             <div className="finale-stage">
-              <h3>Puzzle sudah tersusun</h3>
+              <h3>Pesan sudah tersusun</h3>
               <p>{data.solution}</p>
             </div>
           )}
@@ -328,19 +333,14 @@ export function FinaleControls({
       <div className="finale-stage">
         <h3>Buka Pesan & Kartu Kenangan saat penutupan</h3>
         <p className="muted">
-          Lentera: {data.total ?? 0} / {data.target ?? 'belum dikunci'}. Puzzle:{' '}
-          {data.completedAt ? 'selesai' : 'belum selesai'}. Peserta bisa ambil
-          kartu kenangan tanpa harus isi survei.
+          Lentera: {data.total ?? 0} / {data.target ?? 'belum dikunci'}. Susunan
+          pesan: {data.completedAt ? 'selesai' : 'belum selesai'}. Peserta bisa
+          ambil kartu kenangan tanpa harus isi survei.
         </p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (
-              window.confirm(
-                'Buka Pesan & Kartu Kenangan sekarang? Setelah dibuka, pesan dan kartu kenangan tidak bisa diubah lagi.',
-              )
-            )
-              submit('unlock', { note: override ? note : '' });
+            setConfirmUnlock(true);
           }}
         >
           <label className="consent">
@@ -371,6 +371,40 @@ export function FinaleControls({
             Buka Pesan & Kartu Kenangan untuk peserta
           </button>
         </form>
+        {confirmUnlock && (
+          <CenteredDialog
+            title="Buka Pesan & Kartu Kenangan"
+            onClose={() => setConfirmUnlock(false)}
+          >
+            <p>
+              Pesan dan QR unduhan langsung tampil di proyektor. Pesan dan kartu
+              yang sudah dibuka tidak bisa diubah lagi.
+            </p>
+            {override && (
+              <p className="notice">Alasan pembukaan khusus · {note}</p>
+            )}
+            <div className="toolbar-actions">
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setConfirmUnlock(false)}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="primary"
+                disabled={pending}
+                onClick={() => {
+                  submit('unlock', { note: override ? note : '' });
+                  setConfirmUnlock(false);
+                }}
+              >
+                Buka dan tampilkan di proyektor
+              </button>
+            </div>
+          </CenteredDialog>
+        )}
       </div>
     </>
   );

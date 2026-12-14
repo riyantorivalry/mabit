@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { staffClient } from '../staff/api';
 import { loadQuiz } from './api';
 import { loadRequired, manageRequired } from './requiredApi';
+import CenteredDialog from '../CenteredDialog';
 import './quiz.css';
 export default function RequiredQuizAdmin({
   eventId,
@@ -31,6 +32,11 @@ export default function RequiredQuizAdmin({
     [mode, setMode] = useState<'manual' | 'random'>('manual'),
     [selected, setSelected] = useState<string[]>([]),
     [notice, setNotice] = useState('');
+  const [closeQuiz, setCloseQuiz] = useState<{
+    id: string;
+    title: string;
+    version: number;
+  } | null>(null);
   const save = useMutation({
     mutationFn: ({
       action,
@@ -49,7 +55,7 @@ export default function RequiredQuizAdmin({
           ? 'Kuis disiapkan. Buka setelah sesi kajian selesai.'
           : input.action === 'open'
             ? 'Kuis wajib sudah dibuka untuk peserta.'
-            : 'Sesi kuis sudah ditutup. Hasil tetap tersimpan.',
+            : 'Kuis sudah ditutup. Hasil tetap tersimpan.',
       );
       if (input.action === 'create') {
         setTitle('');
@@ -71,13 +77,12 @@ export default function RequiredQuizAdmin({
     effectiveCount = mode === 'manual' ? selected.length : count;
   return (
     <section>
-      <div className="section-label">PEMAHAMAN SETELAH KAJIAN</div>
-      <h2>Kuis wajib per sesi.</h2>
+      <h2>Kuis setelah kajian</h2>
       <p className="muted">
         Pilih tema sesuai materi kajian. Pilih soal yang sudah dibahas atau
         ambil acak dari bank. Soal disalin saat kuis disiapkan agar isinya
         tetap. Urutan soal dan jawaban diacak lagi per peserta. Nilai ini
-        terpisah dari peringkat trivia.
+        terpisah dari peringkat kuis pribadi.
       </p>
       <form
         className="game-panel quiz-editor"
@@ -220,6 +225,11 @@ export default function RequiredQuizAdmin({
           <div className="game-title">
             <div>
               <h3>{s.title}</h3>
+              <p className="muted">
+                Materi{' '}
+                {bank.data.themes.find((theme) => theme.id === s.themeId)
+                  ?.title ?? s.title}
+              </p>
               <p>
                 {s.questionCount} soal ·{' '}
                 {s.state === 'draft'
@@ -234,32 +244,30 @@ export default function RequiredQuizAdmin({
                 className={s.state === 'draft' ? 'primary' : 'secondary'}
                 disabled={save.isPending || query.data.reviewOpen}
                 onClick={() => {
-                  if (
-                    s.state === 'open' &&
-                    !window.confirm(
-                      'Tutup sesi sekarang? Peserta yang belum selesai tidak bisa mengirim jawaban baru.',
-                    )
-                  )
-                    return;
-                  save.mutate({
-                    action: s.state === 'draft' ? 'open' : 'close',
-                    id: s.id,
-                    version: s.version,
-                  });
+                  if (s.state === 'open')
+                    setCloseQuiz({
+                      id: s.id,
+                      title: s.title,
+                      version: s.version,
+                    });
+                  else
+                    save.mutate({
+                      action: 'open',
+                      id: s.id,
+                      version: s.version,
+                    });
                 }}
               >
-                {s.state === 'draft' ? 'Buka untuk peserta' : 'Tutup sesi kuis'}
+                {s.state === 'draft' ? 'Buka kuis' : 'Tutup kuis'}
               </button>
             )}
           </div>
           <p className="muted">
             {s.results.filter((p) => p.completed === s.questionCount).length}/
-            {s.results.length} peserta sudah mengerjakan. Termasuk peserta yang
-            datang belakangan. Soal lewat waktu tetap dihitung dicoba dengan
-            nilai 0.
+            {s.results.length} peserta menyelesaikan semua soal.
           </p>
           <details>
-            <summary>Lihat soal sesi ini</summary>
+            <summary>Lihat soal kuis ini</summary>
             {s.questions.map((q, i) => (
               <div className="required-result" key={q.id}>
                 <strong>
@@ -287,6 +295,42 @@ export default function RequiredQuizAdmin({
           </details>
         </article>
       ))}
+      {closeQuiz && (
+        <CenteredDialog
+          title="Tutup kuis wajib"
+          onClose={() => setCloseQuiz(null)}
+        >
+          <p>
+            Pengiriman jawaban untuk <strong>{closeQuiz.title}</strong> akan
+            ditutup untuk semua peserta. Jawaban yang sudah masuk tetap
+            tersimpan.
+          </p>
+          <div className="toolbar-actions">
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setCloseQuiz(null)}
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              className="primary"
+              disabled={save.isPending || query.data.reviewOpen}
+              onClick={() => {
+                save.mutate({
+                  action: 'close',
+                  id: closeQuiz.id,
+                  version: closeQuiz.version,
+                });
+                setCloseQuiz(null);
+              }}
+            >
+              Tutup pengiriman kuis
+            </button>
+          </div>
+        </CenteredDialog>
+      )}
     </section>
   );
 }

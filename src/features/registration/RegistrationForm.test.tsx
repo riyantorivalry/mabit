@@ -37,9 +37,9 @@ it('supports both conditional sections, review and correction without submitting
   await user.type(screen.getByLabelText(/^Pekerjaan/), 'Pengembang');
   await user.click(screen.getByLabelText(/Saya sudah baca/));
   await user.click(screen.getByRole('button', { name: /Cek data/ }));
-  expect(screen.getByText('Datanya sudah benar?')).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByText('Cek data pendaftaran'));
   expect(onSubmit).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: /Ubah data/ }));
+  await user.click(screen.getByRole('button', { name: /Perbaiki data/ }));
   expect((screen.getByLabelText(/Jurusan/) as HTMLInputElement).value).toBe(
     'Informatika',
   );

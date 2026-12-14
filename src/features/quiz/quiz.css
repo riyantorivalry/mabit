@@ -319,6 +319,28 @@
   font-size: 11px;
   opacity: 0.65;
 }
+.projector [data-view='quiz'] .quiz-leaderboard {
+  margin: 12px auto 0;
+  padding: clamp(12px, 2vw, 28px);
+}
+.projector [data-view='quiz'] .quiz-leaderboard ol {
+  margin-top: 12px;
+  gap: 4px 24px;
+}
+.projector [data-view='quiz'] .quiz-leaderboard li {
+  padding: 7px 0;
+}
+.projector [data-view='quiz'] .quiz-nickname {
+  font-size: clamp(22px, 1.65vw, 30px);
+  line-height: 1.2;
+}
+.projector [data-view='quiz'] .quiz-rank {
+  font-size: 22px;
+}
+.projector [data-view='quiz'] .quiz-leaderboard strong {
+  font-size: clamp(24px, 2vw, 32px);
+  white-space: nowrap;
+}
 .projector-toolbar > div {
   flex-wrap: wrap;
   justify-content: flex-end;

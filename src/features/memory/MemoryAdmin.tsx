@@ -21,11 +21,11 @@ export default function MemoryAdmin({
     return <p role="alert">{query.error?.message}</p>;
   return (
     <section>
-      <h2>Buku Kenangan peserta.</h2>
+      <h2>Buku Kenangan peserta</h2>
       <p className="muted">
-        Lengkapi foto dan cerita acara. Buku peserta terbuka setelah Kapsul
-        Fajar dan peringkat akhir diumumkan. Peringkat disimpan saat pengumuman;
-        menambah foto tidak mengubah skor.
+        Buku dibuka setelah Pesan &amp; Kartu Kenangan dan peringkat akhir
+        diumumkan. Foto kelompok tampil di buku semua anggotanya. Foto kegiatan
+        bersama tampil di buku seluruh peserta.
       </p>
       <BookSettings
         key={query.data.settings.version}

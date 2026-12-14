@@ -17,7 +17,7 @@ export default function EventBoundary({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const match = pathname.match(/^\/e\/([^/]+)(?:\/(.*))?$/);
   const slug = match?.[1] || import.meta.env.VITE_EVENT_SLUG || 'jejak-sahabat';
-  const section = match?.[2] || '';
+  const section = match?.[2]?.replace(/\/+$/, '') || '';
   const participantRoute =
     pathname === '/' ||
     (!!match && !['staff', 'reviews', 'display'].includes(section));
@@ -64,6 +64,12 @@ export default function EventBoundary({ children }: { children: ReactNode }) {
       </>
     );
   const keepsake = ['memories', 'capsule', 'ticket'].includes(section);
+  if (keepsake)
+    return (
+      <EventClosedContext.Provider value={true}>
+        {children}
+      </EventClosedContext.Provider>
+    );
   return (
     <EventClosedContext.Provider value={true}>
       <section className="closed-event" aria-labelledby="closed-event-title">
@@ -93,20 +99,21 @@ export default function EventBoundary({ children }: { children: ReactNode }) {
             <ArrowUpRight aria-hidden="true" />
           </NavLink>
         </nav>
-        {section !== 'ticket' && (
-          <div className="closed-access">
-            <KeyRound aria-hidden="true" />
-            <p>
-              <strong>Pindah HP atau browser?</strong>
-              <br />
-              Pakai kode peserta dari tiket untuk membuka kembali akses
-              kenangan.
-            </p>
-            <NavLink to={`/e/${slug}/ticket`}>Masukkan kode peserta</NavLink>
-          </div>
-        )}
+        <p>
+          <NavLink to={`/e/${slug}/ticket`}>
+            Buka tiket untuk memberi kritik dan saran
+          </NavLink>
+        </p>
+        <div className="closed-access">
+          <KeyRound aria-hidden="true" />
+          <p>
+            <strong>Pindah HP atau browser?</strong>
+            <br />
+            Pakai kode peserta dari tiket untuk membuka kembali akses kenangan.
+          </p>
+          <NavLink to={`/e/${slug}/ticket`}>Masukkan kode peserta</NavLink>
+        </div>
       </section>
-      {keepsake && children}
     </EventClosedContext.Provider>
   );
 }

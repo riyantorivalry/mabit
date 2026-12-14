@@ -189,19 +189,19 @@ async function main() {
   await command('launch');
   const started = await game();
   assert.equal(started.target, 266);
-  for (const person of people) {
-    for (let code = 1; code <= 5; code++) {
+  for (let code = 1; code <= 5; code++) {
+    const mission = (await game()).missions.find((m) => m.code === code);
+    await command('open_session', {
+      missionId: mission.id,
+      minutes: 15,
+      location: 'Pos Simulasi',
+      note: 'Mulai sesi simulasi',
+    });
+    for (const person of people) {
       let snapshot = await game(),
-        mission = snapshot.missions.find((m) => m.code === code),
         a = snapshot.assignments.find(
           (a) => a.teamId === person.teamId && a.missionId === mission.id,
         );
-      await command('open', {
-        assignmentId: a.id,
-        minutes: 15,
-        location: 'Pos Simulasi',
-        note: 'Mulai misi simulasi',
-      });
       await command('start', { assignmentId: a.id }, person.client);
       let answer =
         code === 1
@@ -245,6 +245,10 @@ async function main() {
       await command('review', review, staff, request, version);
       await command('review', review, staff, request, version);
     }
+    await command('finish_session', {
+      missionId: mission.id,
+      note: 'Akhiri sesi simulasi',
+    });
   }
   const scored = await game();
   assert.equal(scored.total, 380);

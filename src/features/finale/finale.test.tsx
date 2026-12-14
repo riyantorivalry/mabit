@@ -80,6 +80,7 @@ const capsule: CapsuleSnapshot = {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 function renderCapsule(data: CapsuleSnapshot, send = vi.fn()) {
   const client = new QueryClient();
@@ -102,6 +103,32 @@ it('projects group aggregates with no individual leaderboard', () => {
   expect(screen.getByLabelText('5 dari 5 misi selesai')).toBeTruthy();
   expect(screen.queryByText('Farhan')).toBeNull();
 });
+it('shows all twenty groups together at projection sizes', () => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  render(
+    <ProjectorScreen
+      data={{
+        ...display,
+        teams: Array.from({ length: 20 }, (_, index) => ({
+          name: `Kelompok ${index + 1}`,
+          completed: 3,
+          score: 120,
+        })),
+      }}
+      view="event"
+      capsuleUrl="https://example.test/capsule"
+    />,
+  );
+  expect(
+    screen.getAllByRole('heading', { name: /^Kelompok \d+$/ }),
+  ).toHaveLength(20);
+  expect(screen.getByRole('heading', { name: 'Kelompok 20' })).toBeTruthy();
+  expect(screen.queryByText(/Halaman 1\//)).toBeNull();
+});
 it('quiet mode shows no score, puzzle or QR even if stale data is supplied', () => {
   render(
     <ProjectorScreen
@@ -117,7 +144,7 @@ it('quiet mode shows no score, puzzle or QR even if stale data is supplied', () 
       capsuleUrl="https://example.test/capsule"
     />,
   );
-  expect(screen.getByText('Waktunya hening.')).toBeTruthy();
+  expect(screen.getByText('Waktunya hening')).toBeTruthy();
   expect(screen.queryByText('190')).toBeNull();
   expect(screen.queryByText('Salman Al-Farisi')).toBeNull();
   expect(screen.queryByText('Secret capsule message')).toBeNull();
@@ -170,7 +197,9 @@ it('ready projection still waits for explicit capsule publication', () => {
       capsuleUrl="https://example.test/capsule"
     />,
   );
-  expect(screen.getByText(/Tunggu panitia membuka Pesan & Kartu Kenangan/)).toBeTruthy();
+  expect(
+    screen.getByText(/Tunggu panitia membuka Pesan & Kartu Kenangan/),
+  ).toBeTruthy();
   expect(screen.queryByText('Pesan & Kartu Kenangan sudah dibuka!')).toBeNull();
 });
 it('requires saving the reordered board before confirming the puzzle', async () => {
@@ -181,7 +210,7 @@ it('requires saving the reordered board before confirming the puzzle', async () 
     screen.getByRole('button', { name: 'Naikkan potongan Salman Al-Farisi' }),
   );
   await user.click(
-    screen.getByRole('button', { name: 'Tampilkan susunan ini' }),
+    screen.getByRole('button', { name: 'Tampilkan susunan di proyektor' }),
   );
   expect(send).toHaveBeenCalledWith({
     action: 'order',
@@ -191,7 +220,7 @@ it('requires saving the reordered board before confirming the puzzle', async () 
   expect(
     (
       screen.getByRole('button', {
-        name: 'Selesaikan puzzle',
+        name: 'Selesaikan susunan',
       }) as HTMLButtonElement
     ).disabled,
   ).toBe(true);
@@ -199,7 +228,20 @@ it('requires saving the reordered board before confirming the puzzle', async () 
 it('requires a meaningful override reason when the target or puzzle is not ready', async () => {
   const user = userEvent.setup(),
     send = vi.fn();
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = true;
+      },
+    },
+    close: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = false;
+      },
+    },
+  });
   render(<FinaleControls liveData={finale} send={send} pending={false} />);
   const button = screen.getByRole('button', {
     name: 'Buka Pesan & Kartu Kenangan untuk peserta',
@@ -213,6 +255,9 @@ it('requires a meaningful override reason when the target or puzzle is not ready
     'Jadwal dipersingkat karena kondisi lokasi.',
   );
   await user.click(button);
+  await user.click(
+    screen.getByRole('button', { name: 'Buka dan tampilkan di proyektor' }),
+  );
   expect(send).toHaveBeenCalledWith({
     action: 'unlock',
     version: 2,
@@ -227,10 +272,10 @@ it('never exposes a capsule card or draft message before unlocking', () => {
     message: null,
     expiresAt: null,
   });
-  expect(screen.getByText('Pesan & Kartu Kenangan belum dibuka.')).toBeTruthy();
+  expect(screen.getByText('Pesan & Kartu Kenangan belum dibuka')).toBeTruthy();
   expect(screen.queryByRole('img')).toBeNull();
   expect(
-    screen.queryByRole('button', { name: 'Simpan kartu kenangan' }),
+    screen.queryByRole('button', { name: 'Unduh kartu kenangan' }),
   ).toBeNull();
 });
 it('makes the card downloadable before any optional survey response', () => {
@@ -241,17 +286,17 @@ it('makes the card downloadable before any optional survey response', () => {
   expect(
     (
       screen.getByRole('button', {
-        name: 'Simpan kartu kenangan',
+        name: 'Unduh kartu kenangan',
       }) as HTMLButtonElement
     ).disabled,
   ).toBe(false);
-  expect(screen.getByText(/Bantu acara berikutnya lebih seru/)).toBeTruthy();
+  expect(screen.getByText(/Masukan untuk panitia \(opsional\)/)).toBeTruthy();
 });
 it('sends an optional private survey independently of the award', async () => {
   const user = userEvent.setup(),
     send = vi.fn();
   renderCapsule(capsule, send);
-  await user.click(screen.getByText(/Bantu acara berikutnya lebih seru/));
+  await user.click(screen.getByText(/Masukan untuk panitia \(opsional\)/));
   await user.selectOptions(
     screen.getByLabelText('Dapat teman baru, nggak?'),
     'true',
@@ -271,7 +316,7 @@ it('sends an optional private survey independently of the award', async () => {
     },
   });
   expect(
-    screen.getByRole('button', { name: 'Simpan kartu kenangan' }),
+    screen.getByRole('button', { name: 'Unduh kartu kenangan' }),
   ).toBeTruthy();
 });
 it('exports a self-contained card with escaped text and no external resources', () => {

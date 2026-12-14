@@ -305,3 +305,134 @@
     transition: none;
   }
 }
+.projector .projector-content[data-dense='true'] .projection-session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+  padding: 8px 16px;
+}
+.projector [data-dense='true'] .session-identity {
+  display: block;
+  order: 1;
+  min-width: 0;
+  margin: 0;
+}
+.projector [data-dense='true'] .lentera-panel.projection-energy {
+  gap: 20px;
+  padding: 8px 20px;
+  margin-bottom: 9px;
+}
+.projector [data-dense='true'] .lentera-flame {
+  width: 52px;
+  height: 60px;
+}
+.projector [data-dense='true'] .lentera-value strong {
+  font-size: clamp(50px, 4.6vw, 86px);
+}
+.projector [data-dense='true'] .lentera-total p,
+.projector [data-dense='true'] .group-card-top > svg,
+.projector [data-dense='true'] .mission-dots {
+  display: none;
+}
+.projector [data-dense='true'] .goal-message {
+  margin-top: 7px;
+}
+.projector [data-dense='true'] .projection-teams > .section-label {
+  margin: 6px 0;
+}
+.projector [data-dense='true'] .projection-teams > .projection-group-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.projector [data-dense='true'] .projection-group-grid article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
+  align-items: end;
+  gap: 4px 5px;
+  padding: 7px 9px;
+}
+.projector [data-dense='true'] .projection-group-grid h3 {
+  grid-area: 1 / 1 / 2 / 3;
+  align-self: start;
+  min-height: 0;
+  margin: 0;
+  font-size: clamp(20px, 1.35vw, 26px);
+  line-height: 1.12;
+}
+.projector [data-dense='true'] .group-card-top {
+  grid-area: 2 / 2;
+}
+.projector [data-dense='true'] .group-card-top > span {
+  font-size: 13px;
+  padding: 2px 5px;
+}
+.projector [data-dense='true'] .group-card-score {
+  grid-area: 2 / 1;
+  gap: 4px;
+  margin: 0;
+}
+.projector [data-dense='true'] .group-card-score b {
+  font-size: clamp(22px, 2vw, 33px);
+}
+.projector [data-dense='true'] .projection-footer {
+  margin-top: 7px;
+  padding-top: 5px;
+}
+.projector:has([data-dense='true']) .projector-toolbar {
+  padding-block: 8px;
+}
+@media (max-height: 850px) {
+  .projector .projector-content[data-dense='true'] .projection-session {
+    padding-block: 5px;
+  }
+  .projector [data-dense='true'] .session-index {
+    font-size: 16px;
+  }
+  .projector
+    [data-dense='true']
+    .projection-session.is-compact
+    .session-index
+    strong {
+    font-size: 36px;
+  }
+  .projector [data-dense='true'] .lentera-panel.projection-energy {
+    padding-block: 6px;
+  }
+  .projector [data-dense='true'] .lentera-flame {
+    display: none;
+  }
+  .projector [data-dense='true'] .lentera-total > div {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .projector [data-dense='true'] .lentera-value strong {
+    font-size: 46px;
+  }
+  .projector [data-dense='true'] .goal-heading {
+    margin-bottom: 4px;
+  }
+  .projector [data-dense='true'] .goal-heading > b {
+    font-size: 25px;
+  }
+  .projector [data-dense='true'] .goal-message {
+    display: none;
+  }
+  .projector [data-dense='true'] .projection-group-grid article {
+    gap: 3px 5px;
+    padding-block: 4px;
+  }
+  .projector [data-dense='true'] .projection-teams > .projection-group-grid {
+    gap: 6px 8px;
+  }
+  .projector [data-dense='true'] .projection-group-grid h3 {
+    font-size: 20px;
+    line-height: 1.12;
+  }
+  .projector [data-dense='true'] .group-card-score b {
+    font-size: 23px;
+  }
+}

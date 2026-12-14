@@ -3,6 +3,23 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { command, loadGame, type Command } from './api';
 import { clearMissionDraft } from './drafts';
+const gameQueryKey = (eventId: string, userId: string, staff: boolean) =>
+  ['game', staff ? 'staff' : 'participant', userId, eventId] as const;
+export function useGameSnapshot(
+  client: SupabaseClient | null,
+  eventId: string,
+  userId: string,
+  staff: boolean,
+) {
+  return useQuery({
+    queryKey: gameQueryKey(eventId, userId, staff),
+    queryFn: () => loadGame(client!, eventId, staff),
+    enabled: !!client,
+    retry: false,
+    refetchInterval: 10000,
+    refetchOnWindowFocus: true,
+  });
+}
 export function useGame(
   client: SupabaseClient,
   eventId: string,
@@ -10,14 +27,7 @@ export function useGame(
   staff: boolean,
 ) {
   const cache = useQueryClient();
-  const queryKey = ['game', staff ? 'staff' : 'participant', userId, eventId];
-  const query = useQuery({
-    queryKey,
-    queryFn: () => loadGame(client, eventId, staff),
-    retry: false,
-    refetchInterval: 10000,
-    refetchOnWindowFocus: true,
-  });
+  const query = useGameSnapshot(client, eventId, userId, staff);
   const request = useRef<{ key: string; id: string } | null>(null),
     [notice, setNotice] = useState('');
   const mutation = useMutation({
@@ -44,7 +54,10 @@ export function useGame(
       await cache.invalidateQueries({ queryKey: ['quiz'] });
       await cache.invalidateQueries({ queryKey: ['portrait'] });
     },
-    onError: () => void cache.invalidateQueries({ queryKey }),
+    onError: () =>
+      void cache.invalidateQueries({
+        queryKey: gameQueryKey(eventId, userId, staff),
+      }),
   });
   return { query, mutation, notice, setNotice };
 }

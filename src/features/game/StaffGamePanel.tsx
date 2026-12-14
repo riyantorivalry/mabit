@@ -1,6 +1,6 @@
 import { ReviewForm, CorrectionForm } from './ReviewForms';
 export { ReviewForm, CorrectionForm } from './ReviewForms';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { RefreshCw, Settings2, X } from 'lucide-react';
 import { staffClient } from '../staff/api';
 import { useGame } from './useGame';
@@ -13,7 +13,7 @@ import {
 } from './api';
 import { Energy, Ledger, GameError, AnswerView } from './GameShared';
 import './game.css';
-import FinaleAdmin from '../finale/FinaleAdmin';
+import CenteredDialog from '../CenteredDialog';
 import { missionInstructions } from './copy';
 import MissionTabs, { missionUnlocked, missionStatus } from './MissionTabs';
 import MissionGuide from './MissionGuide';
@@ -25,9 +25,11 @@ import {
 export default function StaffGamePanel({
   eventId,
   userId,
+  reviewOnly = false,
 }: {
   eventId: string;
   userId: string;
+  reviewOnly?: boolean;
 }) {
   const { query, mutation, notice, setNotice } = useGame(
     staffClient!,
@@ -42,14 +44,20 @@ export default function StaffGamePanel({
     [queueOnly, setQueueOnly] = useState(false);
   const [activeMission, setActiveMission] = useState<string | null>(null);
   const tabsId = useId();
+  const detailHeading = useRef<HTMLHeadingElement>(null);
+  const queueHeading = useRef<HTMLHeadingElement>(null);
+  const reviewing = useRef(false);
   useEffect(() => {
-    if (selected)
-      document
-        .querySelector('.game-detail')
-        ?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
-  }, [selected?.id]);
+    if (selected) {
+      reviewing.current = true;
+      detailHeading.current?.focus();
+    } else if (reviewOnly && reviewing.current) {
+      reviewing.current = false;
+      queueHeading.current?.focus();
+    }
+  }, [reviewOnly, selected?.id]);
   if (query.isPending) return <p role="status">Memuat misi dan jawaban…</p>;
-  if (!query.data)
+  if (!query.data || query.error)
     return (
       <GameError
         message={query.error?.message || 'Data belum tersedia.'}
@@ -98,12 +106,9 @@ export default function StaffGamePanel({
     <div className="staff-game">
       <div className="section-toolbar">
         <div>
-          <div className="section-label">CEK MISI & LENTERA</div>
-          <h2>Lihat hasil kerja bareng mereka.</h2>
-          <p className="muted">
-            {queue.length} jawaban menunggu dicek. Nilai dari kegiatan kelompok,
-            bukan dari kualitas ibadah peserta.
-          </p>
+          <h2 tabIndex={-1} ref={queueHeading}>
+            {reviewOnly ? 'Penilaian misi' : 'Misi & Lentera'}
+          </h2>
         </div>
         <button
           className="secondary"
@@ -119,8 +124,10 @@ export default function StaffGamePanel({
           <RefreshCw size={16} /> Muat ulang
         </button>
       </div>
-      <Energy data={data} />
-      <PendingMissionReviews data={data} onReview={openReview} />
+      {!reviewOnly && <Energy data={data} />}
+      {reviewOnly && !selected && (
+        <PendingMissionReviews data={data} onReview={openReview} />
+      )}
       {notice && (
         <p role="status" className="game-success">
           {notice}
@@ -132,161 +139,166 @@ export default function StaffGamePanel({
           {mutation.error.message}
         </p>
       )}
-      {data.isAdmin && (
-        <details className="game-panel" open={!data.startedAt}>
-          <summary>Pengaturan acara, pengirim jawaban & kelompok</summary>
-          <AdminControls
-            key={controlEpoch}
-            data={controlSnapshot ?? data}
-            send={send}
-            pending={mutation.isPending}
-          />
-        </details>
-      )}
-      <div className="game-filters">
-        <label className="field">
-          Kelompok
-          <select
-            value={teamFilter}
-            onChange={(e) => {
-              setTeamFilter(e.target.value);
-              setSelected(null);
-              setActiveMission(null);
-              mutation.reset();
-            }}
-          >
-            <option value="all">Semua kelompok yang kamu dampingi</option>
-            {data.teams.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="consent">
-          <input
-            type="checkbox"
-            checked={queueOnly}
-            onChange={(e) => setQueueOnly(e.target.checked)}
-          />{' '}
-          Hanya yang perlu dicek
-        </label>
-      </div>
-      <p className="notice">
-        Pilih sesi lewat tab. Urutan berlaku untuk seluruh acara: sesi
-        berikutnya terbuka setelah panitia mengakhiri sesi sebelumnya untuk
-        semua kelompok. Mengakhiri sesi membuka waktu kuis, tanpa memberi nilai
-        otomatis.
-      </p>
-      <MissionTabs
-        id={tabsId}
-        missions={missions}
-        selected={tab?.id}
-        available={available}
-        onSelect={(id) => {
-          setActiveMission(id);
-          setSelected(null);
-          mutation.reset();
-        }}
-        caption={(m) => {
-          if (!available(m)) return 'Selesaikan misi sebelumnya';
-          const all = data.assignments.filter(
-            (a) =>
-              a.missionId === m.id &&
-              visibleTeams.some((t) => t.id === a.teamId),
-          );
-          const approved = all.filter((a) => a.state === 'completed').length;
-          const ended =
-            !!data.sessions?.find((s) => s.missionId === m.id)?.endedAt ||
-            (all.length > 0 && all.every((a) => a.sessionEndedAt));
-          return `${ended ? 'Sesi selesai · ' : ''}${approved}/${all.length} kelompok sudah dinilai`;
-        }}
-      />
-      {tab && (
-        <div
-          role="tabpanel"
-          id={`${tabsId}-panel`}
-          aria-labelledby={`${tabsId}-tab-${tab.id}`}
-        >
-          <div className="game-panel">
-            <MissionScoreSummary
-              data={data}
-              missionId={tab.id}
-              onReview={openReview}
-            />
-            <h2>
-              Misi {tab.code}: {tab.title}
-            </h2>
-            <p>{missionInstructions(tab.instructions)}</p>
-            <details>
-              <summary>Panduan mandiri yang dilihat peserta</summary>
-              <MissionGuide mission={tab} />
-            </details>
-            {data.isAdmin && (
-              <MissionSession
-                key={`${tab.id}:${teamFilter}:${controlEpoch}`}
-                mission={tab}
-                data={data}
-                teamId={teamFilter === 'all' ? null : teamFilter}
+      {!reviewOnly && (
+        <>
+          {data.isAdmin && (
+            <details className="game-panel" open={!data.startedAt}>
+              <summary>Pengaturan acara, pengirim jawaban & kelompok</summary>
+              <AdminControls
+                key={controlEpoch}
+                data={controlSnapshot ?? data}
                 send={send}
                 pending={mutation.isPending}
               />
-            )}
-            <p className="muted">
-              Klik kelompok di bawah untuk membuka sesi, memeriksa jawaban, atau
-              menyelesaikan penilaiannya.
-            </p>
+            </details>
+          )}
+          <div className="game-filters">
+            <label className="field">
+              Kelompok
+              <select
+                value={teamFilter}
+                onChange={(e) => {
+                  setTeamFilter(e.target.value);
+                  setSelected(null);
+                  setActiveMission(null);
+                  mutation.reset();
+                }}
+              >
+                <option value="all">Semua kelompok yang kamu dampingi</option>
+                {data.teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="consent">
+              <input
+                type="checkbox"
+                checked={queueOnly}
+                onChange={(e) => setQueueOnly(e.target.checked)}
+              />{' '}
+              Hanya yang perlu dicek
+            </label>
           </div>
-          <div className="game-assignment-list">
-            {data.assignments
-              .filter(
+          <p className="notice">
+            Pilih sesi lewat tab. Urutan berlaku untuk seluruh acara: sesi
+            berikutnya terbuka setelah panitia mengakhiri sesi sebelumnya untuk
+            semua kelompok. Mengakhiri sesi membuka waktu kuis, tanpa memberi
+            nilai otomatis.
+          </p>
+          <MissionTabs
+            id={tabsId}
+            missions={missions}
+            selected={tab?.id}
+            available={available}
+            onSelect={(id) => {
+              setActiveMission(id);
+              setSelected(null);
+              mutation.reset();
+            }}
+            caption={(m) => {
+              if (!available(m)) return 'Selesaikan misi sebelumnya';
+              const all = data.assignments.filter(
                 (a) =>
-                  a.missionId === tab.id &&
-                  (teamFilter === 'all' || a.teamId === teamFilter) &&
-                  (!queueOnly || queue.some((q) => q.id === a.id)),
-              )
-              .map((a) => {
-                const m = data.missions.find((m) => m.id === a.missionId)!;
-                return (
-                  <button
-                    key={a.id}
-                    className="assignment-row"
-                    disabled={!missionUnlocked(m, a.teamId, data)}
-                    onClick={() => {
-                      setSelected(a);
-                      mutation.reset();
-                    }}
-                  >
-                    <span>
-                      <small>
-                        {data.teams.find((t) => t.id === a.teamId)?.name}
-                      </small>
-                      <strong>
-                        {m.code}. {m.title}
-                      </strong>
-                      <small>
-                        {missionUnlocked(m, a.teamId, data)
-                          ? missionStatus(a)
-                          : 'Selesaikan misi sebelumnya dulu'}{' '}
-                        · {a.location || 'Lokasi belum diatur'}
-                      </small>
-                    </span>
-                    <span>
-                      {a.score ?? '—'} / {m.maxPoints}
-                      <Settings2 size={17} />
-                    </span>
-                  </button>
-                );
-              })}
-          </div>
-        </div>
-      )}
-      {data.assignments.length === 0 && (
-        <p className="notice">
-          Siapkan misi, pilih pengirim jawaban tiap kelompok, lalu mulai
-          permainan. Tiap kelompok yang punya anggota aktif akan mendapat lima
-          misi.
-        </p>
+                  a.missionId === m.id &&
+                  visibleTeams.some((t) => t.id === a.teamId),
+              );
+              const approved = all.filter(
+                (a) => a.state === 'completed',
+              ).length;
+              const ended =
+                !!data.sessions?.find((s) => s.missionId === m.id)?.endedAt ||
+                (all.length > 0 && all.every((a) => a.sessionEndedAt));
+              return `${ended ? 'Sesi selesai · ' : ''}${approved}/${all.length} kelompok sudah dinilai`;
+            }}
+          />
+          {tab && (
+            <div
+              role="tabpanel"
+              id={`${tabsId}-panel`}
+              aria-labelledby={`${tabsId}-tab-${tab.id}`}
+            >
+              <div className="game-panel">
+                <MissionScoreSummary
+                  data={data}
+                  missionId={tab.id}
+                  onReview={openReview}
+                />
+                <h2>
+                  Misi {tab.code}: {tab.title}
+                </h2>
+                <p>{missionInstructions(tab.instructions)}</p>
+                <details>
+                  <summary>Panduan mandiri yang dilihat peserta</summary>
+                  <MissionGuide mission={tab} />
+                </details>
+                {data.isAdmin && (
+                  <MissionSession
+                    key={`${tab.id}:${controlEpoch}`}
+                    mission={tab}
+                    data={data}
+                    send={send}
+                    pending={mutation.isPending}
+                  />
+                )}
+                <p className="muted">
+                  Klik kelompok di bawah untuk membuka sesi, memeriksa jawaban,
+                  atau menyelesaikan penilaiannya.
+                </p>
+              </div>
+              <div className="game-assignment-list">
+                {data.assignments
+                  .filter(
+                    (a) =>
+                      a.missionId === tab.id &&
+                      (teamFilter === 'all' || a.teamId === teamFilter) &&
+                      (!queueOnly || queue.some((q) => q.id === a.id)),
+                  )
+                  .map((a) => {
+                    const m = data.missions.find((m) => m.id === a.missionId)!;
+                    return (
+                      <button
+                        key={a.id}
+                        className="assignment-row"
+                        disabled={!missionUnlocked(m, a.teamId, data)}
+                        onClick={() => {
+                          setSelected(a);
+                          mutation.reset();
+                        }}
+                      >
+                        <span>
+                          <small>
+                            {data.teams.find((t) => t.id === a.teamId)?.name}
+                          </small>
+                          <strong>
+                            {m.code}. {m.title}
+                          </strong>
+                          <small>
+                            {missionUnlocked(m, a.teamId, data)
+                              ? missionStatus(a)
+                              : 'Selesaikan misi sebelumnya dulu'}{' '}
+                            · {a.location || 'Lokasi belum diatur'}
+                          </small>
+                        </span>
+                        <span>
+                          {a.score ?? '—'} / {m.maxPoints}
+                          <Settings2 size={17} />
+                        </span>
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+          {data.assignments.length === 0 && (
+            <p className="notice">
+              Siapkan misi, pilih pengirim jawaban tiap kelompok, lalu mulai
+              permainan. Tiap kelompok yang punya anggota aktif akan mendapat
+              lima misi.
+            </p>
+          )}
+        </>
       )}
       {selected && mission && (
         <section
@@ -304,10 +316,12 @@ export default function StaffGamePanel({
                     ? 'Menunggu dicek'
                     : 'Belum disetujui'}
               </div>
-              <h2>{mission.title}</h2>
+              <h2 ref={detailHeading} tabIndex={-1}>
+                Sesi {mission.code} · {mission.title}
+              </h2>
             </div>
             <button className="secondary" onClick={() => setSelected(null)}>
-              <X size={16} /> Tutup
+              <X size={16} /> {reviewOnly ? 'Kembali ke antrean' : 'Tutup'}
             </button>
           </div>
           <p className="instructions">
@@ -370,14 +384,10 @@ export default function StaffGamePanel({
           )}
         </section>
       )}
-      <details className="game-panel">
-        <summary>Riwayat Lentera</summary>
-        <Ledger data={data} />
-      </details>
-      {data.isAdmin && (
+      {!reviewOnly && (
         <details className="game-panel">
-          <summary>Sesi Penutup & Kenangan</summary>
-          <FinaleAdmin eventId={eventId} userId={userId} />
+          <summary>Riwayat Lentera</summary>
+          <Ledger data={data} />
         </details>
       )}
     </div>
@@ -391,11 +401,13 @@ function MissionSession({
 }: {
   mission: Mission;
   data: GameSnapshot;
-  teamId: string | null;
   send: (command: Command) => void;
   pending: boolean;
 }) {
   const [resumeReason, setResumeReason] = useState('');
+  const [finishReview, setFinishReview] = useState<
+    (ReturnType<typeof missionScoring> & { version: number }) | null
+  >(null);
   const [minutes, setMinutes] = useState(15),
     [location, setLocation] = useState('');
   const assignments = data.assignments.filter(
@@ -405,6 +417,23 @@ function MissionSession({
     !!data.sessions?.find((s) => s.missionId === mission.id)?.endedAt ||
     (assignments.length > 0 && assignments.every((a) => !!a.sessionEndedAt));
   const scoring = missionScoring(data, mission.id);
+  const readyGroups = assignments.filter(
+    (a) =>
+      !a.sessionEndedAt &&
+      a.state !== 'completed' &&
+      a.state !== 'submitted' &&
+      (!a.closesAt || Date.parse(a.closesAt) <= Date.parse(data.serverTime)) &&
+      data.assignments.filter(
+        (previous) =>
+          previous.teamId === a.teamId &&
+          (previous.state === 'completed' || previous.sessionEndedAt) &&
+          data.missions.some(
+            (item) =>
+              item.id === previous.missionId && item.code < mission.code,
+          ),
+      ).length ===
+        mission.code - 1,
+  ).length;
   const laterStarted = !!data.sessions?.some(
     (s) =>
       s.openedAt &&
@@ -412,6 +441,12 @@ function MissionSession({
   );
   return (
     <div className="mission-session">
+      <h3>Kontrol sesi seluruh acara</h3>
+      <p className="notice">
+        Filter hanya mengubah daftar kelompok. Pembukaan berlaku untuk kelompok
+        siap. Pengakhiran berlaku untuk semua {scoring.groups} kelompok di{' '}
+        {data.eventTitle || 'acara ini'}.
+      </p>
       <label className="field">
         Waktu sesi (menit)
         <input
@@ -455,33 +490,63 @@ function MissionSession({
             })
           }
         >
-          Mulai sesi Misi {mission.code}
+          Buka Sesi {mission.code} untuk {readyGroups} kelompok siap
         </button>
         <button
           className="secondary"
           disabled={pending || !data.startedAt || ended}
-          onClick={() => {
-            if (
-              window.confirm(
-                `Akhiri Sesi ${mission.code} untuk seluruh ${scoring.groups} kelompok di ${data.eventTitle || 'acara ini'}? ${scoring.missing} kelompok belum mengirim jawaban, ${scoring.pending} kiriman belum dinilai. Lentera tidak bertambah saat sesi ditutup. Jawaban yang sudah masuk tetap tersimpan dan bisa dinilai.`,
-              )
-            )
-              send({
-                action: 'finish_session',
-                version: data.gameVersion,
-                payload: {
-                  missionId: mission.id,
-                  teamId: null,
-                  note: `Sesi Misi ${mission.code} diakhiri panitia`,
-                },
-              });
-          }}
+          onClick={() =>
+            setFinishReview({ ...scoring, version: data.gameVersion })
+          }
         >
           {ended
-            ? `Sesi Misi ${mission.code} selesai`
-            : `Akhiri sesi Misi ${mission.code}`}
+            ? `Sesi ${mission.code} selesai`
+            : `Akhiri Sesi ${mission.code} untuk semua kelompok`}
         </button>
       </div>
+      {finishReview && (
+        <CenteredDialog
+          title={`Akhiri Sesi ${mission.code}`}
+          onClose={() => setFinishReview(null)}
+        >
+          <p>
+            Pengiriman ditutup untuk semua {finishReview.groups} kelompok di{' '}
+            {data.eventTitle || 'acara ini'}.
+          </p>
+          <p>
+            {finishReview.missing} kelompok belum mengirim jawaban.{' '}
+            {finishReview.pending} kiriman masih bisa dinilai.
+          </p>
+          <div className="toolbar-actions">
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setFinishReview(null)}
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              className="primary"
+              disabled={pending || ended}
+              onClick={() => {
+                send({
+                  action: 'finish_session',
+                  version: finishReview.version,
+                  payload: {
+                    missionId: mission.id,
+                    teamId: null,
+                    note: `Sesi ${mission.code} diakhiri panitia`,
+                  },
+                });
+                setFinishReview(null);
+              }}
+            >
+              Akhiri sesi untuk semua kelompok
+            </button>
+          </div>
+        </CenteredDialog>
+      )}
       {ended && scoring.approved < scoring.groups && !laterStarted && (
         <section className="notice">
           <p>
@@ -546,13 +611,16 @@ function AdminControls({
   // Keep the reviewed snapshot while editing; polling must not discard drafts
   // or silently advance the version a staff member is about to overwrite.
   const [data] = useState(liveData);
+  const [confirmLaunch, setConfirmLaunch] = useState(false);
   const [reason, setReason] = useState(''),
     [description, setDescription] = useState('');
   return (
     <>
       <section className="game-panel">
         <div className="section-label">KONTROL PANITIA</div>
-        <h2>{data.startedAt ? 'Sesi sedang berjalan' : 'Siapkan permainan'}</h2>
+        <h2>
+          {data.startedAt ? 'Permainan sudah dimulai' : 'Siapkan permainan'}
+        </h2>
         {!data.missions.length ? (
           <button
             className="primary"
@@ -577,23 +645,48 @@ function AdminControls({
             <button
               className="primary"
               disabled={pending}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    'Mulai sekarang? Target Lentera dan daftar kelompok tidak bisa ditambah setelah ini.',
-                  )
-                )
-                  send({
-                    action: 'launch',
-                    version: data.gameVersion,
-                    payload: {},
-                  });
-              }}
+              onClick={() => setConfirmLaunch(true)}
             >
               Mulai permainan
             </button>
           </>
         ) : null}
+        {confirmLaunch && (
+          <CenteredDialog
+            title="Mulai permainan"
+            onClose={() => setConfirmLaunch(false)}
+          >
+            <p>
+              Target Lentera ditetapkan untuk {data.eventTitle || 'acara ini'}{' '}
+              berdasarkan kelompok yang punya anggota aktif. Anggota masih bisa
+              dipindah. Penambahan kelompok ditutup setelah permainan dimulai.
+            </p>
+            <div className="toolbar-actions">
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setConfirmLaunch(false)}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="primary"
+                disabled={pending}
+                onClick={() => {
+                  send({
+                    action: 'launch',
+                    version: data.gameVersion,
+                    payload: {},
+                  });
+                  setConfirmLaunch(false);
+                }}
+              >
+                Mulai dan tetapkan target
+              </button>
+            </div>
+          </CenteredDialog>
+        )}
         <form
           className="game-control-form"
           onSubmit={(e) => {

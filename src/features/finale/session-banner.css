@@ -40,12 +40,6 @@
 .projector .session-identity > span:first-child {
   overflow-wrap: anywhere;
 }
-.projector .session-identity > span:last-child {
-  color: #d9c68b;
-  white-space: nowrap;
-  font-size: 13px;
-  letter-spacing: 2px;
-}
 .projector .session-hero {
   display: grid;
   grid-template-columns: 108px minmax(0, 1fr) 260px;
@@ -56,23 +50,11 @@
 .projector .session-index {
   display: grid;
   place-items: center;
-  padding-right: 22px;
-  border-right: 1px solid #dbc78e40;
-}
-.projector .session-index strong {
-  font-size: 78px;
-  line-height: 0.95;
-  font-weight: 500;
-  letter-spacing: -5px;
+  padding-right: 12px;
   color: #f1d99e;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 3px 30px #d7b96b22;
-}
-.projector .session-index > span {
-  font-size: 14px;
-  color: #c5cba8;
-  letter-spacing: 1px;
-  margin-top: 10px;
+  font-size: 20px;
+  line-height: 1.2;
+  border-right: 1px solid #dbc78e40;
 }
 .projector .session-status {
   display: inline-flex;
@@ -124,12 +106,6 @@
   text-align: center;
   padding-left: 8px;
 }
-.projector .session-journey > span {
-  display: block;
-  color: #c6cfad;
-  font-size: 13px;
-  letter-spacing: 1.5px;
-}
 .projector .session-journey ol {
   display: flex;
   justify-content: space-between;
@@ -171,36 +147,27 @@
   color: #f4dfaa;
   box-shadow: 0 0 0 4px #e6ce8b12;
 }
-.projector .session-journey small {
-  color: #aebfa5;
-  font-size: 14px;
-}
 .projector .projection-session.is-compact {
   padding: 12px 20px;
   margin-bottom: 16px;
 }
 .projector .is-compact .session-identity,
-.projector .is-compact .session-journey,
-.projector .is-compact .session-index > span,
-.projector .is-compact .session-heading > p {
+.projector .is-compact .session-journey {
   display: none;
 }
 .projector .is-compact .session-hero {
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: 100px minmax(0, 1fr);
   gap: 16px;
   margin: 0;
 }
 .projector .is-compact .session-index {
   padding-right: 12px;
 }
-.projector .is-compact .session-index strong {
-  font-size: 36px;
-  letter-spacing: -1px;
-}
 .projector .is-compact .session-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  gap: 5px 14px;
 }
 .projector .is-compact .session-heading h1 {
   margin: 0;
@@ -215,30 +182,18 @@
     margin-top: 10px;
     gap: 20px;
   }
-  .projector .session-index strong {
-    font-size: 68px;
-  }
   .projector .session-heading h1 {
     font-size: 34px;
     margin: 8px 0 5px;
   }
-  .projector .session-journey small {
-    display: none;
-  }
 }
 @media (max-width: 900px) {
   .projector .session-hero {
-    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-columns: 100px minmax(0, 1fr);
     gap: 16px;
   }
   .projector .session-journey {
     display: none;
-  }
-  .projector .session-identity > span:last-child {
-    display: none;
-  }
-  .projector .session-index strong {
-    font-size: 58px;
   }
   .projector .session-index {
     padding-right: 12px;

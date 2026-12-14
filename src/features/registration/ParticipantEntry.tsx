@@ -38,6 +38,8 @@ import { useEventClosed } from '../EventBoundary';
 import { clearParticipantDrafts } from '../game/drafts';
 import CurrentActivity from '../CurrentActivity';
 import EventAgenda from './EventAgenda';
+import ParticipantNav from '../ParticipantNav';
+import Feedback from '../Feedback';
 
 const defaultSlug = import.meta.env.VITE_EVENT_SLUG || 'jejak-sahabat';
 const eventDateFormat = new Intl.DateTimeFormat('id-ID', {
@@ -70,7 +72,12 @@ function RegistrationPage() {
   const closed = useEventClosed();
   const { slug = defaultSlug } = useParams();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const requestedKeepsake = new URLSearchParams(search).get('returnTo');
+  const keepsake =
+    requestedKeepsake === 'memories' || requestedKeepsake === 'capsule'
+      ? requestedKeepsake
+      : null;
   const ticketPage = /\/ticket\/?$/.test(pathname);
   const cache = useQueryClient();
   const [result, setResult] = useState<RegistrationResult | null>(null),
@@ -98,7 +105,7 @@ function RegistrationPage() {
     setResult(value);
     setRecovery('');
     setShowRecovery(false);
-    navigate(`/e/${slug}/ticket`);
+    navigate(`/e/${slug}/ticket${keepsake ? `?returnTo=${keepsake}` : ''}`);
   };
   const registration = useMutation({
     mutationFn: (form: RegistrationData) => {
@@ -160,9 +167,11 @@ function RegistrationPage() {
         </Link>
         <nav>
           {showInvitation && <a href="#perjalanan">Tentang acara</a>}
-          <Link className="mobile-registration-link" to={`/e/${slug}/ticket`}>
-            Buka tiket
-          </Link>
+          {!closed && (
+            <Link className="mobile-registration-link" to={`/e/${slug}/ticket`}>
+              Buka tiket
+            </Link>
+          )}
         </nav>
       </header>
       <main
@@ -180,14 +189,12 @@ function RegistrationPage() {
               <span /> {eventIdentity.toUpperCase()}
             </div>
             <h1 className="invitation-title">
-              Satu Malam, Sejuta Cerita,
-              <em>Semangat Baru!</em>
+              Satu malam, sejuta cerita,
+              <em>semangat baru!</em>
             </h1>
             <div className="invitation-copy">
               <p className="story-description">
-                Rehat sejenak dari rutinitas. Isi malammu dengan kajian,
-                tantangan kelompok, kesempatan kenalan dengan teman baru dan hal
-                seru lainnya.
+                Semalam buat belajar, kenalan, dan menyelesaikan misi bareng.
               </p>
               <div className="invitation-first-time">
                 <Users size={20} aria-hidden="true" />
@@ -201,19 +208,18 @@ function RegistrationPage() {
               </div>
             </div>
             <div className="event-meta">
+              {event.data && <strong>{event.data.title}</strong>}
               <span>
                 <CalendarDays size={17} />
                 {date}
+                {event.data?.starts_at &&
+                  ` · Mulai ${new Date(event.data.starts_at).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' })} WIB`}
               </span>
               <span>
                 <MapPin size={17} />
                 {event.data?.location || 'Lokasinya menyusul dari panitia'}
               </span>
             </div>
-            <EventAgenda
-              startsAt={event.data?.starts_at ?? null}
-              endsAt={event.data?.ends_at ?? null}
-            />
             {canRegister && (
               <button
                 type="button"
@@ -227,13 +233,14 @@ function RegistrationPage() {
                   }
                 }}
               >
-                Yuk, ikut mabit! <ArrowRight size={17} />
+                Daftar mabit <ArrowRight size={17} />
               </button>
             )}
+            {event.data && <EventAgenda event={event.data} />}
             <div className="journey-card">
               <div className="journey-top">
                 <span>
-                  <Compass size={17} /> KEGIATAN MALAM INI
+                  <Compass size={17} /> KEGIATAN SELAMA MABIT
                 </span>
                 <Sparkles size={16} />
               </div>
@@ -292,7 +299,7 @@ function RegistrationPage() {
               </span>
               <span className="panel-tag">JEJAK SAHABAT</span>
             </div>
-            {event.data && !hasTicket && (
+            {event.data && !hasTicket && !closed && (
               <p className="notice event-context">{event.data.title}</p>
             )}
             {!configured ? (
@@ -363,6 +370,19 @@ function RegistrationPage() {
                     />
                   )}
                 </header>
+                {!closed && <EventAgenda event={event.data} />}
+                {participant.data &&
+                  participant.data.status !== 'inactive' &&
+                  (checkedIn ||
+                    participant.data.status === 'checked_in' ||
+                    participant.data.checked_in_at) && (
+                    <Feedback
+                      eventId={event.data.id}
+                      userId={
+                        participant.data.authUserId || participant.data.id
+                      }
+                    />
+                  )}
                 {checkedIn && participant.data ? (
                   <div className="ticket-dashboard">
                     <div className="ticket-team-summary">
@@ -375,7 +395,7 @@ function RegistrationPage() {
                                 participant.data.team.label,
                               ]
                                 .filter(Boolean)
-                                .join(' ? ')
+                                .join(' · ')
                             : 'Kelompok belum ditentukan'}
                         </strong>
                         <p>
@@ -449,7 +469,7 @@ function RegistrationPage() {
                       </div>
 
                       <div className="recovery-box">
-                        <strong>Kode peserta</strong>
+                        <strong>Kode peserta · simpan sendiri</strong>
                         <code className="participant-code">
                           {formatParticipantCode(result.recoveryCode!)}
                         </code>
@@ -508,25 +528,23 @@ function RegistrationPage() {
                     </>
                   )}
                 </details>
+                {keepsake ? (
+                  <Link className="primary wide" to={`/e/${slug}/${keepsake}`}>
+                    {keepsake === 'memories'
+                      ? 'Lanjut ke Buku Kenangan'
+                      : 'Lanjut ke Pesan & Kartu Kenangan'}
+                  </Link>
+                ) : closed ? (
+                  <ParticipantNav slug={slug} />
+                ) : null}
                 <p className="form-footnote">
                   {date} · {event.data.location}
                 </p>
               </div>
             ) : showRecovery || closed || ticketPage ? (
               <div className="form-content">
-                <div className="section-label">
-                  {closed ? 'PULIHKAN AKSES KENANGAN' : 'BUKA TIKETMU'}
-                </div>
-                <h2>{event.data.title}</h2>
-                <h2>
-                  {closed ? 'Masukkan kode peserta' : 'Hai, ketemu lagi!'}
-                </h2>
-                <p className="muted">
-                  Masukkan kode di tiketmu, misalnya ABCD-EFGH. Kode panjang
-                  yang lama juga bisa. Setelah masuk, kamu akan dapat kode baru
-                  dan tiket di HP atau browser sebelumnya tidak bisa dibuka
-                  lagi.
-                </p>
+                <p className="section-label">{event.data.title}</p>
+                <h1>{closed ? 'Pulihkan akses' : 'Buka tiketmu'}</h1>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -534,7 +552,7 @@ function RegistrationPage() {
                   }}
                 >
                   <label className="field">
-                    <span>Kode peserta (kode lama juga bisa)</span>
+                    <span>Kode peserta</span>
                     <input
                       required
                       value={recovery}
@@ -546,6 +564,10 @@ function RegistrationPage() {
                       maxLength={80}
                     />
                   </label>
+                  <p className="muted">
+                    Kode lama juga bisa dipakai. Setelah dipulihkan, kamu akan
+                    mendapat kode baru. Akses di perangkat lama akan berakhir.
+                  </p>
                   {restoration.error && (
                     <p role="alert" className="alert">
                       {restoration.error.message}

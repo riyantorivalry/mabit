@@ -1,3 +1,4 @@
+import ParticipantNav from '../ParticipantNav';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -59,10 +60,7 @@ export default function CapsulePage() {
             <small>KENANGAN PERJALANAN</small>
           </span>
         </Link>
-        <nav className="quiz-nav">
-          <Link to={`/e/${slug}/memories`}>Buku Kenangan</Link>
-          <Link to={`/e/${slug}/game`}>Misi kelompok</Link>
-        </nav>
+        <ParticipantNav slug={slug} />
       </header>
       <main className="game-main">
         {!supabase ? (
@@ -79,13 +77,10 @@ export default function CapsulePage() {
           />
         ) : !event.data || !session ? (
           <section className="game-panel">
-            <h2>Buka tiketmu dulu, yuk.</h2>
-            <p>
-              Kartu ini buat peserta yang sudah check-in. Buka tiketmu dulu
-              supaya bisa ambil kartunya.
-            </p>
-            <Link className="primary" to={`/e/${slug}/ticket`}>
-              Buka tiket pakai kode peserta
+            <h2>Pesan &amp; Kartu Kenangan</h2>
+            <p>{event.data?.title}</p>
+            <Link className="primary" to={`/e/${slug}/ticket?returnTo=capsule`}>
+              Masukkan kode peserta
             </Link>
           </section>
         ) : (
@@ -114,7 +109,8 @@ function CapsuleContent({
     refetchInterval: 10000,
     refetchOnWindowFocus: true,
   });
-  if (query.isPending) return <p role="status">Membuka Pesan & Kartu Kenangan…</p>;
+  if (query.isPending)
+    return <p role="status">Membuka Pesan & Kartu Kenangan…</p>;
   if (query.error || !query.data)
     return (
       <GameError
@@ -161,7 +157,7 @@ export function CapsuleView({
       <section className="capsule-locked">
         <LockKeyhole size={38} />
         <div className="section-label">KENANGANMU LAGI DISIAPKAN</div>
-        <h1>Pesan & Kartu Kenangan belum dibuka.</h1>
+        <h1>Pesan &amp; Kartu Kenangan belum dibuka</h1>
         <p>
           Panitia akan membuka Pesan & Kartu Kenangan pada sesi penutup.
           <br />
@@ -174,7 +170,7 @@ export function CapsuleView({
       <section className="capsule-welcome">
         <Sunrise size={50} />
         <div className="section-label">KARTU KENANGAN</div>
-        <h1>Simpan cerita serunya, yuk.</h1>
+        <h1>Pesan &amp; Kartu Kenangan</h1>
         <p>{data.message}</p>
       </section>
       {data.award ? (
@@ -190,7 +186,7 @@ export function CapsuleView({
             onClick={() => download.mutate()}
           >
             <Download size={17} />
-            {download.isPending ? 'Menyiapkan kartu…' : 'Simpan kartu kenangan'}
+            {download.isPending ? 'Menyiapkan kartu…' : 'Unduh kartu kenangan'}
           </button>
           {download.error && (
             <p className="alert" role="alert">
@@ -204,10 +200,10 @@ export function CapsuleView({
         </section>
       ) : (
         <section className="game-panel">
-          <h2>Ambil kartu kenanganmu.</h2>
+          <h2>Ambil kartu kenanganmu</h2>
           <p>
-            Baru check-in setelah Pesan & Kartu Kenangan dibuka? Kamu tetap bisa ambil
-            kartu di sini.
+            Baru check-in setelah Pesan & Kartu Kenangan dibuka? Kamu tetap bisa
+            ambil kartu di sini.
           </p>
           <button
             className="primary"
@@ -220,12 +216,6 @@ export function CapsuleView({
           </button>
         </section>
       )}
-      <SurveyForm
-        key={data.survey ? JSON.stringify(data.survey) : 'new'}
-        initial={data.survey}
-        pending={pending}
-        send={send}
-      />
       <p className="capsule-expiry">
         Kamu bisa buka kenangan ini sampai{' '}
         {data.expiresAt
@@ -235,6 +225,12 @@ export function CapsuleView({
           : 'waktu yang ditentukan panitia'}
         . Jangan lupa simpan kartunya di HP atau komputermu, ya.
       </p>
+      <SurveyForm
+        key={data.survey ? JSON.stringify(data.survey) : 'new'}
+        initial={data.survey}
+        pending={pending}
+        send={send}
+      />
     </>
   );
 }
@@ -257,7 +253,7 @@ function SurveyForm({
       <summary>
         {initial
           ? 'Masukanmu sudah disimpan. Mau ubah? Boleh!'
-          : 'Bantu acara berikutnya lebih seru, yuk (boleh dilewati)'}
+          : 'Masukan untuk panitia (opsional)'}
       </summary>
       <p className="muted">
         Masukanmu membantu panitia bikin acara berikutnya lebih baik. Cuma

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { UserPlus, UsersRound } from 'lucide-react';
 import ParticipantFeature from '../ParticipantFeature';
+import CenteredDialog from '../CenteredDialog';
 import { supabase } from '../../lib/supabase';
 import { staffClient } from '../staff/api';
 import { blockMessages } from '../quiz/QuizContent';
@@ -63,6 +65,7 @@ export function FriendsPanel({
     retry: false,
     refetchInterval: 5000,
   });
+  const [formOpen, setFormOpen] = useState(false);
   const [code, setCode] = useState(''),
     [nickname, setNickname] = useState(''),
     [origin, setOrigin] = useState(''),
@@ -94,6 +97,7 @@ export function FriendsPanel({
       }
     },
     onSuccess: async () => {
+      setFormOpen(false);
       setNotice(
         'Kenalan sudah dicatat! Orang yang sama hanya dihitung sekali.',
       );
@@ -120,17 +124,37 @@ export function FriendsPanel({
   const data = query.data;
   return (
     <div className="friends-panel">
-      <div className="game-title">
+      <div className={staff ? 'game-title' : 'friends-hero'}>
         <div>
-          <div className="section-label">TANTANGAN KENALAN</div>
-          <h1>Tambah teman, tambah cerita.</h1>
+          {!staff && (
+            <div className="friends-kicker">
+              <UsersRound size={18} aria-hidden="true" /> Tantangan Kenalan
+            </div>
+          )}
+          <h1>{staff ? 'Rekap kenalan' : 'Tambah teman, tambah cerita'}</h1>
           <p className="muted">
-            Sapa orang baru, ngobrol sebentar, lalu catat hal ringan tentang
-            mereka.
+            {staff
+              ? 'Lihat jumlah kenalan dan peringkat peserta untuk pengumuman acara.'
+              : 'Sapa satu orang baru, ngobrol sebentar, lalu catat kenalanmu.'}
           </p>
+          {!staff && (
+            <button
+              type="button"
+              className="primary"
+              aria-haspopup="dialog"
+              aria-disabled={!data.canSubmit || add.isPending}
+              onClick={() => {
+                if (!data.canSubmit || add.isPending) return;
+                add.reset();
+                setFormOpen(true);
+              }}
+            >
+              <UserPlus size={18} aria-hidden="true" /> Catat kenalan
+            </button>
+          )}
         </div>
         {!staff && (
-          <div className="quiz-score">
+          <div className="friends-count">
             <strong key={data.count} className="score-change">
               {data.count}
             </strong>
@@ -141,7 +165,7 @@ export function FriendsPanel({
       {!staff && (
         <>
           <section className="game-panel friend-code">
-            <h2>Kode kenalanmu</h2>
+            <h2>Kode kenalan · boleh dibagikan</h2>
             <code>K-{data.code}</code>
             <p>
               Boleh dibagikan saat kenalan. Temanmu perlu kode ini dan nama
@@ -161,110 +185,127 @@ export function FriendsPanel({
               {notice}
             </p>
           )}
-          {add.error && (
-            <p role="alert" className="alert">
-              {add.error.message}
-            </p>
-          )}
-          <form
-            className="game-panel"
-            onSubmit={(e) => {
-              e.preventDefault();
-              add.mutate();
-            }}
-          >
-            <h2>Siapa yang baru kamu kenal?</h2>
-            <fieldset
-              className="friend-fields"
-              disabled={!data.canSubmit || add.isPending}
+          {formOpen && (
+            <CenteredDialog
+              title="Siapa yang baru kamu kenal?"
+              busy={add.isPending}
+              onClose={() => setFormOpen(false)}
             >
-              <label className="field">
-                Kode kenalan teman
-                <input
-                  required
-                  maxLength={10}
-                  placeholder="K-ABC123"
-                  autoCapitalize="characters"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                />
-              </label>
-              <label className="field">
-                Nama panggilan teman
-                <input
-                  required
-                  minLength={2}
-                  maxLength={40}
-                  value={nickname}
-                  onChange={(e) => setNickname(e.target.value)}
-                />
-              </label>
-              <label className="field">
-                Asal kota / komunitas
-                <input
-                  required
-                  minLength={2}
-                  maxLength={120}
-                  value={origin}
-                  onChange={(e) => setOrigin(e.target.value)}
-                />
-              </label>
-              <label className="field">
-                Hobi temanmu
-                <input
-                  required
-                  minLength={2}
-                  maxLength={160}
-                  value={hobby}
-                  onChange={(e) => setHobby(e.target.value)}
-                />
-              </label>
-              <label className="field">
-                Hal yang disukai
-                <input
-                  required
-                  minLength={2}
-                  maxLength={160}
-                  value={likes}
-                  onChange={(e) => setLikes(e.target.value)}
-                />
-              </label>
-              <label className="field">
-                Hal yang tidak disukai
-                <input
-                  required
-                  minLength={2}
-                  maxLength={160}
-                  value={dislikes}
-                  onChange={(e) => setDislikes(e.target.value)}
-                />
-              </label>
-              <p className="muted">
-                Cukup cerita ringan yang temanmu mau bagikan. Catatan ini hanya
-                terlihat olehmu dan masuk ke buku kenangan pribadimu.
-              </p>
-              <label className="consent">
-                <input
-                  type="checkbox"
-                  required
-                  checked={met}
-                  onChange={(e) => setMet(e.target.checked)}
-                />
-                Saya sudah mengobrol langsung dan teman saya setuju hal ini
-                dicatat.
-              </label>
-              <button
-                className="primary"
-                disabled={!data.canSubmit || add.isPending}
+              <form
+                className="friend-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (data.canSubmit && !add.isPending) add.mutate();
+                }}
               >
-                {add.isPending ? 'Mencatat…' : 'Catat kenalan'}
-              </button>
-            </fieldset>
-          </form>
+                <p className="muted">
+                  Catatan ini tampil di daftar kenalanmu dan Buku Kenanganmu.
+                  Peringkat menampilkan nama panggilan dan jumlah kenalan.
+                </p>
+                {add.error && (
+                  <p role="alert" className="alert">
+                    {add.error.message}
+                  </p>
+                )}
+                <fieldset
+                  className="friend-fields"
+                  disabled={!data.canSubmit || add.isPending}
+                >
+                  <label className="field">
+                    Kode kenalan teman
+                    <input
+                      required
+                      maxLength={10}
+                      placeholder="K-ABC123"
+                      autoCapitalize="characters"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    Nama panggilan teman
+                    <input
+                      required
+                      minLength={2}
+                      maxLength={40}
+                      value={nickname}
+                      onChange={(e) => setNickname(e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    Asal kota / komunitas
+                    <input
+                      required
+                      minLength={2}
+                      maxLength={120}
+                      value={origin}
+                      onChange={(e) => setOrigin(e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    Hobi temanmu
+                    <input
+                      required
+                      minLength={2}
+                      maxLength={160}
+                      value={hobby}
+                      onChange={(e) => setHobby(e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    Hal yang disukai
+                    <input
+                      required
+                      minLength={2}
+                      maxLength={160}
+                      value={likes}
+                      onChange={(e) => setLikes(e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    Hal yang tidak disukai
+                    <input
+                      required
+                      minLength={2}
+                      maxLength={160}
+                      value={dislikes}
+                      onChange={(e) => setDislikes(e.target.value)}
+                    />
+                  </label>
+                  <label className="consent">
+                    <input
+                      type="checkbox"
+                      required
+                      checked={met}
+                      onChange={(e) => setMet(e.target.checked)}
+                    />
+                    Saya sudah mengobrol langsung dan teman saya setuju hal ini
+                    dicatat.
+                  </label>
+                  <div className="friend-form-actions">
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => setFormOpen(false)}
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      className="primary"
+                      disabled={!data.canSubmit || add.isPending}
+                    >
+                      {add.isPending ? 'Menyimpan…' : 'Simpan kenalan'}
+                    </button>
+                  </div>
+                </fieldset>
+              </form>
+            </CenteredDialog>
+          )}
         </>
       )}
       <section className="game-panel">
-        <h2>Teman yang paling banyak kenalan</h2>
+        <h2>{staff ? 'Peringkat kenalan' : 'Paling banyak berkenalan'}</h2>
         {data.rankingState === 'hidden' ? (
           <p>Peringkat disimpan dulu sampai pengumuman akhir, ya.</p>
         ) : data.leaderboard.length ? (
@@ -283,27 +324,52 @@ export function FriendsPanel({
         )}
       </section>
       {!staff && (
-        <section className="game-panel">
-          <h2>Catatan kenalanmu</h2>
-          {data.entries.map((p) => (
-            <article className="friend-entry" key={p.id}>
-              <h3>{p.nickname}</h3>
-              {p.portrait && (
-                <img
-                  className="friend-portrait"
-                  src={p.portrait}
-                  alt={`Foto profil ${p.nickname}`}
-                />
-              )}
-              <p>
-                {p.origin} · Hobi: {p.hobby}
-              </p>
-              <p>Suka: {p.likes}</p>
-              <p>Tidak suka: {p.dislikes}</p>
-            </article>
-          ))}
+        <section className="game-panel friend-notebook">
+          <div className="friend-notebook-heading">
+            <h2>Catatan kenalanmu</h2>
+            <span>{data.entries.length} catatan ditampilkan</span>
+          </div>
+          <div className="friend-entry-grid">
+            {data.entries.map((p) => (
+              <article className="friend-entry" key={p.id}>
+                <header>
+                  {p.portrait ? (
+                    <img
+                      className="friend-portrait"
+                      src={p.portrait}
+                      alt={`Foto profil ${p.nickname}`}
+                    />
+                  ) : (
+                    <span className="friend-initial" aria-hidden="true">
+                      {p.nickname.trim().slice(0, 1).toLocaleUpperCase('id-ID')}
+                    </span>
+                  )}
+                  <div>
+                    <h3>{p.nickname}</h3>
+                    <p>{p.origin}</p>
+                  </div>
+                </header>
+                <dl>
+                  <div>
+                    <dt>Hobi</dt>
+                    <dd>{p.hobby}</dd>
+                  </div>
+                  <div>
+                    <dt>Suka</dt>
+                    <dd>{p.likes}</dd>
+                  </div>
+                  <div>
+                    <dt>Tidak suka</dt>
+                    <dd>{p.dislikes}</dd>
+                  </div>
+                </dl>
+              </article>
+            ))}
+          </div>
           {!data.entries.length && (
-            <p>Catatan pertamamu akan muncul di sini.</p>
+            <p className="friend-notebook-empty">
+              Belum ada catatan. Teman baru yang kamu catat akan muncul di sini.
+            </p>
           )}
         </section>
       )}

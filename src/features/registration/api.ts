@@ -5,6 +5,7 @@ import {
 } from '../../../shared/registration';
 import { requireSession, supabase } from '../../lib/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { agendaItems } from './agendaData';
 
 const eventSchema = z.object({
   id: z.uuid(),
@@ -18,6 +19,7 @@ const eventSchema = z.object({
   registration_open: z.boolean(),
   status: z.enum(['draft', 'live', 'finished', 'archived']).optional(),
   clockOffset: z.number().optional(),
+  agenda: agendaItems.nullish(),
 });
 export type MabitEvent = z.infer<typeof eventSchema>;
 const resultSchema = z.object({

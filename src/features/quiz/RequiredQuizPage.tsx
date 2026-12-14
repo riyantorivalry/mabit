@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ParticipantFeature from '../ParticipantFeature';
+import Feedback from '../Feedback';
 import { supabase } from '../../lib/supabase';
 import { loadRequired, playRequired, type RequiredData } from './requiredApi';
 import { QuizQuestionCard, blockMessages } from './QuizContent';
@@ -74,26 +75,33 @@ export function RequiredQuizContent({
   const session =
     data.quizzes.find((s) => s.id === quizId) ??
     active ??
-    data.quizzes.find(
-      (s) => s.state === 'open' && s.completed < s.questionCount,
-    ) ??
-    data.quizzes[0];
+    (data.reviewOpen
+      ? data.quizzes[0]
+      : data.quizzes.find((s) => s.completed > 0));
   const current = data.reviewOpen
     ? (session?.questions.find((q) => q.id === itemId) ?? session?.questions[0])
     : (session?.questions.find((q) => q.attempt && !done(q)) ??
       session?.questions.find((q) => !done(q)));
+  const answered = session?.questions.filter((q) => q.answer).length ?? 0;
+  const expired =
+    session?.questions.filter((q) => !q.answer && q.attempt?.expired).length ??
+    0;
   return (
     <div className="required-quiz">
       <div className="game-title">
         <div>
           <div className="section-label">SELESAI KAJIAN, CEK PEMAHAMAN</div>
-          <h1>Kuis wajibmu.</h1>
+          <h1>Kuis wajib</h1>
           <p className="muted">
-            Kerjakan sesi yang dibuka panitia. Nilai pemahaman dicatat terpisah
-            dari skor trivia dan Lentera.
+            {data.reviewOpen
+              ? 'Pilih judul kajian untuk melihat pembahasan.'
+              : 'Pilih kuis kajian yang dibuka panitia untuk langsung mulai. Waktumu 10 detik per soal.'}
           </p>
         </div>
       </div>
+      {(!current?.attempt || done(current)) && (
+        <Feedback eventId={eventId} userId={userId} />
+      )}
       {!data.quizzes.length && (
         <p className="game-panel">
           Belum ada kuis wajib yang dibuka. Nanti muncul di sini setelah panitia
@@ -116,10 +124,10 @@ export function RequiredQuizContent({
             <span>
               {s.completed}/{s.questionCount} selesai ·{' '}
               {s.completed === s.questionCount
-                ? 'Sudah dikerjakan'
+                ? 'Kuis selesai'
                 : s.state === 'open'
                   ? 'Wajib dikerjakan'
-                  : 'Sesi ditutup'}
+                  : 'Kuis ditutup'}
             </span>
             <span>
               Nilai pemahaman: {s.score}/{s.questionCount * 10}
@@ -145,16 +153,15 @@ export function RequiredQuizContent({
         <section className="game-panel quiz-play-panel">
           <h2>{session.title}</h2>
           {session.note && <p>{session.note}</p>}
-          <p className="muted">
-            {session.completed}/{session.questionCount} soal selesai. Soal dan
-            pilihan diacak untukmu; tiap soal 10 detik. Waktu habis dihitung
-            sudah dicoba dengan nilai 0. Pembahasan dibuka bersama pada akhir
-            acara.
-          </p>
-          {session.state === 'closed' && !data.reviewOpen && (
-            <p className="notice">
-              Panitia sudah menutup sesi ini. Jawaban baru tidak diterima.
+          {!current?.attempt || done(current) ? (
+            <p className="muted">
+              {session.completed} dari {session.questionCount} soal selesai
+              {answered + expired === session.completed &&
+                ` · ${answered} dijawab · ${expired} kehabisan waktu`}
             </p>
+          ) : null}
+          {session.state === 'closed' && !data.reviewOpen && (
+            <p className="notice">Panitia sudah menutup kuis ini.</p>
           )}
           {data.blockReason && session.state === 'open' && (
             <p className="notice">{blockMessages[data.blockReason]}</p>

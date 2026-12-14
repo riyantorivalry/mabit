@@ -26,6 +26,49 @@
   margin: auto;
   padding: 35px 25px 70px;
 }
+.mission-review-queue {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 12px 0 0;
+}
+.mission-review-queue li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #dbe5d6;
+  border-radius: 10px;
+}
+.mission-review-queue li > div {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.mission-review-queue :is(li span, li small) {
+  color: #486453;
+  font-size: 13px;
+}
+.mission-review-queue button,
+.review-missing summary {
+  min-height: 44px;
+}
+.review-missing {
+  margin-top: 12px;
+}
+.review-missing summary {
+  align-content: center;
+}
+@media (max-width: 480px) {
+  .mission-review-queue button {
+    width: 100%;
+  }
+}
 .game-title {
   display: flex;
   align-items: center;

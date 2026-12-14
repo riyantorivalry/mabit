@@ -2,14 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createClient, type Session } from '@supabase/supabase-js';
-import {
-  Expand,
-  Flame,
-  LogOut,
-  MoonStar,
-  RefreshCw,
-  Sunrise,
-} from 'lucide-react';
+import { Expand, Flame, LogOut, MoonStar, RefreshCw } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { loadEvent } from '../registration/api';
 import { loadDisplay, type DisplaySnapshot } from './api';
@@ -36,6 +29,13 @@ export default function ProjectorPage() {
     [password, setPassword] = useState('');
   const [screen, setScreen] = useState<'event' | 'quiz'>('event');
   const [automatic, setAutomatic] = useState(true);
+  const [fullscreen, setFullscreen] = useState(false);
+  useEffect(() => {
+    const update = () => setFullscreen(Boolean(document.fullscreenElement));
+    update();
+    document.addEventListener('fullscreenchange', update);
+    return () => document.removeEventListener('fullscreenchange', update);
+  }, []);
   useEffect(() => {
     let live = true;
     if (!displayClient) {
@@ -134,44 +134,65 @@ export default function ProjectorPage() {
       className={`projector ${snapshot.data?.phase === 'unlocked' ? 'projector-dawn' : ''}`}
       data-quiet={snapshot.data?.mode === 'quiet'}
     >
-      <header className="projector-toolbar">
+      <header className="projector-toolbar" data-fullscreen={fullscreen}>
         <Link to={`/e/${slug}`}>
           <MoonStar size={23} /> JEJAK SAHABAT
         </Link>
         <div>
           {snapshot.data?.mode === 'active' && (
             <>
-              <button
-                aria-pressed={screen === 'event'}
-                onClick={() => {
-                  setScreen('event');
-                  setAutomatic(false);
-                }}
+              <div
+                className="projector-control-group"
+                role="group"
+                aria-label="Mode tampilan"
               >
-                Lentera & puzzle
-              </button>
-              <button
-                aria-pressed={screen === 'quiz'}
-                onClick={() => {
-                  setScreen('quiz');
-                  setAutomatic(false);
-                }}
-              >
-                Kuis 10 besar
-              </button>
-              <button
-                aria-pressed={automatic}
-                onClick={() => {
-                  setScreen('event');
-                  setAutomatic((value) => !value);
-                }}
-              >
-                Putar otomatis
-              </button>
+                <button
+                  aria-pressed={automatic}
+                  onClick={() => {
+                    setAutomatic(true);
+                    setScreen('event');
+                  }}
+                >
+                  Otomatis
+                </button>
+                <button
+                  aria-pressed={!automatic}
+                  onClick={() => setAutomatic(false)}
+                >
+                  Manual
+                </button>
+              </div>
+              {!automatic && (
+                <div
+                  className="projector-control-group"
+                  role="group"
+                  aria-label="Konten manual"
+                >
+                  <button
+                    aria-pressed={!automatic && screen === 'event'}
+                    onClick={() => {
+                      setScreen('event');
+                      setAutomatic(false);
+                    }}
+                  >
+                    Lentera &amp; pesan
+                  </button>
+                  <button
+                    aria-pressed={!automatic && screen === 'quiz'}
+                    onClick={() => {
+                      setScreen('quiz');
+                      setAutomatic(false);
+                    }}
+                  >
+                    10 besar kuis
+                  </button>
+                </div>
+              )}
             </>
           )}
           <button onClick={() => void fullScreen()}>
-            <Expand size={16} /> Layar penuh
+            <Expand size={16} />{' '}
+            {fullscreen ? 'Keluar dari layar penuh' : 'Layar penuh'}
           </button>
           {session && (
             <button
@@ -180,25 +201,11 @@ export default function ProjectorPage() {
                 cache.removeQueries({ queryKey: ['display'] });
               }}
             >
-              <LogOut size={16} /> Keluar
+              <LogOut size={16} /> Keluar dari akun
             </button>
           )}
         </div>
       </header>
-      {!automatic && (
-        <p className="projector-notice" role="status">
-          Layar manual aktif. Perubahan tahap acara akan mengembalikan layar
-          otomatis.{' '}
-          <button
-            onClick={() => {
-              setAutomatic(true);
-              setScreen('event');
-            }}
-          >
-            Ikuti tahap acara
-          </button>
-        </p>
-      )}
       {fullscreenError && (
         <p className="projector-notice" role="alert">
           {fullscreenError}
@@ -206,7 +213,7 @@ export default function ProjectorPage() {
       )}
       {gate ? (
         <div className="projection-gate">
-          <h1>Sesi Penutup</h1>
+          <h1>Proyektor</h1>
           <p role="status">{gate}</p>
           <button onClick={() => void event.refetch()}>
             <RefreshCw size={16} /> Coba lagi
@@ -214,12 +221,8 @@ export default function ProjectorPage() {
         </div>
       ) : !session || session.user.is_anonymous ? (
         <div className="projection-gate projector-login">
-          <div className="section-label">LAYAR PROYEKTOR · KHUSUS PANITIA</div>
-          <h1>
-            Satu langit.
-            <br />
-            Satu tujuan.
-          </h1>
+          <div className="section-label">{event.data?.title || slug}</div>
+          <h1>Masuk ke proyektor</h1>
           <p>Masuk pakai akun proyektor atau akun admin acara ini.</p>
           <form
             onSubmit={(e) => {
@@ -249,7 +252,7 @@ export default function ProjectorPage() {
             </label>
             {login.error && <p role="alert">{login.error.message}</p>}
             <button disabled={login.isPending}>
-              {login.isPending ? 'Memeriksa akun…' : 'Buka proyektor'}
+              {login.isPending ? 'Memeriksa akun…' : 'Masuk'}
             </button>
           </form>
         </div>
@@ -259,7 +262,7 @@ export default function ProjectorPage() {
         </div>
       ) : snapshot.error || !snapshot.data ? (
         <div className="projection-gate">
-          <h1>Tampilan dijeda.</h1>
+          <h1>Layar belum terhubung</h1>
           <p role="alert">
             {snapshot.error?.message || 'Data belum tersedia.'}
           </p>
@@ -287,23 +290,52 @@ export function ProjectorScreen({
   view?: 'event' | 'quiz' | 'all';
 }) {
   const [teamPage, setTeamPage] = useState(0);
-  const pages = Math.max(1, Math.ceil(data.teams.length / 6));
+  const [largeGrid, setLargeGrid] = useState(false);
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const query = window.matchMedia(
+      '(min-width: 1200px) and (min-height: 700px)',
+    );
+    const update = () => setLargeGrid(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  const dense =
+    largeGrid &&
+    data.teams.length > 6 &&
+    view === 'event' &&
+    data.phase === 'progress';
+  const pageSize = dense ? 20 : 6;
+  const card = data.phase === 'unlocked' && view !== 'quiz';
+  const messagePages = card
+    ? (data.message
+        ?.trim()
+        .replace(/\s+/g, ' ')
+        .match(/[\s\S]{1,360}(?=\s|$)|[\s\S]{1,360}/g) ?? [])
+    : [];
+  const items =
+    data.phase === 'puzzle' || data.phase === 'ready'
+      ? data.fragments.length
+      : data.teams.length;
+  const pages = card
+    ? Math.max(1, messagePages.length)
+    : Math.max(1, Math.ceil(items / pageSize));
   useEffect(() => {
     setTeamPage(0);
-    const timer = setInterval(() => setTeamPage((p) => (p + 1) % pages), 12000);
+    if (pages === 1) return;
+    const timer = setInterval(
+      () => setTeamPage((p) => (p + 1) % pages),
+      card ? 18000 : 12000,
+    );
     return () => clearInterval(timer);
-  }, [pages]);
+  }, [pages, card, view, data.phase]);
   if (data.mode === 'quiet')
     return (
       <main className="projection-quiet">
         <MoonStar size={70} />
-        <div className="section-label">JEDA DULU, YUK</div>
-        <h1>Waktunya hening.</h1>
-        <p>
-          Ikuti arahan panitia untuk ibadah, renungan, dan istirahat.
-          <br />
-          Nanti kita lanjut lagi bareng-bareng.
-        </p>
+        <h1>Waktunya hening</h1>
+        <p>Mari ikuti arahan panitia.</p>
       </main>
     );
   const completed = data.teams.reduce((n, t) => n + t.completed, 0);
@@ -312,6 +344,8 @@ export function ProjectorScreen({
       key={`${view}:${data.phase}:${data.quizRankingState}`}
       className="projector-content"
       data-phase={data.phase}
+      data-view={view}
+      data-dense={dense}
     >
       {(data.phase === 'unlocked' ||
         (view !== 'event' && data.quizRankingState === 'revealed')) && (
@@ -324,49 +358,51 @@ export function ProjectorScreen({
           ))}
         </div>
       )}
-      {data.rundown && (
+      {data.rundown && !card && (
         <SessionBanner
           title={data.title}
           session={data.rundown}
-          compact={view === 'quiz' || data.phase !== 'progress'}
+          compact={dense || view === 'quiz' || data.phase !== 'progress'}
         />
       )}
-      {(!data.rundown || view === 'quiz' || data.phase !== 'progress') && (
-        <div className="projection-intro">
-          <div className="section-label">
-            {data.title.toUpperCase()} · LANGKAH KITA BERSAMA
+      {view !== 'quiz' &&
+        !card &&
+        (!data.rundown || data.phase !== 'progress') && (
+          <div className="projection-intro">
+            <div className="section-label">
+              {data.title.toUpperCase()} · LANGKAH KITA BERSAMA
+            </div>
+            <h1>
+              {data.phase === 'puzzle' || data.phase === 'ready'
+                ? 'Susun Pesan Bersama'
+                : 'Kumpulkan Lentera bareng-bareng!'}
+            </h1>
           </div>
-          <h1>
-            {view === 'quiz'
-              ? data.quizRankingState === 'hidden'
-                ? 'Hasil akhirnya masih rahasia.'
-                : data.quizRankingState === 'revealed'
-                  ? 'Ini dia jago kuis kita!'
-                  : 'Jago kuis malam ini.'
-              : data.phase === 'unlocked'
-                ? 'Terima kasih sudah ikut mabit!'
-                : data.phase === 'puzzle' || data.phase === 'ready'
-                  ? 'Susun Pesan Bersama'
-                  : 'Kumpulkan Lentera bareng-bareng!'}
-          </h1>
-        </div>
-      )}
+        )}
       {view !== 'quiz' &&
         (data.phase === 'unlocked' ? (
           <section className="projection-celebration">
-            <Sunrise size={82} />
-            <h2>Pesan & Kartu Kenangan sudah dibuka!</h2>
-            <p>{data.message}</p>
+            <div className="projection-card-message">
+              <div className="section-label">{data.title}</div>
+              <h2>Pesan &amp; Kartu Kenangan sudah dibuka!</h2>
+              {messagePages.length > 0 && (
+                <p>{messagePages[teamPage % pages]?.trim()}</p>
+              )}
+              {pages > 1 && (
+                <small>
+                  Bagian {(teamPage % pages) + 1} dari {pages}
+                </small>
+              )}
+            </div>
             <div className="projection-qr">
-              <QRCodeSVG value={capsuleUrl} size={150} />
-              <div>
-                <strong>Yuk, simpan kenanganmu.</strong>
-                <span>
-                  Scan QR ini, lalu buka Pesan & Kartu Kenangan di HP-mu.
-                  <br />
-                  Kartu dan lencana bisa diambil tanpa isi survei.
-                </span>
-              </div>
+              <QRCodeSVG
+                value={capsuleUrl}
+                size={340}
+                marginSize={4}
+                title="QR Kartu Kenangan"
+              />
+              <strong>Pindai untuk menyimpan kartu kenanganmu</strong>
+              <span>Bisa juga lewat Tiketmu → Kenangan mabit.</span>
             </div>
           </section>
         ) : (
@@ -387,7 +423,10 @@ export function ProjectorScreen({
                 ) : (
                   <>
                     <div className="section-label">
-                      SUSUN PESAN BERSAMA PERWAKILAN KELOMPOK
+                      {data.fragments.filter((f) => f.issued).length} dari{' '}
+                      {data.fragments.length} potongan dibagikan
+                      {pages > 1 &&
+                        ` · Halaman ${(teamPage % pages) + 1}/${pages}`}
                     </div>
                     <div className="projection-fragments">
                       {data.fragments
@@ -423,18 +462,12 @@ export function ProjectorScreen({
           className="quiz-leaderboard"
           aria-label="10 besar kuis pribadi"
         >
-          <div className="section-label">
-            KUIS PRIBADI ·{' '}
-            {data.quizRankingState === 'revealed'
-              ? 'PERINGKAT AKHIR'
-              : '10 BESAR'}
-          </div>
           <h2>
             {data.quizRankingState === 'hidden'
               ? 'Peringkat disimpan dulu, ya.'
               : data.quizRankingState === 'revealed'
-                ? 'Selamat buat 10 besar!'
-                : 'Siapa yang sudah ikut kuis?'}
+                ? 'Hasil akhir kuis pribadi'
+                : '10 besar sementara'}
           </h2>
           {data.quizRankingState === 'hidden' ? (
             <p>
@@ -443,10 +476,6 @@ export function ProjectorScreen({
             </p>
           ) : (
             <>
-              <p>
-                Skor kuis pribadi, terpisah dari Lentera kelompok. Kalau skornya
-                sama, yang lebih dulu meraihnya tampil di atas.
-              </p>
               {data.quizLeaderboard?.length ? (
                 <ol>
                   {data.quizLeaderboard.map((entry) => (
@@ -481,7 +510,10 @@ export function ProjectorScreen({
           </div>
           <div className="projection-group-grid">
             {data.teams
-              .slice((teamPage % pages) * 6, (teamPage % pages) * 6 + 6)
+              .slice(
+                (teamPage % pages) * pageSize,
+                (teamPage % pages) * pageSize + pageSize,
+              )
               .map((t) => (
                 <article
                   key={t.name}

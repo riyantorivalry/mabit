@@ -12,6 +12,7 @@ import {
   type QuizTheme,
 } from './api';
 import { blockMessages } from './QuizContent';
+import CenteredDialog from '../CenteredDialog';
 import '../game/game.css';
 import './quiz.css';
 
@@ -31,6 +32,7 @@ export default function QuizAdmin({
     retry: false,
     refetchInterval: 5000,
   });
+  const [revealVersion, setRevealVersion] = useState<number | null>(null);
   const [theme, setTheme] = useState<QuizTheme | null>(null),
     [question, setQuestion] = useState<QuizQuestion | null>(null);
   const [filter, setFilter] = useState('all'),
@@ -113,20 +115,22 @@ export default function QuizAdmin({
         </p>
       )}
       <section className="game-panel">
-        <div className="section-label">ATURAN KUIS & PERINGKAT</div>
-        <h2>{data.canPlay ? 'Kuis sedang dibuka' : 'Kuis sedang berhenti'}</h2>
+        <h2>Status kuis</h2>
         <p className="muted">
           {data.canPlay
             ? 'Tiap soal punya waktu 10 detik. Kelompok yang selesai misi bisa kuis dengan sisa waktunya, tanpa menunggu kelompok lain. Kuis berhenti lagi saat sesi misi kelompok itu dibuka atau mode hening aktif.'
             : blockMessages[data.blockReason ?? 'closed']}
         </p>
-        <h3>
+      </section>
+      <section className="game-panel">
+        <h2>Peringkat di proyektor</h2>
+        <p>
           {data.rankingState === 'hidden'
             ? 'Peringkat disembunyikan'
             : data.rankingState === 'revealed'
               ? 'Peringkat akhir sudah diumumkan'
               : 'Peringkat sementara tampil di proyektor'}
-        </h3>
+        </p>
         <p className="muted">
           Sembunyikan peringkat menjelang penutupan. Saat puzzle penutup
           dimulai, peringkat juga disembunyikan otomatis. Umumkan hasil saat
@@ -148,22 +152,45 @@ export default function QuizAdmin({
           <button
             className="primary"
             disabled={ranking.isPending}
-            onClick={() => {
-              if (
-                window.confirm(
-                  'Umumkan peringkat akhir sekarang? Kuis langsung ditutup, termasuk soal yang masih berjalan. Skor dan peringkat akhir dikunci dan tidak bisa dibuka ulang.',
-                )
-              )
-                ranking.mutate({
-                  action: 'reveal',
-                  version: data.rankingVersion,
-                });
-            }}
+            onClick={() => setRevealVersion(data.rankingVersion)}
           >
-            Tutup kuis & umumkan peringkat akhir
+            Umumkan dan kunci hasil
           </button>
         )}
+        {revealVersion !== null && (
+          <CenteredDialog
+            title="Umumkan dan kunci hasil kuis pribadi"
+            onClose={() => setRevealVersion(null)}
+          >
+            <p>
+              Kuis ditutup, termasuk soal yang sedang berjalan. Hasil akhir
+              tampil di proyektor dan pembahasan terbuka untuk peserta.
+            </p>
+            <p>Setelah diumumkan, skor dan peringkat akhir terkunci.</p>
+            <div className="toolbar-actions">
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setRevealVersion(null)}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="primary"
+                disabled={ranking.isPending}
+                onClick={() => {
+                  ranking.mutate({ action: 'reveal', version: revealVersion });
+                  setRevealVersion(null);
+                }}
+              >
+                Umumkan dan kunci hasil
+              </button>
+            </div>
+          </CenteredDialog>
+        )}
       </section>
+      <h2>Bank soal</h2>
       <div className="quiz-admin-layout">
         <section className="game-panel">
           <div className="game-title">

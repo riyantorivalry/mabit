@@ -1,22 +1,51 @@
-.agenda-trigger {
+.secondary.agenda-trigger {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  margin-top: 12px;
   min-height: 44px;
+  padding: 9px 13px;
+  border: 1px solid #afc6b5;
+  border-radius: 9px;
+  background: #f3f8f0;
+  color: #244f45;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
 }
-.agenda-note {
-  margin: 0 0 20px;
-  line-height: 1.55;
+.secondary.agenda-trigger:hover {
+  background: #e9f2e7;
+}
+.story > .agenda-trigger,
+.ticket > .agenda-trigger {
+  margin-top: 12px;
+}
+.ticket > .agenda-trigger {
+  width: 100%;
+  justify-content: flex-start;
 }
 .agenda-day + .agenda-day {
   margin-top: 24px;
 }
-.agenda-day h3 {
+.agenda-day-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
   margin: 0 0 8px;
   padding: 10px 12px;
   border-radius: 9px;
   background: #eaf1e6;
+  text-align: left;
+}
+.agenda-day-heading h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.agenda-day-heading > span {
+  color: #486453;
+  font-size: 12px;
+  font-weight: 600;
 }
 .agenda-day ol {
   margin: 0;
@@ -25,28 +54,33 @@
 }
 .agenda-day li {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  gap: 8px 12px;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 14px;
   padding: 10px 8px;
-  border-bottom: 1px solid #d5e0d3;
+  text-align: left;
+  font-size: 14px;
   line-height: 1.45;
 }
-.agenda-day li small {
+.agenda-day li + li {
+  border-top: 1px solid #d5e0d3;
+}
+.agenda-time {
+  color: #32644e;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.agenda-activity {
+  overflow-wrap: anywhere;
+}
+.agenda-lead {
   display: block;
-  margin-top: 3px;
+  margin-top: 4px;
   color: #526757;
+  font-size: 12px;
 }
-.agenda-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 18px;
-}
-.agenda-actions button {
-  min-height: 44px;
-}
-@media (max-width: 480px) {
-  .agenda-day li {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-  }
+.agenda-lead strong {
+  margin-inline-start: 4px;
+  color: #21463c;
 }

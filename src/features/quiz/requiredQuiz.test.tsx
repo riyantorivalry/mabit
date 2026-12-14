@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, it, expect, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -51,6 +58,18 @@ const snapshot: RequiredData = {
   blockReason: null,
   quizzes: [],
 };
+const bank: Awaited<ReturnType<typeof loadQuiz>> = {
+  canPlay: true,
+  serverTime: new Date().toISOString(),
+  clockOffset: 0,
+  blockReason: null,
+  rankingState: 'live',
+  rankingVersion: 0,
+  score: 0,
+  reviewOpen: false,
+  themes: [theme],
+  questions: [q],
+};
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -70,21 +89,10 @@ function mount(element: React.ReactNode) {
 }
 it('lets the teacher select the exact questions covered by the session', async () => {
   vi.mocked(loadRequired).mockResolvedValue(snapshot);
-  vi.mocked(loadQuiz).mockResolvedValue({
-    canPlay: true,
-    serverTime: new Date().toISOString(),
-    clockOffset: 0,
-    blockReason: null,
-    rankingState: 'live',
-    rankingVersion: 0,
-    score: 0,
-    reviewOpen: false,
-    themes: [theme],
-    questions: [q],
-  });
+  vi.mocked(loadQuiz).mockResolvedValue(bank);
   mount(<RequiredQuizAdmin eventId="event" userId="admin" />);
   const user = userEvent.setup();
-  await screen.findByText('Kuis wajib per sesi.');
+  await screen.findByText('Kuis setelah kajian');
   await user.type(
     screen.getByLabelText('Nama sesi kuis wajib'),
     'Setelah kajian adab',
@@ -106,6 +114,68 @@ it('lets the teacher select the exact questions covered by the session', async (
         count: 1,
         questionIds: [q.id],
       },
+    ),
+  );
+});
+it('closes only the confirmed quiz and returns focus when cancelled', async () => {
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = true;
+      },
+    },
+    close: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = false;
+      },
+    },
+  });
+  const quizId = '33333333-3333-4333-8333-333333333333';
+  vi.mocked(loadQuiz).mockResolvedValue(bank);
+  vi.mocked(loadRequired).mockResolvedValue({
+    ...snapshot,
+    quizzes: [
+      {
+        id: quizId,
+        title: 'Kajian adab berteman',
+        themeId: theme.id,
+        note: '',
+        state: 'open',
+        version: 2,
+        openedAt: null,
+        canPlay: false,
+        questionCount: 1,
+        completed: 0,
+        score: 0,
+        questions: [q],
+        results: [],
+      },
+    ],
+  });
+  mount(<RequiredQuizAdmin eventId="event" userId="admin" />);
+  const user = userEvent.setup();
+  const trigger = await screen.findByRole('button', { name: 'Tutup kuis' });
+  await user.click(trigger);
+  const dialog = () => screen.getByRole('dialog', { name: 'Tutup kuis wajib' });
+  expect(within(dialog()).getByText('Kajian adab berteman')).toBeTruthy();
+  fireEvent(dialog(), new Event('cancel', { cancelable: true }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+  expect(manageRequired).not.toHaveBeenCalled();
+  await user.click(trigger);
+  await user.click(
+    within(dialog()).getByRole('button', { name: 'Tutup pengiriman kuis' }),
+  );
+  await waitFor(() =>
+    expect(manageRequired).toHaveBeenCalledWith(
+      expect.anything(),
+      'event',
+      'close',
+      quizId,
+      2,
+      {},
     ),
   );
 });
@@ -144,6 +214,10 @@ it('shows outstanding required work and starts a persisted timed question', asyn
   });
   mount(<RequiredQuizContent eventId="event" userId="participant" />);
   await screen.findByText(/Wajib dikerjakan/);
+  expect(playRequired).not.toHaveBeenCalled();
+  await userEvent.click(
+    screen.getByRole('button', { name: /Pemahaman kajian/ }),
+  );
   expect(screen.queryByText(q.prompt)).toBeNull();
   expect(screen.queryByRole('button', { name: /Mulai soal/ })).toBeNull();
   await waitFor(() =>

@@ -28,8 +28,7 @@ const errors: Record<string, string> = {
   LAST_ADMIN:
     'Minimal satu admin harus tetap aktif. Tambahkan admin lain dulu, ya.',
   VERSION_CONFLICT: 'Daftar panitia sudah berubah. Muat ulang, lalu coba lagi.',
-  EMAIL_EXISTS:
-    'Email ini sudah punya akun. Pilih “Pakai akun yang sudah ada” untuk memberinya akses, tanpa mengganti kata sandi.',
+  EMAIL_EXISTS: 'Email ini sudah punya akun. Pilih “Beri akses ke acara ini”.',
   ACCOUNT_NOT_FOUND: 'Akun dengan email ini belum ada. Pilih “Buat akun baru”.',
   VALIDATION_ERROR:
     'Cek nama, email, dan kata sandinya. Kata sandi minimal 10 karakter.',
@@ -43,9 +42,11 @@ const message = (text: string) =>
 export default function StaffManager({
   eventId,
   userId,
+  eventTitle,
 }: {
   eventId: string;
   userId: string;
+  eventTitle: string;
 }) {
   const passwordId = useId();
   const cache = useQueryClient(),
@@ -62,6 +63,10 @@ export default function StaffManager({
     retry: false,
   });
   const [operation, setOperation] = useState<'create' | 'grant'>('create'),
+    [accessChange, setAccessChange] = useState<{
+      member: z.infer<typeof schema>['members'][number];
+      version: number;
+    } | null>(null),
     [formOpen, setFormOpen] = useState(false),
     [name, setName] = useState(''),
     [email, setEmail] = useState(''),
@@ -110,13 +115,16 @@ export default function StaffManager({
     onError: () => void cache.invalidateQueries({ queryKey }),
   });
   const toggle = useMutation({
-    mutationFn: async (member: z.infer<typeof schema>['members'][number]) => {
+    mutationFn: async ({
+      member,
+      version,
+    }: NonNullable<typeof accessChange>) => {
       const { error } = await staffClient!.rpc('manage_event_staff', {
         p_event: eventId,
         p_user: member.userId,
         p_role: member.role,
         p_active: !member.active,
-        p_version: query.data!.version,
+        p_version: version,
       });
       if (error) throw message(error.message);
     },
@@ -124,6 +132,7 @@ export default function StaffManager({
       setNotice('Akses panitia sudah diperbarui.');
       await refresh();
       await cache.invalidateQueries({ queryKey: ['staff-dashboard'] });
+      setAccessChange(null);
     },
     onError: () => void cache.invalidateQueries({ queryKey }),
   });
@@ -215,7 +224,7 @@ export default function StaffManager({
                   }}
                 >
                   <option value="create">Buat akun baru</option>
-                  <option value="grant">Pakai akun yang sudah ada</option>
+                  <option value="grant">Beri akses ke acara ini</option>
                 </select>
               </label>
               {operation === 'create' && (
@@ -349,7 +358,10 @@ export default function StaffManager({
               <button
                 className="secondary"
                 disabled={pending}
-                onClick={() => toggle.mutate(m)}
+                onClick={() => {
+                  toggle.reset();
+                  setAccessChange({ member: m, version: query.data.version });
+                }}
               >
                 {m.active ? 'Nonaktifkan akses' : 'Aktifkan akses'}
               </button>
@@ -357,6 +369,53 @@ export default function StaffManager({
           ))}
         </div>
       </div>
+      {accessChange && (
+        <CenteredDialog
+          title={
+            accessChange.member.active
+              ? 'Nonaktifkan akses panitia'
+              : 'Aktifkan akses panitia'
+          }
+          busy={toggle.isPending}
+          onClose={() => setAccessChange(null)}
+        >
+          <p>
+            Akses {roles[accessChange.member.role] ?? accessChange.member.role}{' '}
+            untuk <strong>{accessChange.member.name}</strong> di acara{' '}
+            <strong>{eventTitle}</strong> akan{' '}
+            {accessChange.member.active ? 'dinonaktifkan' : 'diaktifkan'}.
+          </p>
+          {toggle.error && <p role="alert">{toggle.error.message}</p>}
+          {query.data.version !== accessChange.version && (
+            <p role="status">
+              Daftar akses sudah berubah. Tutup dialog dan pilih ulang akun
+              panitia.
+            </p>
+          )}
+          <div className="staff-account-actions">
+            <button
+              type="button"
+              className="secondary"
+              disabled={toggle.isPending}
+              onClick={() => setAccessChange(null)}
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              className="primary"
+              disabled={
+                toggle.isPending || query.data.version !== accessChange.version
+              }
+              onClick={() => toggle.mutate(accessChange)}
+            >
+              {accessChange.member.active
+                ? 'Nonaktifkan akses'
+                : 'Aktifkan akses'}
+            </button>
+          </div>
+        </CenteredDialog>
+      )}
     </section>
   );
 }

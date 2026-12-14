@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
-import { myParticipant } from './features/registration/api';
+import { loadEvent, myParticipant, recover } from './features/registration/api';
 vi.mock('./features/registration/api', () => ({
   loadEvent: vi.fn(async () => ({
     id: 'event',
@@ -56,7 +56,14 @@ it('shows the invitation first and opens the form only after the participant cli
       </QueryClientProvider>
     </MemoryRouter>,
   );
-  const open = await screen.findByRole('button', { name: 'Yuk, ikut mabit!' });
+  const open = await screen.findByRole(
+    'button',
+    { name: 'Daftar mabit' },
+    { timeout: 4000 },
+  );
+  expect(
+    screen.getByText('Jadwal lengkap menyusul dari panitia.'),
+  ).toBeDefined();
   expect(screen.queryByLabelText(/Nama lengkap/)).toBeNull();
   await userEvent.setup().click(open);
   expect(screen.getByLabelText(/Nama lengkap/)).toBeDefined();
@@ -87,6 +94,9 @@ for (const status of ['registered', 'checked_in']) {
       {},
       { timeout: 4000 },
     );
+    expect(
+      screen.getByText('Jadwal lengkap menyusul dari panitia.'),
+    ).toBeDefined();
     if (status === 'checked_in') await screen.findByText('Waktunya kuis');
     for (const name of [
       'Main kuis pribadi',
@@ -111,3 +121,42 @@ for (const status of ['registered', 'checked_in']) {
     );
   });
 }
+
+it('puts recovery first after the event and preserves the chosen keepsake', async () => {
+  const activeEvent = await loadEvent('test');
+  vi.mocked(loadEvent).mockResolvedValue({
+    ...activeEvent!,
+    status: 'finished',
+  });
+  vi.mocked(myParticipant).mockResolvedValue(null);
+  vi.mocked(recover).mockResolvedValue({
+    participantId: 'participant',
+    ticketToken: 'ticket',
+    recoveryCode: 'WXYZ5678',
+  });
+  const cache = new QueryClient();
+  render(
+    <MemoryRouter initialEntries={['/e/test/ticket?returnTo=capsule']}>
+      <QueryClientProvider client={cache}>
+        <App />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+  const code = await screen.findByLabelText(
+    'Kode peserta',
+    {},
+    { timeout: 4000 },
+  );
+  expect(
+    screen.queryByRole('heading', { name: 'Acara sudah usai' }),
+  ).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Daftar mabit' })).toBeNull();
+  const user = userEvent.setup();
+  await user.type(code, 'ABCD-EFGH');
+  await user.click(screen.getByRole('button', { name: 'Pulihkan akses' }));
+  const next = await screen.findByRole('link', { name: /Lanjut ke Pesan/ });
+  expect(recover).toHaveBeenCalledWith('ABCD-EFGH', 'event');
+  expect(screen.getByText('WXYZ-5678')).toBeTruthy();
+  expect(next.getAttribute('href')).toBe('/e/test/capsule');
+  cache.clear();
+});

@@ -86,11 +86,11 @@ export function QuizContent({
       <div className="game-title quiz-page-title">
         <div>
           <div className="section-label">BELAJAR SEDIKIT, SERUNYA BANYAK</div>
-          <h1>Kuis buat kamu.</h1>
+          <h1>Kuis pribadi</h1>
           <p className="muted">
             {data.reviewOpen
               ? 'Kuis sudah selesai. Pilih tema untuk lihat jawaban dan pembahasannya.'
-              : 'Trivia Al-Qur’an, hadis sahih, dan sirah yang bikin penasaran. Semua soal yang tersedia dalam tema bisa dimainkan, tanpa kuota soal per tema. Tiap soal 10 detik; urutan soal dan pilihan diacak buat tiap peserta.'}
+              : 'Trivia Al-Qur’an, hadis sahih, dan sirah. Pilih tema untuk langsung mulai. Waktumu 10 detik per soal.'}
           </p>
         </div>
         <div className="quiz-score">
@@ -104,9 +104,11 @@ export function QuizContent({
       <details className="quiz-rules">
         <summary>Cara main · 10 detik per soal</summary>
         <p className="notice">
-          Benar +10 poin, salah atau kehabisan waktu 0. Waktu dimulai saat kamu
-          tekan Mulai soal dan tetap berjalan meski pindah halaman atau refresh.
-          Jawaban pertama yang dihitung. Skor kuis terpisah dari Lentera.
+          Benar +10 poin, salah atau kehabisan waktu 0. Waktu soal pertama
+          berjalan saat soal terbuka dan tetap berjalan meski kamu pindah
+          halaman atau memuat ulang. Jawaban pertama yang dihitung. Skor kuis
+          terpisah dari Lentera. Jika skor sama, peserta yang lebih dulu
+          meraihnya berada di atas.
         </p>
       </details>
       {!data.canPlay && (
@@ -129,7 +131,7 @@ export function QuizContent({
               choose(active.id);
             }}
           >
-            Lanjutkan soal berjalan
+            Kembali ke soal
           </button>
         </p>
       )}
@@ -364,7 +366,7 @@ export function QuizQuestionCard({
         <h3>{autoStart && !error ? 'Menyiapkan soal...' : 'Siap mulai?'}</h3>
         <p>
           {!autoStart && startLabel === 'Lanjut'
-            ? 'Lagi jeda. Soal berikutnya dan timer baru dimulai setelah kamu tekan Lanjut. Kamu boleh berhenti atau pindah halaman dulu.'
+            ? 'Siap? Tekan Lanjut untuk memulai 10 detik berikutnya.'
             : 'Kamu punya 10 detik untuk membaca, memilih, dan mengirim jawaban setelah soal dibuka.'}
         </p>
         {error && (

@@ -35,7 +35,7 @@ export default function ParticipantFragment({
       </div>
       {data.unlockedAt ? (
         <>
-          <h2>Pesan & Kartu Kenangan sudah terbuka.</h2>
+          <h2>Pesan &amp; Kartu Kenangan sudah dibuka</h2>
           <p>Ada kartu kenangan, lencana, dan pesan panitia buatmu.</p>
           <Link className="primary" to={`/e/${slug}/capsule`}>
             Buka kenanganku
@@ -43,12 +43,12 @@ export default function ParticipantFragment({
         </>
       ) : data.mode === 'quiet' ? (
         <>
-          <h2>Sesi penutupnya nanti, ya.</h2>
+          <h2>Sesi penutup belum dibuka</h2>
           <p className="muted">Lagi jeda dulu. Ikuti arahan panitia, ya.</p>
         </>
       ) : fragment ? (
         <>
-          <h2>Satu potongan dari kelompokmu.</h2>
+          <h2>Potongan pesan kelompokmu</h2>
           {fragment.issued ? (
             <>
               <blockquote>{fragment.body}</blockquote>
@@ -60,8 +60,7 @@ export default function ParticipantFragment({
           ) : fragment.eligible ? (
             <>
               <p>
-                Lima misi selesai! Ambil potongan pesan kelompokmu untuk puzzle
-                penutup.
+                Lima misi selesai. Ambil potongan pesan untuk disusun bersama.
               </p>
               <button
                 className="primary"
@@ -87,9 +86,9 @@ export default function ParticipantFragment({
         </>
       ) : (
         <>
-          <h2>Setiap kelompok punya bagiannya.</h2>
+          <h2>Sesi penutup belum dibuka</h2>
           <p className="muted">
-            Setelah misi malam selesai, kita susun puzzle bareng, ya.
+            Panitia akan membuka penutup setelah sesi terakhir.
           </p>
         </>
       )}

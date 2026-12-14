@@ -1,33 +1,33 @@
 import { useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import CenteredDialog from '../CenteredDialog';
-import agenda from './depok-agenda.json';
+import type { MabitEvent } from './api';
+import {
+  agendaDayLabel,
+  proposalAgenda,
+  usesDepokProposal,
+} from './agendaData';
 import './event-agenda.css';
 
-const wibDate = new Intl.DateTimeFormat('id-ID', {
-  dateStyle: 'long',
-  timeZone: 'Asia/Jakarta',
-});
-
 export default function EventAgenda({
-  startsAt,
-  endsAt,
+  event,
+  staff = false,
 }: {
-  startsAt: string | null;
-  endsAt: string | null;
+  event: Pick<MabitEvent, 'slug' | 'starts_at' | 'ends_at' | 'agenda'>;
+  staff?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const matchesEvent =
-    startsAt &&
-    endsAt &&
-    wibDate.format(new Date(startsAt)) === '31 Desember 2026' &&
-    wibDate.format(new Date(endsAt)) === '1 Januari 2027';
-
-  const morning = agenda.findIndex(({ time }) => time.startsWith('03.45'));
-  const days = [
-    { label: 'Kamis, 31 Desember 2026', items: agenda.slice(0, morning) },
-    { label: 'Jumat, 1 Januari 2027', items: agenda.slice(morning) },
-  ];
+  const items =
+    event.agenda ?? (usesDepokProposal(event) ? proposalAgenda : []);
+  if (!items.length)
+    return (
+      <p className="muted agenda-unavailable">
+        Jadwal lengkap menyusul dari panitia.
+      </p>
+    );
+  const days = [...new Set(items.map((item) => item.day))].sort(
+    (a, b) => a - b,
+  );
   return (
     <>
       <button
@@ -43,40 +43,34 @@ export default function EventAgenda({
           title="Susunan acara mabit"
           onClose={() => setOpen(false)}
         >
-          <p className="agenda-note">
-            {!matchesEvent &&
-              'Ini susunan acara dari proposal Mabit MTA Cabang Depok untuk 31 Desember 2026 – 1 Januari 2027. Untuk tanggal pelaksanaan acara ini, lihat jadwal pada halaman pendaftaran. '}
-            Semua jam dalam WIB. Waktu salat mengikuti jadwal setempat. Panitia
-            bisa menyesuaikan agenda saat acara berlangsung.
-          </p>
-          {days.map(({ label, items }) => (
-            <section className="agenda-day" key={label}>
-              <h3>{label}</h3>
-              <ol>
-                {items.map(({ time, activity, lead }) => (
-                  <li key={time}>
-                    <strong>
-                      {time}
-                      {time.startsWith('23.05') ? ' (hingga Jumat)' : ''}
-                    </strong>
-                    <span>
-                      {activity}
-                      <small>{lead}</small>
-                    </span>
-                  </li>
-                ))}
+          {days.map((day) => (
+            <section className="agenda-day" key={day}>
+              <header className="agenda-day-heading">
+                <h3>{agendaDayLabel(event.starts_at, day)}</h3>
+                <span>WIB</span>
+              </header>
+              <ol role="list">
+                {items
+                  .filter((item) => item.day === day)
+                  .sort((a, b) => a.start.localeCompare(b.start))
+                  .map(({ start, end, activity, lead }, index) => (
+                    <li key={`${start}-${index}`}>
+                      <strong className="agenda-time">
+                        {start.replace(':', '.')}–{end.replace(':', '.')}
+                      </strong>
+                      <div className="agenda-activity">
+                        <span>{activity}</span>
+                        {staff && lead && (
+                          <small className="agenda-lead">
+                            Penanggung jawab <strong>{lead}</strong>
+                          </small>
+                        )}
+                      </div>
+                    </li>
+                  ))}
               </ol>
             </section>
           ))}
-          <div className="agenda-actions">
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setOpen(false)}
-            >
-              Tutup
-            </button>
-          </div>
         </CenteredDialog>
       )}
     </>

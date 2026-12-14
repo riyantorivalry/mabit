@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Camera, Images } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { staffClient } from '../staff/api';
 import { saveMemory, compressPhoto, type Book } from './api';
 import './memory.css';
 import { useEventClosed } from '../EventBoundary';
+import PhotoCamera from './PhotoCamera';
 export function PhotoUpload({
   eventId,
   data,
@@ -16,6 +18,7 @@ export function PhotoUpload({
   staff?: boolean;
 }) {
   const closed = useEventClosed();
+  const sourceId = useId();
   const client = staff ? staffClient! : supabase!,
     cache = useQueryClient(),
     [kind, setKind] = useState('portrait'),
@@ -23,8 +26,20 @@ export function PhotoUpload({
     [caption, setCaption] = useState(''),
     [file, setFile] = useState<File | null>(null),
     [photoSource, setPhotoSource] = useState<'file' | 'camera'>('file'),
+    [cameraOpen, setCameraOpen] = useState(false),
+    [preview, setPreview] = useState<{ file: File; url: string }>(),
     [notice, setNotice] = useState(''),
     [epoch, setEpoch] = useState(0);
+  const selfie = kind === 'portrait' && !staff;
+  useEffect(() => {
+    if (!file || (closed && !staff)) {
+      setPreview(undefined);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview({ file, url });
+    return () => URL.revokeObjectURL(url);
+  }, [closed, file, staff]);
   const mutation = useMutation({
     gcTime: 0,
     mutationFn: async () => {
@@ -60,6 +75,16 @@ export function PhotoUpload({
     onSuccess: () => cache.invalidateQueries({ queryKey: ['memory'] }),
   });
   if (closed && !staff) return null;
+  const clearFile = () => {
+    setFile(null);
+    setEpoch((n) => n + 1);
+    setNotice('');
+    mutation.reset();
+  };
+  const chooseSource = (source: 'file' | 'camera') => {
+    setPhotoSource(source);
+    clearFile();
+  };
   return (
     <details className="game-panel memory-upload">
       <summary>
@@ -68,7 +93,7 @@ export function PhotoUpload({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          mutation.mutate();
+          if (file && !mutation.isPending && !cameraOpen) mutation.mutate();
         }}
         className="memory-upload-form"
       >
@@ -76,9 +101,11 @@ export function PhotoUpload({
           Jenis foto
           <select
             value={kind}
+            disabled={mutation.isPending}
             onChange={(e) => {
               setKind(e.target.value);
               setTarget('');
+              clearFile();
             }}
           >
             <option value="portrait">Foto pribadi</option>
@@ -99,6 +126,7 @@ export function PhotoUpload({
             {kind === 'group' ? 'Kelompok' : 'Peserta'}
             <select
               required
+              disabled={mutation.isPending}
               value={target}
               onChange={(e) => setTarget(e.target.value)}
             >
@@ -111,67 +139,68 @@ export function PhotoUpload({
             </select>
           </label>
         )}
-        <fieldset className="photo-source">
+        <fieldset className="photo-source" disabled={mutation.isPending}>
           <legend>Ambil fotonya dari mana?</legend>
           <label>
             <input
               type="radio"
-              name={`photo-source-${staff ? 'staff' : 'own'}`}
+              name={sourceId}
               checked={photoSource === 'file'}
-              onChange={() => {
-                setPhotoSource('file');
-                setFile(null);
-                setEpoch((n) => n + 1);
-              }}
+              onChange={() => chooseSource('file')}
             />
-            Pilih dari file / galeri
+            <Images size={17} aria-hidden="true" />
+            Pilih dari galeri
           </label>
           <label>
             <input
               type="radio"
-              name={`photo-source-${staff ? 'staff' : 'own'}`}
+              name={sourceId}
               checked={photoSource === 'camera'}
-              onChange={() => {
-                setPhotoSource('camera');
-                setFile(null);
-                setEpoch((n) => n + 1);
-              }}
+              onChange={() => chooseSource('camera')}
             />
+            <Camera size={17} aria-hidden="true" />
             Foto langsung
           </label>
         </fieldset>
-        <label className="field">
-          {photoSource === 'file'
-            ? 'Pilih foto'
-            : kind === 'portrait'
-              ? 'Ambil selfie'
-              : 'Ambil foto langsung'}
-          <input
-            key={epoch}
-            required
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            capture={
-              photoSource === 'camera'
-                ? kind === 'portrait'
-                  ? 'user'
-                  : 'environment'
-                : undefined
-            }
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          />
-        </label>
-        {photoSource === 'camera' && (
-          <p className="muted">
-            Di HP, tombol ini membuka kamera. Untuk foto pribadi gunakan selfie;
-            foto kelompok memakai kamera belakang. Kalau browser belum
-            mendukung, pilih foto dari perangkatmu.
-          </p>
+        {file && preview?.file === file && (
+          <figure className="photo-upload-preview">
+            <img src={preview.url} alt="Pratinjau foto yang akan disimpan" />
+            <figcaption>Cek fotonya sebelum disimpan.</figcaption>
+          </figure>
+        )}
+        {photoSource === 'file' ? (
+          <label className="field">
+            {file ? 'Ganti foto' : 'Pilih foto'}
+            <input
+              key={epoch}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={mutation.isPending}
+              onChange={(e) => {
+                setFile(e.target.files?.[0] ?? null);
+                setNotice('');
+                mutation.reset();
+              }}
+            />
+          </label>
+        ) : (
+          <div className="photo-upload-camera">
+            <button
+              type="button"
+              className="secondary"
+              disabled={mutation.isPending}
+              onClick={() => setCameraOpen(true)}
+            >
+              <Camera size={18} aria-hidden="true" />
+              {file ? 'Ambil ulang' : selfie ? 'Ambil selfie' : 'Buka kamera'}
+            </button>
+          </div>
         )}
         <label className="field">
           Cerita singkat foto (boleh kosong)
           <input
             maxLength={200}
+            disabled={mutation.isPending}
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
           />
@@ -183,10 +212,29 @@ export function PhotoUpload({
           profil dan terlihat oleh teman yang mencatat perkenalan denganmu. Foto
           kelompok terbaru dipakai semua anggota.
         </p>
-        <button className="primary" disabled={mutation.isPending}>
-          {mutation.isPending ? 'Menyiapkan foto…' : 'Simpan foto'}
+        <button
+          type="submit"
+          className="primary"
+          disabled={!file || mutation.isPending}
+        >
+          {mutation.isPending ? 'Menyimpan foto…' : 'Simpan foto'}
         </button>
       </form>
+      {cameraOpen && (
+        <PhotoCamera
+          selfie={selfie}
+          onClose={() => setCameraOpen(false)}
+          onChooseGallery={() => {
+            setCameraOpen(false);
+            chooseSource('file');
+          }}
+          onCapture={(photo) => {
+            clearFile();
+            setFile(photo);
+            setCameraOpen(false);
+          }}
+        />
+      )}
       {notice && <p role="status">{notice}</p>}
       {(mutation.error || remove.error) && (
         <p className="alert" role="alert">

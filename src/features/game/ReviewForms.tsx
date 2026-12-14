@@ -129,11 +129,16 @@ export function ReviewForm({
           onChange={(e) => setNote(e.target.value)}
         />
       </label>
+      <p className="muted">
+        {decision === 'approve'
+          ? `Nilai kiriman ini ${points} dari ${m.maxPoints} Lentera.`
+          : 'Catatan akan tampil pada jawaban kelompok agar pengirim bisa memperbaikinya.'}
+      </p>
       <button className="primary wide" disabled={pending}>
         {pending
           ? 'Menyimpan penilaian…'
           : decision === 'approve'
-            ? `Selesaikan misi & tambah ${m.rubric.length ? Object.values(scores).reduce((a, b) => a + b, 0) : m.maxPoints} Lentera`
+            ? `Selesaikan misi & tambah ${points} Lentera`
             : 'Kirim catatan perbaikan'}
       </button>
       {decision === 'approve' && points === 0 && (

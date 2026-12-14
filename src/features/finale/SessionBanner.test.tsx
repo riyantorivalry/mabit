@@ -15,6 +15,7 @@ it('highlights the current title and next step after a session closes', () => {
     screen.getByRole('heading', { name: 'Kita Punya Kesamaan' }),
   ).toBeDefined();
   expect(screen.getByText('Sesi selesai')).toBeDefined();
+  expect(screen.getAllByText('Sesi 1 dari 5')).toHaveLength(1);
   expect(screen.getByText('Bersiap untuk Sesi 2')).toBeDefined();
   expect(screen.getByLabelText('Progres lima sesi').children).toHaveLength(5);
   expect(screen.getByLabelText('Sesi 1 sudah ditutup')).toBeDefined();
@@ -26,6 +27,6 @@ it('points to the finale after session five instead of inventing session six', (
       session={{ code: 5, title: 'Kebaikan', ended: true }}
     />,
   );
-  expect(screen.getByText('Saatnya penutup bersama')).toBeDefined();
+  expect(screen.getByText('Selanjutnya, penutup bersama')).toBeDefined();
   expect(screen.queryByText(/Sesi 6/)).toBeNull();
 });

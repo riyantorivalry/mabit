@@ -73,9 +73,9 @@ const messages: Record<string, string> = {
     'Ada perubahan peserta atau kelompok. Tutup jendela ini, muat ulang, lalu cek lagi sebelum menyimpan.',
   TEAM_FULL: 'Kelompok tujuan sudah penuh. Pilih kelompok lain.',
   GAME_ROSTER_LOCKED:
-    'Permainan sudah mulai. Pakai kelompok yang sudah ada, ya. Kelompok baru belum bisa ditambahkan karena target sudah ditetapkan.',
+    'Permainan sudah mulai. Tempatkan peserta di salah satu kelompok yang masih punya tempat.',
   INSUFFICIENT_CAPACITY:
-    'Tempat di kelompok belum cukup. Tambah kelompok dulu sebelum membagi otomatis.',
+    'Tempat yang tersisa belum cukup untuk membagi semua peserta. Cek kapasitas kelompok sebelum mencoba lagi.',
   TEAMS_EXIST:
     'Panitia lain sudah membuat kelompok awal. Muat ulang untuk melihatnya.',
   DUPLICATE_TEAM:

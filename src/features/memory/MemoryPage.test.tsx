@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   cleanup,
   render,
   screen,
   fireEvent,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryContent } from './MemoryPage';
@@ -15,9 +16,30 @@ vi.mock('./api', async (original) => ({
   ...(await original<typeof import('./api')>()),
   loadMemory: vi.fn(),
 }));
+const getUserMedia = vi.fn();
+beforeEach(() => {
+  getUserMedia.mockReset();
+  Object.defineProperty(navigator, 'mediaDevices', {
+    configurable: true,
+    value: { getUserMedia },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = false;
+    },
+  });
+});
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 const fixture: Book = {
   unlocked: false,
@@ -44,27 +66,91 @@ function mount(data: Book) {
     </QueryClientProvider>,
   );
 }
-it('offers gallery files and native selfie capture, switching to rear camera for group photos', async () => {
-  mount({ ...fixture, photoContext: { teamId: 'team', canUploadGroup: true } });
-  await screen.findByText('Siapkan foto untuk bukumu');
-  expect(
-    screen.getByLabelText('Pilih foto').getAttribute('capture'),
-  ).toBeNull();
-  fireEvent.click(screen.getByLabelText('Foto langsung'));
-  expect(screen.getByLabelText('Ambil selfie').getAttribute('capture')).toBe(
-    'user',
+it('captures a selfie in the live camera and previews it before saving', async () => {
+  const stop = vi.fn();
+  getUserMedia.mockResolvedValue({ getTracks: () => [{ stop }] });
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const drawImage = vi.fn();
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    drawImage,
+  } as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) =>
+    done(new Blob(['photo'], { type: 'image/jpeg' })),
   );
+  const revokeObjectURL = vi.fn();
+  vi.stubGlobal(
+    'URL',
+    Object.assign(class extends URL {}, {
+      createObjectURL: () => 'blob:photo',
+      revokeObjectURL,
+    }),
+  );
+
+  mount({ ...fixture, photoContext: { teamId: 'team', canUploadGroup: true } });
+  fireEvent.click(await screen.findByText('Siapkan foto untuk bukumu'));
+  expect(screen.getByLabelText('Pilih foto').getAttribute('type')).toBe('file');
+  fireEvent.click(screen.getByLabelText('Foto langsung'));
+  expect(screen.queryByLabelText('Pilih foto')).toBeNull();
+  expect(getUserMedia).not.toHaveBeenCalled();
+  const save = screen.getByRole('button', { name: 'Simpan foto' });
+  expect(save.hasAttribute('disabled')).toBe(true);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Ambil selfie' }));
+  const camera = screen.getByRole('dialog', { name: 'Ambil selfie' });
+  await waitFor(() =>
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalledOnce(),
+  );
+  expect(getUserMedia).toHaveBeenCalledExactlyOnceWith({
+    video: { facingMode: { ideal: 'user' } },
+    audio: false,
+  });
+  const video = within(camera).getByLabelText('Tampilan kamera langsung');
+  Object.defineProperties(video, {
+    videoWidth: { value: 1600 },
+    videoHeight: { value: 1200 },
+  });
+  fireEvent.canPlay(video);
+  fireEvent.click(within(camera).getByRole('button', { name: 'Ambil foto' }));
+  expect(drawImage).toHaveBeenCalledWith(video, 0, 0, 1200, 900);
+  expect(stop).toHaveBeenCalledOnce();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByAltText('Pratinjau foto yang akan disimpan')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Ambil ulang' })).toBeTruthy();
+  expect(save.hasAttribute('disabled')).toBe(false);
+
+  fireEvent.click(screen.getByLabelText('Pilih dari galeri'));
+  expect(revokeObjectURL).toHaveBeenCalledWith('blob:photo');
+  expect(save.hasAttribute('disabled')).toBe(true);
+});
+it('prefers the rear camera for group photos and offers a gallery fallback', async () => {
+  getUserMedia.mockRejectedValue(new DOMException('Denied', 'NotAllowedError'));
+  mount({ ...fixture, photoContext: { teamId: 'team', canUploadGroup: true } });
+  fireEvent.click(await screen.findByText('Siapkan foto untuk bukumu'));
   fireEvent.change(screen.getByLabelText('Jenis foto'), {
     target: { value: 'group' },
   });
-  expect(
-    screen.getByLabelText('Ambil foto langsung').getAttribute('capture'),
-  ).toBe('environment');
+  fireEvent.click(screen.getByLabelText('Foto langsung'));
+  fireEvent.click(screen.getByRole('button', { name: 'Buka kamera' }));
+  const dialog = screen.getByRole('dialog', { name: 'Ambil foto' });
+  expect((await within(dialog).findByRole('alert')).textContent).toContain(
+    'Akses kamera belum diizinkan',
+  );
+  expect(getUserMedia).toHaveBeenCalledExactlyOnceWith({
+    video: { facingMode: { ideal: 'environment' } },
+    audio: false,
+  });
+  fireEvent.click(
+    within(dialog).getByRole('button', { name: 'Pilih dari galeri' }),
+  );
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByLabelText('Pilih foto').getAttribute('type')).toBe('file');
 });
 it('allows preparing photos but withholds the book and PDF until the finale', async () => {
   mount(fixture);
   await screen.findByText(/Buku lengkap dibuka setelah/);
-  expect(screen.queryByRole('button', { name: 'Simpan PDF' })).toBeNull();
+  expect(
+    screen.queryByRole('button', { name: 'Cetak atau simpan PDF' }),
+  ).toBeNull();
   expect(screen.getByText('Siapkan foto untuk bukumu')).toBeTruthy();
 });
 it('shows final ranks and narratives and opens the PDF print flow', async () => {
@@ -86,7 +172,9 @@ it('shows final ranks and narratives and opens the PDF print flow', async () => 
       teamScore: 90,
     },
   });
-  fireEvent.click(await screen.findByRole('button', { name: 'Simpan PDF' }));
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Cetak atau simpan PDF' }),
+  );
   await waitFor(() => expect(print).toHaveBeenCalledOnce());
   expect(screen.getByText('#2')).toBeTruthy();
   expect(screen.getByText('Saling menjaga.')).toBeTruthy();

@@ -61,38 +61,51 @@ export function MemoryContent({
   return (
     <div className="memory-view">
       <div className="memory-controls">
-        <h1>Buku kenanganmu.</h1>
+        <h1>Buku Kenangan</h1>
         <p>
           {eventIdentity}. Foto, teman baru, dan cerita baik yang bisa dibawa
           pulang.
         </p>
-        <PhotoUpload eventId={eventId} userId={userId} data={data} />
         {!data.unlocked && (
           <p className="notice">
-            Buku lengkap dibuka setelah Pesan & Kartu Kenangan dan peringkat akhir
-            diumumkan. Kamu bisa menyiapkan foto sekarang.
+            Buku lengkap dibuka setelah Pesan & Kartu Kenangan dan peringkat
+            akhir diumumkan.
           </p>
         )}
         {data.unlocked && (
           <>
-            <SocialCard book={data} />
+            {id && (
+              <a className="secondary" href="#isi-buku-kenangan">
+                Baca buku
+              </a>
+            )}
             <button
               className="primary"
               onClick={() => void print()}
               disabled={printing}
             >
-              {printing ? 'Menyiapkan PDF…' : 'Simpan PDF'}
+              {printing ? 'Menyiapkan PDF…' : 'Cetak atau simpan PDF'}
             </button>
             <p className="muted">
               Pada jendela cetak, pilih “Simpan sebagai PDF”. Fotomu sudah
               dimasukkan ke dalam buku.
             </p>
+            <details className="game-panel">
+              <summary>Buat Story</summary>
+              <SocialCard book={data} />
+            </details>
           </>
         )}
+        <PhotoUpload eventId={eventId} userId={userId} data={data} />
         {error && <p role="alert">{error}</p>}
       </div>
       {data.unlocked && id && (
-        <div className="memory-book" ref={book}>
+        <div
+          className="memory-book"
+          id="isi-buku-kenangan"
+          tabIndex={-1}
+          ref={book}
+        >
           <section className="memory-page memory-cover">
             <div className="section-label">JEJAK SAHABAT · BUKU KENANGAN</div>
             <h1>

@@ -39,6 +39,25 @@ it('submits a consensual acquaintance with hobbies, likes, and dislikes', async 
   mount();
   const user = userEvent.setup();
   await screen.findByText('K-ABC123');
+  expect(screen.queryByLabelText('Kode kenalan teman')).toBeNull();
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = true;
+      },
+    },
+    close: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = false;
+      },
+    },
+  });
+  await user.click(screen.getByRole('button', { name: 'Catat kenalan' }));
+  expect(
+    screen.getByRole('dialog', { name: 'Siapa yang baru kamu kenal?' }),
+  ).toBeTruthy();
   for (const [label, value] of [
     ['Kode kenalan teman', 'K-DEF456'],
     ['Nama panggilan teman', 'Budi'],
@@ -49,7 +68,7 @@ it('submits a consensual acquaintance with hobbies, likes, and dislikes', async 
   ])
     await user.type(screen.getByLabelText(label), value);
   await user.click(screen.getByRole('checkbox'));
-  await user.click(screen.getByRole('button', { name: 'Catat kenalan' }));
+  await user.click(screen.getByRole('button', { name: 'Simpan kenalan' }));
   await waitFor(() =>
     expect(rpc).toHaveBeenCalledWith('add_acquaintance', {
       p_event: 'event',
@@ -65,6 +84,7 @@ it('submits a consensual acquaintance with hobbies, likes, and dislikes', async 
     }),
   );
   await screen.findByText(/Kenalan sudah dicatat/);
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 it('shows the staff leaderboard without exposing private notes or form', async () => {
   rpc.mockResolvedValue({

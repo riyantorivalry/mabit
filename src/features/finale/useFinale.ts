@@ -13,13 +13,16 @@ export function useFinaleMutation(client: SupabaseClient, eventId: string) {
         request.current = { key, id: crypto.randomUUID() };
       await finaleCommand(client, eventId, input, request.current.id);
     },
-    onSuccess: async () => {
+    onSuccess: async (_result, input) => {
       request.current = null;
       setNotice('Sudah disimpan!');
       await Promise.all([
         cache.invalidateQueries({ queryKey: ['finale'] }),
         cache.invalidateQueries({ queryKey: ['capsule'] }),
         cache.invalidateQueries({ queryKey: ['display'] }),
+        ...(input.action === 'survey'
+          ? [cache.invalidateQueries({ queryKey: ['feedback'] })]
+          : []),
       ]);
     },
   });

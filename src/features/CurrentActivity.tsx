@@ -2,13 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { z } from 'zod';
 import { supabase } from '../lib/supabase';
-import {
-  ArrowRight,
-  ClipboardList,
-  Compass,
-  Trophy,
-  Users,
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import ParticipantNav from './ParticipantNav';
 const schema = z.object({
   title: z.string(),
   description: z.string(),
@@ -24,7 +19,8 @@ export default function CurrentActivity({
   userId: string;
   hasTeam: boolean;
 }) {
-  const { slug } = useParams();
+  const { slug = import.meta.env.VITE_EVENT_SLUG || 'jejak-sahabat' } =
+    useParams();
   const query = useQuery({
     queryKey: ['current-activity', eventId, userId],
     queryFn: async () => {
@@ -32,24 +28,16 @@ export default function CurrentActivity({
         p_event: eventId,
       });
       if (error) throw Error('Info kegiatan belum bisa diperbarui.');
-      return schema.parse(data);
+      return schema.nullable().parse(data);
     },
     refetchInterval: 15000,
   });
   const activity =
     query.data?.path === 'game' && !hasTeam ? undefined : query.data;
-  const shortcuts = [
-    { path: 'game', label: 'Misi kelompok', icon: Compass },
-    { path: 'quiz', label: 'Kuis pribadi', icon: Trophy },
-    { path: 'required-quiz', label: 'Kuis wajib', icon: ClipboardList },
-    { path: 'friends', label: 'Tantangan Kenalan', icon: Users },
-  ].filter(
-    ({ path }) => path !== activity?.path && (path !== 'game' || hasTeam),
-  );
 
   return (
     <>
-      {activity && (
+      {activity ? (
         <section className="ticket-current">
           <div className="section-label">KEGIATAN SEKARANG</div>
           <h3>{activity.title}</h3>
@@ -62,15 +50,33 @@ export default function CurrentActivity({
             <ArrowRight size={17} aria-hidden="true" />
           </Link>
         </section>
+      ) : (
+        <section className="ticket-current">
+          <div className="section-label">KEGIATAN SEKARANG</div>
+          <p role="status">
+            {query.isPending
+              ? 'Mengecek kegiatan…'
+              : query.isError
+                ? 'Kegiatan belum bisa dimuat.'
+                : 'Belum ada sesi yang dibuka.'}
+          </p>
+          {query.isError && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => void query.refetch()}
+            >
+              Coba lagi
+            </button>
+          )}
+        </section>
       )}
-      <nav className="ticket-shortcuts" aria-label="Aktivitas peserta">
-        {shortcuts.map(({ path, label, icon: Icon }) => (
-          <Link key={path} to={`/e/${slug}/${path}`}>
-            <Icon size={19} aria-hidden="true" />
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <ParticipantNav
+        slug={slug}
+        ticketHome
+        hasTeam={hasTeam}
+        currentActivity={activity?.path}
+      />
     </>
   );
 }

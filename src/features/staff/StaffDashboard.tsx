@@ -13,13 +13,13 @@ import {
   MoonStar,
   Plus,
   RefreshCw,
-  ScanLine,
   Search,
   Shuffle,
   Users,
   X,
 } from 'lucide-react';
 import { loadEvent } from '../registration/api';
+import EventAgenda from '../registration/EventAgenda';
 import {
   companionNames,
   loadDashboard,
@@ -30,9 +30,13 @@ import {
 } from './api';
 
 import StaffGamePanel from '../game/StaffGamePanel';
+import { useGameSnapshot } from '../game/useGame';
+import FinaleAdmin from '../finale/FinaleAdmin';
 import QuizAdmin from '../quiz/QuizAdmin';
 import RequiredQuizAdmin from '../quiz/RequiredQuizAdmin';
 import StaffManager from './StaffManager';
+import AgendaEditor from './AgendaEditor';
+import FeedbackAdmin from './FeedbackAdmin';
 import { FriendsPanel } from '../friends/FriendsPage';
 import MemoryAdmin from '../memory/MemoryAdmin';
 import EventConsole from './EventConsole';
@@ -73,6 +77,7 @@ export default function StaffDashboard({
         cache.removeQueries({ queryKey: ['required-quiz', 'staff'] });
         cache.removeQueries({ queryKey: ['friends', 'staff'] });
         cache.removeQueries({ queryKey: ['memory', 'staff'] });
+        cache.removeQueries({ queryKey: ['feedback', 'staff'] });
       }
     });
     return () => {
@@ -84,6 +89,11 @@ export default function StaffDashboard({
     queryKey: ['staff-event', session?.user.id, slug],
     queryFn: () => loadEvent(slug, staffClient),
     enabled: !!session,
+  });
+  const loginEvent = useQuery({
+    queryKey: ['event', slug],
+    queryFn: () => loadEvent(slug),
+    enabled: ready && (!session || session.user.is_anonymous),
   });
   return (
     <div className="staff-shell">
@@ -112,6 +122,7 @@ export default function StaffDashboard({
                 cache.removeQueries({ queryKey: ['required-quiz', 'staff'] });
                 cache.removeQueries({ queryKey: ['friends', 'staff'] });
                 cache.removeQueries({ queryKey: ['memory', 'staff'] });
+                cache.removeQueries({ queryKey: ['feedback', 'staff'] });
               }}
             >
               <LogOut size={15} /> Keluar
@@ -148,7 +159,7 @@ export default function StaffDashboard({
           Memeriksa sesi panitia…
         </div>
       ) : !session || session.user.is_anonymous ? (
-        <Login />
+        <Login title={loginEvent.data?.title || slug} gameOnly={gameOnly} />
       ) : event.isPending ? (
         <div className="staff-gate" role="status">
           Memuat acara…
@@ -171,6 +182,7 @@ export default function StaffDashboard({
             key={`${session.user.id}:${event.data.id}`}
             eventId={event.data.id}
             userId={session.user.id}
+            reviewOnly
           />
         </main>
       ) : (
@@ -179,12 +191,13 @@ export default function StaffDashboard({
           eventId={event.data.id}
           userId={session.user.id}
           title={event.data.title}
+          agendaEvent={event.data}
         />
       )}
     </div>
   );
 }
-function Login() {
+function Login({ title, gameOnly }: { title: string; gameOnly: boolean }) {
   const [email, setEmail] = useState(''),
     [password, setPassword] = useState('');
   const login = useMutation({
@@ -202,13 +215,8 @@ function Login() {
   });
   return (
     <section className="staff-gate login-card">
-      <div className="section-label">AKSES TERBATAS</div>
-      <h1>
-        Selamat datang,
-        <br />
-        <em>panitia.</em>
-      </h1>
-      <p className="muted">Masuk pakai akun panitia untuk acara ini.</p>
+      <div className="section-label">{title}</div>
+      <h1>{gameOnly ? 'Penilaian kelompok' : 'Ruang panitia'}</h1>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -241,7 +249,7 @@ function Login() {
           </p>
         )}
         <button className="primary wide" disabled={login.isPending}>
-          {login.isPending ? 'Memeriksa akun…' : 'Masuk ke halaman panitia'}
+          {login.isPending ? 'Memeriksa akun…' : 'Masuk'}
           <ChevronRight size={17} />
         </button>
       </form>
@@ -251,28 +259,64 @@ function Login() {
     </section>
   );
 }
+const staffMenu = [
+  {
+    label: 'Kehadiran',
+    items: [
+      ['participants', 'Daftar peserta'],
+      ['scan', 'Check-in'],
+      ['teams', 'Kelompok peserta'],
+    ],
+  },
+  {
+    label: 'Kegiatan',
+    items: [
+      ['missions', 'Misi & Lentera'],
+      ['reviews', 'Penilaian'],
+      ['quiz', 'Kuis pribadi'],
+      ['required-quiz', 'Kuis wajib'],
+      ['friends', 'Rekap kenalan'],
+    ],
+  },
+  {
+    label: 'Penutup',
+    items: [
+      ['memory', 'Buku Kenangan'],
+      ['finale', 'Sesi Penutup'],
+      ['feedback', 'Kritik dan saran'],
+    ],
+  },
+  {
+    label: 'Pengaturan',
+    items: [
+      ['staff', 'Kelola Panitia'],
+      ['agenda', 'Susunan acara'],
+    ],
+  },
+] as const;
+type StaffTab = (typeof staffMenu)[number]['items'][number][0];
+
 export function Dashboard({
   eventId,
   userId,
   title,
+  agendaEvent,
 }: {
   eventId: string;
   userId: string;
   title: string;
+  agendaEvent?: Parameters<typeof EventAgenda>[0]['event'];
 }) {
   const cache = useQueryClient();
   const queryKey = ['staff-dashboard', userId, eventId];
-  const [tab, setTab] = useState<
-    | 'participants'
-    | 'scan'
-    | 'teams'
-    | 'missions'
-    | 'quiz'
-    | 'required-quiz'
-    | 'staff'
-    | 'friends'
-    | 'memory'
-  >('participants');
+  const [tab, setTab] = useState<StaffTab>('participants');
+  const game = useGameSnapshot(staffClient, eventId, userId, true);
+  const waiting = game.isError
+    ? undefined
+    : game.data?.assignments.filter((a) => a.state === 'submitted').length;
+  const activeMenu =
+    staffMenu.find(({ items }) => items.some(([key]) => key === tab)) ??
+    staffMenu[0];
   const [search, setSearch] = useState(''),
     [filter, setFilter] = useState('all'),
     [teamFilter, setTeamFilter] = useState('all'),
@@ -315,7 +359,12 @@ export function Dashboard({
       setDetail(null);
       setReason('');
       setNotice('Perubahan kelompok sudah disimpan.');
-      await cache.invalidateQueries({ queryKey });
+      await Promise.all([
+        cache.invalidateQueries({ queryKey }),
+        cache.invalidateQueries({
+          queryKey: ['game', 'staff', userId, eventId],
+        }),
+      ]);
     },
     onError: () => void cache.invalidateQueries({ queryKey }),
   });
@@ -385,21 +434,19 @@ export function Dashboard({
     <main className="staff-main">
       <div className="dashboard-title">
         <div>
-          <div className="section-label">
-            PANTAU ACARA · {title.toUpperCase()}
-          </div>
-          <h1>Sedang mengelola: {title}</h1>
-          <p className="muted">
-            Lihat siapa yang sudah datang dan bantu peserta masuk kelompoknya.
-          </p>
+          <h1>{title}</h1>
         </div>
-        <button
-          className="secondary"
-          disabled={query.isFetching}
-          onClick={() => void query.refetch()}
-        >
-          <RefreshCw size={16} /> Muat ulang
-        </button>
+        <div className="dashboard-title-actions">
+          {agendaEvent && <EventAgenda event={agendaEvent} staff />}
+          <button
+            type="button"
+            className="secondary"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            <RefreshCw size={16} aria-hidden="true" /> Muat ulang
+          </button>
+        </div>
       </div>
       <div className="staff-stats">
         {[
@@ -422,30 +469,64 @@ export function Dashboard({
           );
         })}
       </div>
-      <nav className="staff-tabs" aria-label="Menu panitia">
-        {(
-          [
-            ['participants', Users, 'Daftar peserta'],
-            ['scan', ScanLine, 'Check-in QR'],
-            ['teams', MoonStar, 'Kelompok sahabat'],
-            ['missions', ClipboardList, 'Misi & Lentera'],
-            ['quiz', ClipboardList, 'Kuis pribadi'],
-            ['required-quiz', ClipboardList, 'Kuis wajib'],
-            ['staff', Users, 'Kelola Panitia'],
-            ['friends', Users, 'Tantangan Kenalan'],
-            ['memory', ClipboardList, 'Buku Kenangan'],
-          ] as const
-        ).map(([key, Icon, text]) => (
-          <button
-            key={key}
-            aria-current={tab === key ? 'page' : undefined}
-            className={tab === key ? 'active' : ''}
-            onClick={() => setTab(key)}
-          >
-            <Icon size={17} />
-            {text}
-          </button>
-        ))}
+      <nav className="staff-menu" aria-label="Menu panitia">
+        <div
+          className="staff-menu-groups"
+          role="group"
+          aria-label="Kategori menu"
+        >
+          {staffMenu.map(({ label, items }) => (
+            <button
+              type="button"
+              key={label}
+              aria-pressed={activeMenu.label === label}
+              onClick={() => {
+                if (activeMenu.label !== label) setTab(items[0][0]);
+              }}
+            >
+              {label}
+              {label === 'Kegiatan' && !!waiting && (
+                <span
+                  className="staff-menu-badge"
+                  aria-label={`${waiting} kiriman menunggu penilaian`}
+                >
+                  {waiting}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        <div
+          className="staff-menu-items"
+          role="group"
+          aria-label={activeMenu.label}
+        >
+          {activeMenu.items
+            .filter(
+              ([key]) =>
+                (key !== 'finale' && key !== 'agenda' && key !== 'feedback') ||
+                game.data?.isAdmin ||
+                key === tab,
+            )
+            .map(([key, label]) => (
+              <button
+                type="button"
+                key={key}
+                aria-current={tab === key ? 'page' : undefined}
+                onClick={() => setTab(key)}
+              >
+                {label}
+                {key === 'reviews' && waiting !== undefined && (
+                  <span
+                    className="staff-menu-badge"
+                    aria-label={`${waiting} kiriman menunggu`}
+                  >
+                    {waiting}
+                  </span>
+                )}
+              </button>
+            ))}
+        </div>
       </nav>
       {notice && (
         <div className="staff-success" role="status">
@@ -465,16 +546,45 @@ export function Dashboard({
         <FriendsPanel eventId={eventId} userId={userId} staff />
       ) : tab === 'memory' ? (
         <MemoryAdmin eventId={eventId} userId={userId} />
+      ) : tab === 'feedback' ? (
+        game.data?.isAdmin ? (
+          <FeedbackAdmin eventId={eventId} userId={userId} />
+        ) : (
+          <p className="notice">
+            Masukan peserta hanya tersedia untuk admin acara.
+          </p>
+        )
+      ) : tab === 'finale' ? (
+        !game.isError && game.data?.isAdmin ? (
+          <FinaleAdmin eventId={eventId} userId={userId} />
+        ) : (
+          <p className="notice">
+            Pengaturan penutup hanya tersedia untuk admin acara.
+          </p>
+        )
       ) : tab === 'staff' ? (
-        <StaffManager eventId={eventId} userId={userId} />
+        <StaffManager eventId={eventId} userId={userId} eventTitle={title} />
+      ) : tab === 'agenda' ? (
+        agendaEvent && game.data?.isAdmin ? (
+          <AgendaEditor event={{ ...agendaEvent, id: eventId, title }} />
+        ) : (
+          <p className="notice">
+            Susunan acara hanya bisa diubah oleh admin acara.
+          </p>
+        )
       ) : tab === 'quiz' ? (
         <QuizAdmin
           key={`${eventId}:${userId}`}
           eventId={eventId}
           userId={userId}
         />
-      ) : tab === 'missions' ? (
-        <StaffGamePanel eventId={eventId} userId={userId} />
+      ) : tab === 'missions' || tab === 'reviews' ? (
+        <StaffGamePanel
+          key={tab}
+          eventId={eventId}
+          userId={userId}
+          reviewOnly={tab === 'reviews'}
+        />
       ) : tab === 'scan' ? (
         <CheckInPanel
           key={eventId}
@@ -485,28 +595,30 @@ export function Dashboard({
         <>
           <div className="section-toolbar">
             <div>
-              <h2>Bagi kelompok, yuk.</h2>
+              <h2>Kelompok peserta</h2>
               <p className="muted">
-                Yang dibagi otomatis hanya peserta aktif yang belum punya
-                kelompok.
+                {game.data?.startedAt
+                  ? 'Peserta yang baru datang bisa ditempatkan di kelompok yang masih punya tempat.'
+                  : 'Yang dibagi otomatis hanya peserta aktif yang belum punya kelompok.'}
               </p>
             </div>
             <div className="toolbar-actions">
-              {teams.length === 0 ? (
-                <button
-                  className="secondary"
-                  onClick={() => openAction('initialize')}
-                >
-                  <Plus size={15} /> Buat 6 kelompok awal
-                </button>
-              ) : (
-                <button
-                  className="secondary"
-                  onClick={() => openAction('create')}
-                >
-                  <Plus size={15} /> Tambah kelompok
-                </button>
-              )}
+              {!game.data?.startedAt &&
+                (teams.length === 0 ? (
+                  <button
+                    className="secondary"
+                    onClick={() => openAction('initialize')}
+                  >
+                    <Plus size={15} /> Buat 6 kelompok awal
+                  </button>
+                ) : (
+                  <button
+                    className="secondary"
+                    onClick={() => openAction('create')}
+                  >
+                    <Plus size={15} /> Tambah kelompok
+                  </button>
+                ))}
               <button
                 className="primary"
                 disabled={!teams.length || !unassigned}
@@ -594,6 +706,19 @@ export function Dashboard({
                 </option>
               ))}
             </select>
+            {(search || filter !== 'all' || teamFilter !== 'all') && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  setSearch('');
+                  setFilter('all');
+                  setTeamFilter('all');
+                }}
+              >
+                Hapus filter
+              </button>
+            )}
           </div>
           <div className="table-scroll">
             <table>
@@ -658,7 +783,8 @@ export function Dashboard({
           )}
           <div className="pagination">
             <span>
-              {data.filteredTotal ?? list.length} peserta · Halaman{' '}
+              {data.filteredTotal ?? list.length} dari{' '}
+              {data.stats?.total ?? data.participants.length} peserta · Halaman{' '}
               {currentPage + 1} dari {pageCount}
             </span>
             <div>
@@ -748,7 +874,8 @@ export function Dashboard({
                     value={t.id}
                     disabled={t.count >= t.capacity && detail.teamId !== t.id}
                   >
-                    {teamName(t)} ({t.count}/{t.capacity})
+                    {teamName(t)} · {Math.max(0, t.capacity - t.count)} tempat
+                    tersisa
                   </option>
                 ))}
               </select>
@@ -777,12 +904,14 @@ export function Dashboard({
                 target === (detail.teamId || '')
               }
             >
-              {manage.isPending ? 'Menyimpan…' : 'Simpan kelompok'}
+              {manage.isPending
+                ? 'Menyimpan…'
+                : target
+                  ? 'Tempatkan peserta'
+                  : 'Lepas dari kelompok'}
             </button>
           </form>
-          <p className="muted">
-            Untuk check-in, scan QR atau ketik kode peserta di menu Check-in QR.
-          </p>
+          <p className="muted">Untuk mencatat kehadiran, buka menu Check-in.</p>
         </Modal>
       )}
       {action && (

@@ -513,13 +513,6 @@ a.secondary:active {
   .consent {
     min-height: 44px;
   }
-  .staff-tabs {
-    max-width: 100%;
-    overscroll-behavior-inline: contain;
-  }
-  .staff-tabs button {
-    min-height: 46px;
-  }
   .staff-shell .table-scroll button,
   .staff-shell .pagination button {
     min-height: 44px;

@@ -77,7 +77,7 @@ export default function QrScanner({
       {!active && (
         <div className="scanner-placeholder">
           <Camera size={34} />
-          <strong>Scan QR tiket peserta</strong>
+          <strong>Pindai QR tiket peserta</strong>
           <span>Kamera menyala setelah kamu tekan tombol di bawah.</span>
         </div>
       )}

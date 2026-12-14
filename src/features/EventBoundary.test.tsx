@@ -89,10 +89,10 @@ it('blocks activities on a finished event while allowing the ticket recovery pag
   expect(screen.queryByText('Aktivitas peserta')).toBeNull();
   view.unmount();
   const ticket = mount('/e/test/ticket');
-  await screen.findByText('Acara sudah usai');
-  expect(screen.getByText('Aktivitas peserta')).toBeDefined();
+  await screen.findByText('Aktivitas peserta');
+  expect(screen.queryByText('Acara sudah usai')).toBeNull();
   ticket.unmount();
   mount('/e/test/memories');
-  await screen.findByText('Acara sudah usai');
-  expect(screen.getByText('Aktivitas peserta')).toBeDefined();
+  await screen.findByText('Aktivitas peserta');
+  expect(screen.queryByText('Acara sudah usai')).toBeNull();
 });

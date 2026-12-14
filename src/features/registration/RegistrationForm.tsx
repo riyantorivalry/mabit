@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -28,6 +28,11 @@ export default function RegistrationForm({
 }) {
   const [review, setReview] = useState<RegistrationData | null>(null);
   const [other, setOther] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const stepChanged = useRef(false);
+  useEffect(() => {
+    if (stepChanged.current) heading.current?.focus();
+  }, [review]);
   const {
     register,
     watch,
@@ -97,7 +102,16 @@ export default function RegistrationForm({
     return (
       <div className="form-content">
         <div className="section-label">LANGKAH 02 / 02</div>
-        <h2>Datanya sudah benar?</h2>
+        <h2 ref={heading} tabIndex={-1}>
+          Cek data pendaftaran
+        </h2>
+        {event && (
+          <p className="muted">
+            <strong>{event.title}</strong>
+            {event.starts_at &&
+              ` · ${new Date(event.starts_at).toLocaleDateString('id-ID', { dateStyle: 'long', timeZone: 'Asia/Jakarta' })}`}
+          </p>
+        )}
         <dl className="review-list">
           {[
             ['Nama lengkap', review.fullName],
@@ -144,20 +158,25 @@ export default function RegistrationForm({
           disabled={pending}
           onClick={() => setReview(null)}
         >
-          <ChevronLeft size={16} /> Ubah data
+          <ChevronLeft size={16} /> Perbaiki data
         </button>
       </div>
     );
   return (
     <form
       className="form-content"
-      onSubmit={handleSubmit((data) => setReview(data))}
+      onSubmit={handleSubmit((data) => {
+        stepChanged.current = true;
+        setReview(data);
+      })}
       noValidate
     >
       <div className="form-heading">
         <div>
           <div className="section-label">LANGKAH 01 / 02</div>
-          <h2>Yuk, ikut mabit!</h2>
+          <h2 ref={heading} tabIndex={-1}>
+            Daftar mabit
+          </h2>
         </div>
       </div>
       <p className="muted intro">Isi data singkat untuk dapat tiket gratis.</p>

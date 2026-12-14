@@ -1,3 +1,4 @@
+import ParticipantNav from '../ParticipantNav';
 import { useParticipantSession } from '../useParticipantSession';
 
 import { Link, useParams } from 'react-router-dom';
@@ -33,11 +34,7 @@ export default function QuizPage() {
             <small>KUIS PRIBADI</small>
           </span>
         </Link>
-        <nav className="quiz-nav">
-          <Link to={`/e/${slug}/required-quiz`}>Kuis wajib</Link>
-          <Link to={`/e/${slug}/ticket`}>Tiketmu</Link>
-          <Link to={`/e/${slug}/game`}>Misi kelompok</Link>
-        </nav>
+        <ParticipantNav slug={slug} />
       </header>
       <main className="game-main">
         {!ready || event.isPending ? (

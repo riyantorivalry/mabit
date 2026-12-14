@@ -65,9 +65,16 @@ class Page {
     await until(() => this.eval(expression), 'Klik ' + text);
   }
   async input(label, value) {
-    const q = `(()=>{const label=[...document.querySelectorAll('label')].find(e=>e.textContent.trim().startsWith(${JSON.stringify(label)}));const input=label?.querySelector('input:not([type=checkbox]),textarea');if(!input)return false;input.focus();input.select();return true;})()`;
-    await until(() => this.eval(q), 'Input ' + label);
-    await this.call('Input.insertText', { text: value });
+    await this.call('Page.bringToFront');
+    const field = `[...document.querySelectorAll('label')].find(e=>e.textContent.trim().startsWith(${JSON.stringify(label)}))?.querySelector('input:not([type=checkbox]),textarea')`;
+    await until(async () => {
+      const focused = await this.eval(
+        `(()=>{const input=${field};if(!input)return false;input.focus();input.select();return document.activeElement===input;})()`,
+      );
+      if (!focused) return false;
+      await this.call('Input.insertText', { text: value });
+      return this.eval(`(${field})?.value === ${JSON.stringify(value)}`);
+    }, 'Input ' + label);
   }
   async check(label) {
     await until(
@@ -139,7 +146,11 @@ async function main() {
     const port = readFileSync(profile + '/DevToolsActivePort', 'utf8').split(
       '\n',
     )[0];
-    async function newPage() {
+    async function newPage({
+      width = 1440,
+      height = 1100,
+      mobile = false,
+    } = {}) {
       const target = await (
         await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, {
           method: 'PUT',
@@ -155,10 +166,10 @@ async function main() {
       await page.call('Page.enable');
       await page.call('Runtime.enable');
       await page.call('Emulation.setDeviceMetricsOverride', {
-        width: 1440,
-        height: 1100,
+        width,
+        height,
         deviceScaleFactor: 1,
-        mobile: false,
+        mobile,
       });
       await page.call('Browser.setDownloadBehavior', {
         behavior: 'allow',
@@ -196,8 +207,13 @@ async function main() {
         }),
         'Akses browser',
       );
-    const participant = await newPage();
+    const participant = await newPage({
+      width: 390,
+      height: 768,
+      mobile: true,
+    });
     await participant.go(`${base}/e/${slug}`);
+    await participant.click('Daftar mabit');
     await participant.input('Nama lengkap', 'Peserta Browser Sahabat');
     await participant.input('Nama panggilan', 'Sahabat Browser');
     await participant.input('Nomor HP', `0812${randomInt(10000000, 99999999)}`);
@@ -210,12 +226,12 @@ async function main() {
     await participant.check('Saya sudah baca');
     await participant.click('Cek data saya');
     await participant.wait(
-      "document.body.textContent.includes('Datanya sudah benar?')",
+      "document.body.textContent.includes('Cek data pendaftaran')",
       'Ringkasan registrasi',
     );
     await participant.click('Ya, daftar sekarang');
     await participant.wait(
-      "document.body.textContent.includes('Sampai bertemu,')",
+      "document.body.textContent.includes('Sampai bertemu di')",
       'Tiket peserta',
     );
     await participant.click('Simpan tiket & kode peserta');
@@ -248,12 +264,12 @@ async function main() {
     await staffPage.go(`${base}/e/${slug}/staff`);
     await staffPage.input('Email panitia', credentials.admin.email);
     await staffPage.input('Kata sandi', credentials.admin.password);
-    await staffPage.click('Masuk ke halaman panitia');
+    await staffPage.click('Masuk');
     await staffPage.wait(
       "document.body.textContent.includes('Peserta Browser Sahabat')",
       'Roster peserta',
     );
-    await staffPage.click('Check-in QR');
+    await staffPage.click('Check-in');
     await staffPage.input(
       'Atau ketik kode peserta',
       participantCode.toLowerCase(),
@@ -316,34 +332,25 @@ async function main() {
       description: 'Menata perlengkapan simulasi browser',
     });
     await cmd('launch');
+    await staffPage.click('Kegiatan');
     await staffPage.click('Misi & Lentera');
     await participant.go(`${base}/e/${slug}/game`);
     await participant.wait(
       "!!document.querySelector('.game-title')",
       'Halaman game peserta',
     );
+    let expectedTotal = 0;
     for (let code = 1; code <= 5; code++) {
       let s = await game(),
         mission = s.missions.find((m) => m.code === code),
         a = s.assignments.find((a) => a.missionId === mission.id);
-      await cmd('open', {
-        assignmentId: a.id,
+      await cmd('open_session', {
+        missionId: mission.id,
         minutes: 15,
         location: 'Pos Browser',
         note: 'Sesi uji browser',
       });
       await participant.click('Muat ulang', '.game-title button');
-      await participant.wait(
-        `!![...document.querySelectorAll('.mission-card')].find(e=>e.textContent.includes(${JSON.stringify(mission.title)})&&e.textContent.includes('Siap dimulai'))`,
-        'Misi terbuka',
-      );
-      await until(
-        () =>
-          participant.eval(
-            `(()=>{const e=[...document.querySelectorAll('.mission-card')].find(e=>e.textContent.includes(${JSON.stringify(mission.title)}));if(!e)return false;e.click();return true;})()`,
-          ),
-        'Pilih misi',
-      );
       await participant.click('Mulai misi');
       await participant.wait(
         "!!document.querySelector('.mission-form')",
@@ -373,11 +380,16 @@ async function main() {
           code === 2
             ? 'Tulis urutan jawaban'
             : code === 3
-              ? 'Apa yang kalian lakukan'
-              : 'Bagaimana caranya dan siapa mengerjakan apa?';
+              ? 'Tulis 7 poin penting'
+              : 'Laporkan alas dan zigzag';
         await participant.input(
           code === 5 ? 'Ceritakan tugas yang sudah kalian kerjakan' : label,
-          'Aktivitas simulasi didiskusikan bersama, dikerjakan, dan diperiksa petugas.',
+          code === 3
+            ? Array.from(
+                { length: 7 },
+                (_, i) => i + 1 + '. Catatan simulasi ' + (i + 1),
+              ).join('\n')
+            : 'Aktivitas simulasi didiskusikan bersama, dikerjakan, dan diperiksa petugas.',
         );
       }
       await participant.click('Kirim jawaban');
@@ -387,24 +399,41 @@ async function main() {
           'submitted',
         'Jawaban masuk',
       );
-      await staffPage.click(
-        'Muat ulang',
-        '.staff-game .section-toolbar button',
+      assert.equal(
+        (await game()).total ?? 0,
+        expectedTotal,
+        'Kiriman tidak menambah Lentera',
       );
-      await until(
-        () =>
-          staffPage.eval(
-            `(()=>{const tab=[...document.querySelectorAll('.staff-game [role=tab]')].find(t=>t.textContent.includes(${JSON.stringify(mission.title)}));if(!tab||tab.disabled)return false;tab.click();return true;})()`,
-          ),
-        'Select committee mission tab',
+      if (code === 1) {
+        await staffPage.click('Akhiri Sesi 1 untuk semua kelompok');
+        await staffPage.click(
+          'Akhiri sesi untuk semua kelompok',
+          'dialog button',
+        );
+        await until(
+          async () =>
+            !!(await game()).sessions.find(
+              (session) => session.missionId === mission.id,
+            )?.endedAt,
+          'Sesi 1 ditutup',
+        );
+        assert.equal(
+          (await game()).total ?? 0,
+          expectedTotal,
+          'Penutupan tidak menambah Lentera',
+        );
+        await staffPage.click('Penilaian1', '.staff-menu-items button');
+      } else {
+        await staffPage.click(
+          'Muat ulang',
+          '.staff-game .section-toolbar button',
+        );
+      }
+      await staffPage.wait(
+        `!![...document.querySelectorAll('.mission-review-queue li')].find(row => row.textContent.includes('Sesi ${code}'))`,
+        'Kiriman tampil di antrean',
       );
-      await until(
-        () =>
-          staffPage.eval(
-            `(()=>{const e=[...document.querySelectorAll('.assignment-row')].find(e=>e.textContent.includes(${JSON.stringify(mission.title)})&&e.textContent.includes('Menunggu dicek'));if(!e)return false;e.click();return true;})()`,
-          ),
-        'Pilih kiriman panitia',
-      );
+      await staffPage.click('Nilai jawaban', '.mission-review-queue button');
       for (const rubric of mission.rubric)
         await staffPage.input(
           {
@@ -426,16 +455,39 @@ async function main() {
           'completed',
         'Validasi tersimpan',
       );
-      await cmd('finish_session', {
-        missionId: mission.id,
-        note: 'Akhiri sesi browser untuk seluruh acara',
-      });
+      expectedTotal += mission.maxPoints;
+      const scored = await game();
+      assert.equal(scored.total, expectedTotal);
+      assert.equal(
+        scored.ledger.length,
+        code,
+        'Satu transaksi Lentera per penilaian',
+      );
+      await staffPage.wait(
+        "!![...document.querySelectorAll('h3')].find(heading => heading.textContent === '0 kiriman menunggu')",
+        'Antrean kembali kosong',
+      );
+      await participant.click('Muat ulang', '.game-title button');
+      await participant.wait(
+        `document.querySelector('.energy-card progress')?.getAttribute('value') === '${expectedTotal}'`,
+        'Lentera terlihat di HP peserta',
+      );
+      console.log(
+        `PASS browser Sesi ${code}: +${mission.maxPoints} Lentera, total ${expectedTotal}`,
+      );
+      if (code !== 1) {
+        await cmd('finish_session', {
+          missionId: mission.id,
+          note: 'Akhiri sesi browser untuk seluruh acara',
+        });
+      }
     }
     assert.equal((await game()).total, 190);
     console.log(
       'PASS browser: registrasi kuliah+kerja, unduh tiket, check-in, lima jawaban dan validasi panitia.',
     );
-    await staffPage.click('Sesi Penutup & Kenangan', 'summary');
+    await staffPage.click('Penutup');
+    await staffPage.click('Sesi Penutup');
     await staffPage.click('Muat ulang sesi penutup');
     await staffPage.click('Mulai Susun Pesan Bersama');
     await participant.wait(
@@ -452,10 +504,11 @@ async function main() {
       'Fragmen terbit',
     );
     await staffPage.click('Muat ulang sesi penutup');
-    await staffPage.click('Selesaikan puzzle');
+    await staffPage.click('Selesaikan susunan');
     await until(async () => (await finale()).phase === 'ready', 'Penutup siap');
     await staffPage.click('Muat ulang sesi penutup');
     await staffPage.click('Buka Pesan & Kartu Kenangan untuk peserta');
+    await staffPage.click('Buka dan tampilkan di proyektor', 'dialog button');
     await until(
       async () => (await finale()).phase === 'unlocked',
       'Kapsul dibuka',
@@ -465,7 +518,7 @@ async function main() {
       "!!document.querySelector('.capsule-card-image')",
       'Kartu peserta',
     );
-    await participant.click('Simpan kartu kenangan');
+    await participant.click('Unduh kartu kenangan');
     await until(
       () => readdirSync(downloads).some((n) => n.endsWith('.png')),
       'Unduhan kartu PNG',
@@ -483,7 +536,7 @@ async function main() {
     await projection.go(`${base}/e/${slug}/display`);
     await projection.input('Email akun proyektor', credentials.display.email);
     await projection.input('Kata sandi', credentials.display.password);
-    await projection.click('Buka proyektor');
+    await projection.click('Masuk');
     await projection.wait(
       "document.body.textContent.includes('Pesan & Kartu Kenangan sudah dibuka!')",
       'Proyektor final',

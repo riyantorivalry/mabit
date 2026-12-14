@@ -48,3 +48,41 @@ it('keeps earlier session submissions directly accessible from the review queue'
     .click(screen.getByRole('button', { name: /Nilai Sesi 3/ }));
   expect(onReview).toHaveBeenCalledWith(assignment);
 });
+it('lists submitted answers oldest first and excludes work already reviewed', () => {
+  const later = {
+    ...testAssignment,
+    id: 'later',
+    teamId: 'team-b',
+    submissions: [
+      { ...testAssignment.submissions[0], submittedAt: '2026-11-14T00:10:00Z' },
+    ],
+  };
+  render(
+    <PendingMissionReviews
+      data={{
+        ...testSnapshot,
+        teams: [
+          ...testSnapshot.teams,
+          { ...testSnapshot.teams[0], id: 'team-b', name: 'Kelompok Bilal' },
+        ],
+        assignments: [
+          later,
+          testAssignment,
+          { ...later, id: 'completed', state: 'completed' },
+        ],
+      }}
+      onReview={vi.fn()}
+    />,
+  );
+  expect(
+    screen.getByRole('heading', { name: '2 kiriman menunggu' }),
+  ).toBeTruthy();
+  expect(
+    screen
+      .getAllByRole('button', { name: /Nilai Sesi/ })
+      .map((button) => button.getAttribute('aria-label')),
+  ).toEqual([
+    'Nilai Sesi 3 · Salman Al-Farisi',
+    'Nilai Sesi 3 · Kelompok Bilal',
+  ]);
+});

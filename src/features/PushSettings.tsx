@@ -121,10 +121,16 @@ export default function PushSettings({
     >
       <summary>Notifikasi di HP</summary>
       <p className="muted">
-        Misi dimulai, kuis wajib dibuka, dan kabar masuk 10 besar. Ranking tidak
-        dikirim saat disembunyikan. Untuk iPhone, tambahkan aplikasi ke Home
-        Screen dulu. Pakai HTTPS saat membuka dari HP.
+        Dapatkan pengingat misi dan kuis wajib di HP ini. Kabar masuk 10 besar
+        dikirim saat peringkat ditampilkan.
       </p>
+      {typeof navigator !== 'undefined' &&
+        /iPhone|iPad|iPod/.test(navigator.userAgent) && (
+          <p className="muted">
+            Di iPhone atau iPad, tambahkan aplikasi ke Layar Utama untuk
+            menyalakan notifikasi.
+          </p>
+        )}
       {supported && key ? (
         <div className="notification-actions">
           {typeof active === 'boolean' ? (

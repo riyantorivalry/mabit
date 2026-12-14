@@ -12,7 +12,7 @@ export default function SessionBanner({
   const next =
     session.code < 5
       ? `Bersiap untuk Sesi ${session.code + 1}`
-      : 'Saatnya penutup bersama';
+      : 'Selanjutnya, penutup bersama';
   return (
     <header
       className={`projection-session ${session.ended ? 'is-ended' : 'is-live'} ${compact ? 'is-compact' : ''}`}
@@ -21,13 +21,9 @@ export default function SessionBanner({
     >
       <div className="session-identity">
         <span>{title}</span>
-        <span>JEJAK KEBAIKAN KITA</span>
       </div>
       <div className="session-hero">
-        <div className="session-index" aria-hidden="true">
-          <strong>{String(session.code).padStart(2, '0')}</strong>
-          <span>SESI / 05</span>
-        </div>
+        <strong className="session-index">Sesi {session.code} dari 5</strong>
         <div className="session-heading">
           <span className="session-status">
             {session.ended ? (
@@ -38,19 +34,14 @@ export default function SessionBanner({
             {session.ended ? 'Sesi selesai' : 'Sedang berlangsung'}
           </span>
           <h1>{session.title}</h1>
-          <p>
-            {session.ended ? (
-              <>
-                <span>{next}</span>
-                <ArrowUpRight size={22} aria-hidden="true" />
-              </>
-            ) : (
-              'Kerjakan bareng. Semua ikut ambil peran.'
-            )}
-          </p>
+          {session.ended && (
+            <p>
+              <span>{next}</span>
+              <ArrowUpRight size={22} aria-hidden="true" />
+            </p>
+          )}
         </div>
         <div className="session-journey">
-          <span>5 SESI · SATU PERJALANAN</span>
           <ol aria-label="Progres lima sesi">
             {[1, 2, 3, 4, 5].map((code) => (
               <li
@@ -79,11 +70,6 @@ export default function SessionBanner({
               </li>
             ))}
           </ol>
-          <small>
-            {session.ended
-              ? 'Tarik napas. Lanjutkan langkah baik.'
-              : 'Selangkah lagi, makin dekat.'}
-          </small>
         </div>
       </div>
     </header>

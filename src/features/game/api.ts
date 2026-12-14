@@ -118,7 +118,8 @@ export const states: Record<Assignment['state'], string> = {
   expired: 'Waktunya habis',
 };
 const errors: Record<string, string> = {
-  SESSION_RECOVERY_CLOSED: 'Penutup atau pengumuman hasil akhir sudah dimulai. Sesi tidak bisa dibuka kembali.',
+  SESSION_RECOVERY_CLOSED:
+    'Penutup atau pengumuman hasil akhir sudah dimulai. Sesi tidak bisa dibuka kembali.',
   SESSION_NOT_ENDED:
     'Sesi ini belum diakhiri. Gunakan pengaturan waktu sesi yang sedang berjalan.',
   LATER_SESSION_STARTED:
