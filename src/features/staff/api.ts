@@ -72,6 +72,8 @@ const messages: Record<string, string> = {
   VERSION_CONFLICT:
     'Ada perubahan peserta atau kelompok. Tutup jendela ini, muat ulang, lalu cek lagi sebelum menyimpan.',
   TEAM_FULL: 'Kelompok tujuan sudah penuh. Pilih kelompok lain.',
+  CAPACITY_FULL:
+    'Kapasitas acara sudah penuh. Cek kapasitas sebelum mengaktifkan peserta ini.',
   GAME_ROSTER_LOCKED:
     'Permainan sudah mulai. Tempatkan peserta di salah satu kelompok yang masih punya tempat.',
   INSUFFICIENT_CAPACITY:
@@ -146,6 +148,30 @@ export async function manageTeams(
   });
   if (error)
     throw staffError(error.code === '23505' ? 'DUPLICATE_TEAM' : error.message);
+}
+export async function deactivateParticipant(
+  eventId: string,
+  participantId: string,
+) {
+  if (!staffClient)
+    throw new Error('Aplikasi belum terhubung. Minta bantuan panitia, ya.');
+  const { error } = await staffClient.rpc('deactivate_participant', {
+    p_event: eventId,
+    p_participant: participantId,
+  });
+  if (error) throw staffError(error.message);
+}
+export async function reactivateParticipant(
+  eventId: string,
+  participantId: string,
+) {
+  if (!staffClient)
+    throw new Error('Aplikasi belum terhubung. Minta bantuan panitia, ya.');
+  const { error } = await staffClient.rpc('reactivate_participant', {
+    p_event: eventId,
+    p_participant: participantId,
+  });
+  if (error) throw staffError(error.message);
 }
 export async function checkIn(
   eventId: string,

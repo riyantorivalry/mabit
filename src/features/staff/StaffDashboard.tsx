@@ -22,8 +22,10 @@ import { loadEvent } from '../registration/api';
 import EventAgenda from '../registration/EventAgenda';
 import {
   companionNames,
+  deactivateParticipant,
   loadDashboard,
   manageTeams,
+  reactivateParticipant,
   staffClient,
   teamName,
   type Participant,
@@ -336,6 +338,8 @@ export function Dashboard({
     retry: false,
   });
   const [detail, setDetail] = useState<Participant | null>(null),
+    [selectedId, setSelectedId] = useState<string | null>(null),
+    [statusTarget, setStatusTarget] = useState<Participant | null>(null),
     [target, setTarget] = useState(''),
     [reason, setReason] = useState('');
   const [action, setAction] = useState<'initialize' | 'auto' | 'create' | null>(
@@ -346,6 +350,27 @@ export function Dashboard({
     [capacity, setCapacity] = useState(8);
   const [notice, setNotice] = useState('');
   const [editVersion, setEditVersion] = useState(0);
+  const refreshRoster = () =>
+    Promise.all([
+      cache.invalidateQueries({ queryKey }),
+      cache.invalidateQueries({ queryKey: ['game', 'staff', userId, eventId] }),
+    ]);
+  const changeParticipantStatus = useMutation({
+    mutationFn: ({ id, status }: Participant) =>
+      status === 'inactive'
+        ? reactivateParticipant(eventId, id)
+        : deactivateParticipant(eventId, id),
+    onSuccess: async (_result, participant) => {
+      await refreshRoster();
+      setStatusTarget(null);
+      setSelectedId(null);
+      setNotice(
+        participant.status === 'inactive'
+          ? 'Peserta sudah aktif kembali.'
+          : 'Peserta sudah dinonaktifkan.',
+      );
+    },
+  });
   const manage = useMutation({
     mutationFn: ({
       action,
@@ -359,17 +384,13 @@ export function Dashboard({
       setDetail(null);
       setReason('');
       setNotice('Perubahan kelompok sudah disimpan.');
-      await Promise.all([
-        cache.invalidateQueries({ queryKey }),
-        cache.invalidateQueries({
-          queryKey: ['game', 'staff', userId, eventId],
-        }),
-      ]);
+      await refreshRoster();
     },
     onError: () => void cache.invalidateQueries({ queryKey }),
   });
   useEffect(() => {
     setPage(0);
+    setSelectedId(null);
   }, [search, filter, teamFilter]);
   if (query.isPending)
     return (
@@ -411,6 +432,13 @@ export function Dashboard({
       Math.ceil((data.filteredTotal ?? list.length) / 20),
     ),
     currentPage = Math.min(page, pageCount - 1);
+  const visibleParticipants = data.stats
+    ? list.slice(0, 20)
+    : list.slice(currentPage * 20, currentPage * 20 + 20);
+  const selectedParticipant = visibleParticipants.find(
+    (participant) => participant.id === selectedId,
+  );
+  const reactivating = statusTarget?.status === 'inactive';
   const resolveTeam = (id: string | null) => {
     const t = teams.find((t) => t.id === id);
     return t ? teamName(t) : 'Belum dibagi';
@@ -649,7 +677,7 @@ export function Dashboard({
                 <progress value={t.count} max={t.capacity} />
                 <ul>
                   {data.participants
-                    .filter((p) => p.teamId === t.id)
+                    .filter((p) => p.status !== 'inactive' && p.teamId === t.id)
                     .map((p) => (
                       <li key={p.id}>
                         <button onClick={() => openDetail(p)}>
@@ -720,6 +748,30 @@ export function Dashboard({
               </button>
             )}
           </div>
+          {selectedParticipant && (
+            <div
+              className="roster-selection"
+              aria-label="Aksi peserta terpilih"
+            >
+              <strong>{selectedParticipant.fullName}</strong>
+              <button
+                type="button"
+                className={
+                  selectedParticipant.status === 'inactive'
+                    ? 'primary'
+                    : 'secondary participant-deactivate'
+                }
+                onClick={() => {
+                  changeParticipantStatus.reset();
+                  setStatusTarget(selectedParticipant);
+                }}
+              >
+                {selectedParticipant.status === 'inactive'
+                  ? 'Aktifkan kembali'
+                  : 'Nonaktifkan peserta'}
+              </button>
+            </div>
+          )}
           <div className="table-scroll">
             <table>
               <thead>
@@ -734,43 +786,55 @@ export function Dashboard({
                 </tr>
               </thead>
               <tbody>
-                {list
-                  .slice(
-                    data.stats ? 0 : currentPage * 20,
-                    data.stats ? 20 : currentPage * 20 + 20,
-                  )
-                  .map((p) => (
-                    <tr key={p.id}>
-                      <td>
-                        <strong>{p.fullName}</strong>
-                        <small>{p.nickname}</small>
-                      </td>
-                      <td>
-                        <span>{p.phone}</span>
-                        <small>{p.origin}</small>
-                      </td>
-                      <td>
-                        <span
-                          className={`status-pill ${p.status === 'checked_in' ? 'present' : ''}`}
-                        >
-                          {p.status === 'checked_in'
-                            ? 'Sudah hadir'
-                            : p.status === 'inactive'
-                              ? 'Tidak aktif'
-                              : 'Belum check-in'}
+                {visibleParticipants.map((p) => (
+                  <tr
+                    key={p.id}
+                    className={
+                      p.id === selectedId ? 'roster-row-selected' : undefined
+                    }
+                  >
+                    <td>
+                      <label className="roster-participant-select">
+                        <input
+                          type="checkbox"
+                          aria-label={`Pilih ${p.fullName}`}
+                          checked={p.id === selectedId}
+                          onChange={(e) =>
+                            setSelectedId(e.target.checked ? p.id : null)
+                          }
+                        />
+                        <span>
+                          <strong>{p.fullName}</strong>
+                          <small>{p.nickname}</small>
                         </span>
-                      </td>
-                      <td className="team-cell">{resolveTeam(p.teamId)}</td>
-                      <td>
-                        <button
-                          className="row-action"
-                          onClick={() => openDetail(p)}
-                        >
-                          Detail <ChevronRight size={15} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                      </label>
+                    </td>
+                    <td>
+                      <span>{p.phone}</span>
+                      <small>{p.origin}</small>
+                    </td>
+                    <td>
+                      <span
+                        className={`status-pill ${p.status === 'checked_in' ? 'present' : ''}`}
+                      >
+                        {p.status === 'checked_in'
+                          ? 'Sudah hadir'
+                          : p.status === 'inactive'
+                            ? 'Tidak aktif'
+                            : 'Belum check-in'}
+                      </span>
+                    </td>
+                    <td className="team-cell">{resolveTeam(p.teamId)}</td>
+                    <td>
+                      <button
+                        className="row-action"
+                        onClick={() => openDetail(p)}
+                      >
+                        Detail <ChevronRight size={15} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -791,14 +855,20 @@ export function Dashboard({
               <button
                 className="secondary"
                 disabled={currentPage === 0}
-                onClick={() => setPage(currentPage - 1)}
+                onClick={() => {
+                  setSelectedId(null);
+                  setPage(currentPage - 1);
+                }}
               >
                 Sebelumnya
               </button>
               <button
                 className="secondary"
                 disabled={currentPage >= pageCount - 1}
-                onClick={() => setPage(currentPage + 1)}
+                onClick={() => {
+                  setSelectedId(null);
+                  setPage(currentPage + 1);
+                }}
               >
                 Berikutnya
               </button>
@@ -814,9 +884,11 @@ export function Dashboard({
           }}
         >
           <div className="section-label">
-            {detail.status === 'checked_in'
-              ? 'SUDAH CHECK-IN'
-              : 'PESERTA TERDAFTAR'}
+            {detail.status === 'inactive'
+              ? 'PESERTA TIDAK AKTIF'
+              : detail.status === 'checked_in'
+                ? 'SUDAH CHECK-IN'
+                : 'PESERTA TERDAFTAR'}
           </div>
           <h2>{detail.fullName}</h2>
           <dl className="review-list">
@@ -848,8 +920,10 @@ export function Dashboard({
             ))}
           </dl>
           <form
+            hidden={detail.status === 'inactive'}
             onSubmit={(e) => {
               e.preventDefault();
+              if (detail.status === 'inactive') return;
               manage.mutate({
                 action: 'assign',
                 payload: {
@@ -911,7 +985,57 @@ export function Dashboard({
                   : 'Lepas dari kelompok'}
             </button>
           </form>
-          <p className="muted">Untuk mencatat kehadiran, buka menu Check-in.</p>
+          <p className="muted">
+            {detail.status === 'inactive'
+              ? 'Peserta ini tidak aktif dan tidak bisa masuk kelompok.'
+              : 'Untuk mencatat kehadiran, buka menu Check-in.'}
+          </p>
+        </Modal>
+      )}
+      {statusTarget && (
+        <Modal
+          title={
+            reactivating ? 'Aktifkan kembali peserta?' : 'Nonaktifkan peserta?'
+          }
+          onClose={() => {
+            if (!changeParticipantStatus.isPending) setStatusTarget(null);
+          }}
+        >
+          <h2>{statusTarget.fullName}</h2>
+          <p>
+            {reactivating
+              ? 'Status kehadiran sebelumnya akan dipulihkan. Setelah itu, kamu bisa menempatkan peserta ke kelompok.'
+              : 'Peserta akan dikeluarkan dari kelompoknya dan baru bisa masuk kelompok lagi setelah diaktifkan kembali.'}
+          </p>
+          {changeParticipantStatus.error && (
+            <p role="alert">{changeParticipantStatus.error.message}</p>
+          )}
+          <div className="event-form-actions">
+            <button
+              type="button"
+              className="secondary"
+              disabled={changeParticipantStatus.isPending}
+              onClick={() => setStatusTarget(null)}
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              className={
+                reactivating
+                  ? 'primary'
+                  : 'primary participant-deactivate-confirm'
+              }
+              disabled={changeParticipantStatus.isPending}
+              onClick={() => changeParticipantStatus.mutate(statusTarget)}
+            >
+              {changeParticipantStatus.isPending
+                ? 'Menyimpan...'
+                : reactivating
+                  ? 'Ya, aktifkan'
+                  : 'Ya, nonaktifkan'}
+            </button>
+          </div>
         </Modal>
       )}
       {action && (

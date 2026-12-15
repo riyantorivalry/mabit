@@ -939,6 +939,42 @@ td small {
   background: #9f3028;
   color: white;
 }
+.secondary.participant-deactivate {
+  color: #982c25;
+}
+.roster-selection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  margin: 0 0 10px;
+  background: #edf5ed;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.roster-participant-select {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.roster-participant-select input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #285837;
+}
+.roster-row-selected > td {
+  background: #edf5ed;
+}
+.primary.participant-deactivate-confirm {
+  background: #9f3028;
+  color: white;
+}
 .event-console > p {
   font-size: 13px;
 }

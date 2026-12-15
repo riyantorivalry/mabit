@@ -11,7 +11,13 @@ import {
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Dashboard, CheckInPanel } from './StaffDashboard';
-import { checkIn, loadDashboard, manageTeams } from './api';
+import {
+  checkIn,
+  deactivateParticipant,
+  loadDashboard,
+  manageTeams,
+  reactivateParticipant,
+} from './api';
 vi.mock('./QrScanner', () => ({
   default: () => <div>Camera placeholder</div>,
 }));
@@ -20,6 +26,8 @@ vi.mock('./api', async (importOriginal) => ({
   checkIn: vi.fn(),
   loadDashboard: vi.fn(),
   manageTeams: vi.fn(),
+  deactivateParticipant: vi.fn(),
+  reactivateParticipant: vi.fn(),
 }));
 const eventId = 'd1c96752-6abe-45bb-8702-8d754ee3e815',
   teamId = '11111111-1111-4111-8111-111111111111',
@@ -79,6 +87,67 @@ afterEach(() => {
 });
 const wrap = (ui: React.ReactNode) =>
   render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+it('confirms both status actions from the selected roster row', async () => {
+  const user = userEvent.setup();
+  vi.mocked(deactivateParticipant).mockImplementation(async () => {
+    vi.mocked(loadDashboard).mockResolvedValue({
+      ...data,
+      participants: [{ ...participant, status: 'inactive' }],
+    });
+  });
+  vi.mocked(reactivateParticipant).mockImplementation(async () => {
+    vi.mocked(loadDashboard).mockResolvedValue(data);
+  });
+  wrap(<Dashboard eventId={eventId} userId="admin" title="Mabit" />);
+  const select = await screen.findByRole('checkbox', {
+    name: 'Pilih Ahmad Farhan',
+  });
+  expect(
+    screen.queryByRole('button', { name: 'Nonaktifkan peserta' }),
+  ).toBeNull();
+  await user.click(select);
+  await user.click(screen.getByRole('button', { name: 'Nonaktifkan peserta' }));
+  expect(deactivateParticipant).not.toHaveBeenCalled();
+  const deactivateDialog = within(
+    screen.getByRole('dialog', { name: 'Nonaktifkan peserta?' }),
+  );
+  await user.click(
+    deactivateDialog.getByRole('button', { name: 'Ya, nonaktifkan' }),
+  );
+  expect(await screen.findByText('Peserta sudah dinonaktifkan.')).toBeTruthy();
+  expect(deactivateParticipant).toHaveBeenCalledWith(eventId, pid);
+  await user.click(screen.getByRole('button', { name: 'Detail' }));
+  const detail = within(screen.getByRole('dialog', { name: 'Detail peserta' }));
+  expect(detail.queryByRole('combobox')).toBeNull();
+  expect(
+    detail.getByText('Peserta ini tidak aktif dan tidak bisa masuk kelompok.'),
+  ).toBeTruthy();
+  expect(detail.queryByRole('button', { name: 'Aktifkan kembali' })).toBeNull();
+  await user.click(detail.getByRole('button', { name: 'Tutup dialog' }));
+  await user.click(select);
+  const reactivateButton = screen.getByRole('button', {
+    name: 'Aktifkan kembali',
+  });
+  await user.click(reactivateButton);
+  let reactivateDialog = within(
+    screen.getByRole('dialog', { name: 'Aktifkan kembali peserta?' }),
+  );
+  await user.click(reactivateDialog.getByRole('button', { name: 'Batal' }));
+  expect(reactivateParticipant).not.toHaveBeenCalled();
+  await user.click(reactivateButton);
+  reactivateDialog = within(
+    screen.getByRole('dialog', { name: 'Aktifkan kembali peserta?' }),
+  );
+  await user.click(
+    reactivateDialog.getByRole('button', { name: 'Ya, aktifkan' }),
+  );
+  expect(await screen.findByText('Peserta sudah aktif kembali.')).toBeTruthy();
+  expect(reactivateParticipant).toHaveBeenCalledWith(eventId, pid);
+  await user.click(screen.getByRole('button', { name: 'Detail' }));
+  expect(
+    screen.getByRole('combobox', { name: 'Kelompok sahabat' }),
+  ).toBeTruthy();
+});
 it('opens the staff schedule with session leads from the dashboard', async () => {
   wrap(
     <Dashboard

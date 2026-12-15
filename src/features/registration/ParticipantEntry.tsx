@@ -337,6 +337,11 @@ function RegistrationPage() {
                   Cek link undanganmu atau tanya panitia, ya.
                 </p>
               </div>
+            ) : participant.data?.status === 'inactive' ? (
+              <div className="form-content" role="status">
+                <h2>Status pesertamu tidak aktif</h2>
+                <p>Hubungi panitia kalau kamu perlu bantuan.</p>
+              </div>
             ) : result || participant.data ? (
               <div className="form-content ticket">
                 <header className="ticket-welcome">
