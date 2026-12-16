@@ -40,6 +40,7 @@ export type Book = {
     hobby: string;
     likes: string;
     dislikes: string;
+    portrait?: string | null;
   }[];
 };
 const photoSchema = z.object({
@@ -86,6 +87,7 @@ const bookSchema: z.ZodType<Book> = z.object({
       hobby: z.string(),
       likes: z.string(),
       dislikes: z.string(),
+      portrait: z.string().nullish(),
     }),
   ),
 });

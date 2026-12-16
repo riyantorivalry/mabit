@@ -1,137 +1,158 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { Download, Share2 } from 'lucide-react';
 import type { Book } from './api';
 import { createStory, storyHeadlines } from './story';
+
+const fileName = 'kenangan-mabit-story.png';
+const photoLabels: Record<string, string> = {
+  portrait: 'Foto pribadi',
+  group: 'Foto kelompok',
+  activity: 'Kegiatan bersama',
+  personal_activity: 'Kegiatanku',
+};
+
 export default function SocialCard({ book }: { book: Book }) {
-  const [photo, setPhoto] = useState(''),
-    [headline, setHeadline] = useState(storyHeadlines[0]),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(''),
-    [card, setCard] = useState<{ url: string; file: File } | null>(null);
-  useEffect(
-    () => () => {
-      if (card) URL.revokeObjectURL(card.url);
-    },
-    [card],
-  );
-  if (!book.unlocked) return null;
-  const generate = async () => {
-    setBusy(true);
+  const titleId = useId();
+  const [photo, setPhoto] = useState('');
+  const [headline, setHeadline] = useState(storyHeadlines[0]);
+  const [retry, setRetry] = useState(0);
+  const [card, setCard] = useState<{ url: string; file: File } | null>(null);
+  const [error, setError] = useState('');
+  const [shareMessage, setShareMessage] = useState('');
+
+  useEffect(() => {
+    if (!book.unlocked || !book.identity) return;
+    let canceled = false;
+    let url: string | undefined;
+    setCard(null);
     setError('');
-    try {
-      const blob = await createStory(book, photo, headline);
-      setCard({
-        url: URL.createObjectURL(blob),
-        file: new File([blob], 'kenangan-mabit-story.png', {
-          type: 'image/png',
-        }),
-      });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Kartu belum bisa dibuat.');
-    } finally {
-      setBusy(false);
-    }
-  };
+    setShareMessage('');
+    void createStory(book, photo, headline).then(
+      (blob) => {
+        if (canceled) return;
+        url = URL.createObjectURL(blob);
+        setCard({
+          url,
+          file: new File([blob], fileName, { type: 'image/png' }),
+        });
+      },
+      (cause: unknown) => {
+        if (!canceled)
+          setError(
+            cause instanceof Error ? cause.message : 'Kartu belum bisa dibuat.',
+          );
+      },
+    );
+    return () => {
+      canceled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [book, photo, headline, retry]);
+
+  if (!book.unlocked || !book.identity) return null;
+  const photos = book.photos.filter((p) => p.image);
+  const canShare =
+    card &&
+    typeof navigator.share === 'function' &&
+    navigator.canShare?.({ files: [card.file] });
+
   const share = async () => {
     if (!card) return;
+    setShareMessage('');
     try {
-      if (navigator.canShare?.({ files: [card.file] }))
-        await navigator.share({ files: [card.file], title: 'Kenangan Mabit' });
-      else
-        setError(
-          'Simpan gambarnya dulu, lalu unggah lewat Status WA atau Story IG.',
-        );
-    } catch (e) {
-      if (!(e instanceof DOMException && e.name === 'AbortError'))
-        setError(
-          'Belum bisa dibagikan langsung. Pakai Simpan gambar Story, ya.',
+      await navigator.share({ files: [card.file], title: 'Kenangan Mabit' });
+    } catch (cause) {
+      if (!(cause instanceof DOMException && cause.name === 'AbortError'))
+        setShareMessage(
+          'Pakai Unduh PNG, lalu unggah lewat Status WA atau Story IG.',
         );
     }
   };
+
   return (
-    <section className="game-panel social-card">
-      <div className="section-label">CERITAMU LAYAK DISIMPAN</div>
-      <h2>Bawa pulang ceritanya.</h2>
-      <p>
-        Kartu vertikal 1080 × 1920, pas buat Status WA dan Story IG. Foto
-        profil, foto kelompok atau kegiatan, serta pencapaianmu jadi satu frame.
-      </p>
+    <section className="social-card" aria-labelledby={titleId}>
       <div className="social-options">
+        <h2 id={titleId}>Kenangan buat Story</h2>
+        <p>
+          Siap untuk Status WA atau Story IG. Pilih foto dan kalimat yang paling
+          kamu suka.
+        </p>
+        {photos.length > 0 && (
+          <label className="field">
+            Foto utama
+            <select
+              value={photos.some((p) => p.id === photo) ? photo : ''}
+              onChange={(e) => setPhoto(e.target.value)}
+            >
+              <option value="">Pilih otomatis</option>
+              {photos.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.caption || photoLabels[p.kind] || 'Foto kenangan'}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="field">
-          Kalimat di frame
+          Kalimat di Story
           <select
             value={headline}
-            onChange={(e) => {
-              setHeadline(e.target.value);
-              setCard(null);
-            }}
+            onChange={(e) => setHeadline(e.target.value)}
           >
-            {storyHeadlines.map((s) => (
-              <option key={s} value={s}>
-                {s.replace('\n', ' ')}
+            {storyHeadlines.map((line) => (
+              <option key={line} value={line}>
+                {line.replace('\n', ' ')}
               </option>
             ))}
           </select>
         </label>
-        <label className="field">
-          Foto utama
-          <select
-            value={photo}
-            onChange={(e) => {
-              setPhoto(e.target.value);
-              setCard(null);
-            }}
-          >
-            <option value="">Otomatis: foto kelompok</option>
-            {book.photos
-              .filter((p) => p.image)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.caption ||
-                    {
-                      portrait: 'Foto pribadi',
-                      group: 'Foto kelompok',
-                      activity: 'Kegiatan bersama',
-                      personal_activity: 'Kegiatanku',
-                    }[p.kind]}
-                </option>
-              ))}
-          </select>
-        </label>
       </div>
-      <button
-        className="primary"
-        disabled={busy}
-        onClick={() => void generate()}
-      >
-        {busy ? 'Membuat frame…' : 'Buat kartu Story'}
-      </button>
-      {card && (
-        <>
-          <img
-            className="social-preview"
-            src={card.url}
-            alt="Pratinjau kartu kenangan untuk Story"
-          />
-          <div className="social-actions">
-            <a
-              className="primary"
-              href={card.url}
-              download="kenangan-mabit-story.png"
-            >
-              Simpan gambar Story
+      <figure className="social-output">
+        <div className="social-stage" aria-busy={!card && !error}>
+          {card ? (
+            <img
+              className="social-preview"
+              src={card.url}
+              alt="Pratinjau kartu kenangan untuk Story"
+            />
+          ) : error ? (
+            <div className="social-placeholder">
+              <p role="alert">{error}</p>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setRetry((count) => count + 1)}
+              >
+                Coba lagi
+              </button>
+            </div>
+          ) : (
+            <p className="social-placeholder" role="status">
+              Menyiapkan Story…
+            </p>
+          )}
+        </div>
+        <figcaption>PNG · 1080 × 1920</figcaption>
+      </figure>
+      <div className="social-actions">
+        {card && (
+          <>
+            <a className="primary" href={card.url} download={fileName}>
+              <Download size={17} aria-hidden="true" /> Unduh PNG
             </a>
-            <button className="secondary" onClick={() => void share()}>
-              Bagikan gambar
-            </button>
-          </div>
-          <p className="muted">
-            Kartu ini memuat foto dan pencapaianmu, tanpa nomor HP, kode tiket,
-            atau catatan pribadi teman. Pastikan teman dalam foto setuju sebelum
-            kamu mengunggahnya.
-          </p>
-        </>
-      )}
-      {error && <p role="status">{error}</p>}
+            {canShare && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => void share()}
+              >
+                <Share2 size={17} aria-hidden="true" /> Bagikan
+              </button>
+            )}
+          </>
+        )}
+        {shareMessage && <p role="status">{shareMessage}</p>}
+      </div>
     </section>
   );
 }

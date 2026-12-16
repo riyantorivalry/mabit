@@ -35,6 +35,7 @@ export function MemoryContent({
   });
   const book = useRef<HTMLDivElement>(null),
     [printing, setPrinting] = useState(false),
+    [storyOpened, setStoryOpened] = useState(false),
     [error, setError] = useState('');
   if (query.isPending) return <p role="status">Menyiapkan buku kenangan…</p>;
   if (query.error || !query.data)
@@ -90,9 +91,14 @@ export function MemoryContent({
               Pada jendela cetak, pilih “Simpan sebagai PDF”. Fotomu sudah
               dimasukkan ke dalam buku.
             </p>
-            <details className="game-panel">
+            <details
+              className="story-disclosure"
+              onToggle={(event) => {
+                if (event.currentTarget.open) setStoryOpened(true);
+              }}
+            >
               <summary>Buat Story</summary>
-              <SocialCard book={data} />
+              {storyOpened && <SocialCard book={data} />}
             </details>
           </>
         )}
@@ -107,27 +113,29 @@ export function MemoryContent({
           ref={book}
         >
           <section className="memory-page memory-cover">
-            <div className="section-label">JEJAK SAHABAT · BUKU KENANGAN</div>
-            <h1>
-              Semalam bareng.
-              <br />
-              Kenangannya panjang.
-            </h1>
+            <div className="memory-cover-copy">
+              <div className="section-label">JEJAK SAHABAT · BUKU KENANGAN</div>
+              <h1>
+                Mabit bareng, <em>pulang jadi sahabat.</em>
+              </h1>
+              <div className="memory-cover-byline">
+                <h2>{id.name}</h2>
+                <p>{id.eventTitle}</p>
+                {id.date && (
+                  <time dateTime={id.date}>
+                    {new Date(id.date).toLocaleDateString('id-ID', {
+                      timeZone: 'Asia/Jakarta',
+                      dateStyle: 'long',
+                    })}
+                  </time>
+                )}
+              </div>
+              <p className="memory-prose">{data.settings.intro}</p>
+            </div>
             <PhotoView
               photo={data.photos.find((p) => p.kind === 'portrait')}
               label="Foto pribadimu"
             />
-            <h2>{id.name}</h2>
-            <p>{id.eventTitle}</p>
-            <p>
-              {id.date
-                ? new Date(id.date).toLocaleDateString('id-ID', {
-                    timeZone: 'Asia/Jakarta',
-                    dateStyle: 'long',
-                  })
-                : 'Mabit pemuda'}
-            </p>
-            <p className="memory-prose">{data.settings.intro}</p>
           </section>
           <section className="memory-page">
             <div className="section-label">LANGKAH KECILMU</div>
@@ -155,12 +163,16 @@ export function MemoryContent({
                 <small>{id.teamScore ?? 0} Lentera</small>
               </div>
             </div>
-            <h3>{id.teamName ?? 'Sahabat Jejak Sahabat'}</h3>
-            <PhotoView
-              photo={data.photos.find((p) => p.kind === 'group')}
-              label="Foto kelompokmu"
-            />
-            <p className="memory-prose">{data.settings.activities}</p>
+            <div className="memory-team">
+              <PhotoView
+                photo={data.photos.find((p) => p.kind === 'group')}
+                label="Foto kelompokmu"
+              />
+              <div>
+                <h3>{id.teamName ?? 'Sahabat Jejak Sahabat'}</h3>
+                <p className="memory-prose">{data.settings.activities}</p>
+              </div>
+            </div>
             <p className="muted">
               Peringkat adalah catatan permainan, bukan ukuran kualitas ibadah
               atau nilai dirimu.
@@ -190,23 +202,56 @@ export function MemoryContent({
                 unggah foto, atau menunggu foto dari panitia.
               </p>
             )}
-            <h2>Yang kita bawa pulang.</h2>
-            <p className="memory-prose">{data.settings.meaning}</p>
+            <div className="memory-reflection">
+              <h3>Yang kita bawa pulang.</h3>
+              <p className="memory-prose">{data.settings.meaning}</p>
+            </div>
           </section>
           {data.friends.length > 0 && (
-            <section className="memory-page">
-              <div className="section-label">SAHABAT BARU</div>
-              <h2>Orang-orang yang kamu kenal.</h2>
-              {data.friends.map((f, i) => (
-                <article className="memory-friend" key={i}>
-                  <h3>{f.nickname}</h3>
-                  <p>
-                    {f.origin} · Hobi: {f.hobby}
-                  </p>
-                  <p>Suka: {f.likes}</p>
-                  <p>Tidak suka: {f.dislikes}</p>
-                </article>
-              ))}
+            <section className="memory-page memory-friends">
+              <header>
+                <div className="section-label">SAHABAT BARU</div>
+                <h2>Orang-orang yang kamu kenal.</h2>
+              </header>
+              <ul className="memory-friend-list" role="list">
+                {data.friends.map((friend, i) => (
+                  <li className="memory-friend" key={i}>
+                    <div className="memory-friend-portrait">
+                      {friend.portrait ? (
+                        <img src={friend.portrait} alt="" />
+                      ) : (
+                        <span aria-hidden="true">
+                          {friend.nickname
+                            .trim()
+                            .split(/\s+/)
+                            .slice(0, 2)
+                            .map((name) => Array.from(name)[0])
+                            .join('')
+                            .toLocaleUpperCase('id-ID')}
+                        </span>
+                      )}
+                    </div>
+                    <div className="memory-friend-info">
+                      <h3>{friend.nickname}</h3>
+                      <p>{friend.origin}</p>
+                      <dl>
+                        <div>
+                          <dt>Hobi</dt>
+                          <dd>{friend.hobby}</dd>
+                        </div>
+                        <div>
+                          <dt>Suka</dt>
+                          <dd>{friend.likes}</dd>
+                        </div>
+                        <div>
+                          <dt>Tidak suka</dt>
+                          <dd>{friend.dislikes}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
         </div>
