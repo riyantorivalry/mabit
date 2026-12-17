@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "zod": "npm:zod@4",
+    "libphonenumber-js": "npm:libphonenumber-js@1",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2"
+  }
+}
