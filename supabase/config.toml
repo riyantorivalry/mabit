@@ -2,12 +2,12 @@ project_id = "jejak-sahabat"
 
 [api]
 enabled = true
-port = 54321
+port = 55421
 schemas = ["public", "graphql_public"]
 extra_search_path = ["public", "extensions"]
 
 [db]
-port = 54322
+port = 55422
 major_version = 17
 
 [db.seed]
@@ -19,6 +19,18 @@ enabled = true
 site_url = "http://localhost:5173"
 enable_anonymous_sign_ins = true
 
+[auth.sms]
+enable_signup = true
+enable_confirmations = true
+
+# The local CLI activates phone sign-in only when an SMS provider is declared.
+# These placeholders cannot send SMS. Invite acceptance confirms numbers via Auth Admin.
+[auth.sms.twilio]
+enabled = true
+account_sid = "placeholder"
+message_service_sid = "placeholder"
+auth_token = "placeholder"
+
 [functions.registration]
 verify_jwt = false
 
@@ -26,6 +38,9 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.staff-admin]
+verify_jwt = false
+
+[functions.staff-invitation]
 verify_jwt = false
 
 [functions.push-message]

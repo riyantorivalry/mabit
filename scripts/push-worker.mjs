@@ -13,7 +13,13 @@ const client =
     process.env.SUPABASE_SERVICE_ROLE_KEY,
     { auth: { persistSession: false } },
   );
-const resolveUrl = process.env.PUSH_RESOLVE_URL;
+const configuredResolveUrl = process.env.PUSH_RESOLVE_URL;
+const resolveUrl =
+  runtime &&
+  (!configuredResolveUrl ||
+    configuredResolveUrl === 'http://127.0.0.1:54321/functions/v1/push-message')
+    ? new URL('/functions/v1/push-message', runtime.url).href
+    : configuredResolveUrl;
 if (
   !resolveUrl ||
   !process.env.PUSH_PRIVATE_KEY ||

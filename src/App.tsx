@@ -7,6 +7,9 @@ const ParticipantEntry = lazy(
   () => import('./features/registration/ParticipantEntry'),
 );
 const StaffDashboard = lazy(() => import('./features/staff/StaffDashboard'));
+const StaffInvitationPage = lazy(
+  () => import('./features/staff/StaffInvitationPage'),
+);
 const ParticipantGame = lazy(() => import('./features/game/ParticipantGame'));
 const ProjectorPage = lazy(() => import('./features/finale/ProjectorPage'));
 const CapsulePage = lazy(() => import('./features/finale/CapsulePage'));
@@ -18,6 +21,14 @@ function App() {
   return (
     <EventBoundary>
       <Routes>
+        <Route
+          path="/undangan-panitia"
+          element={
+            <Suspense fallback={<p role="status">Menyiapkan undangan…</p>}>
+              <StaffInvitationPage />
+            </Suspense>
+          }
+        />
         <Route
           path="/e/:slug/required-quiz"
           element={

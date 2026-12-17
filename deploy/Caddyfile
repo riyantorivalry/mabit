@@ -1,7 +1,8 @@
 man-of-islam.web.id {
 	encode zstd gzip
 
-	@supabase path /auth/v1/* /rest/v1/* /functions/v1/registration /functions/v1/check-in /functions/v1/staff-admin /functions/v1/push-message
+	@supabase path /auth/v1/* /rest/v1/* /functions/v1/registration /functions/v1/check-in /functions/v1/staff-admin /functions/v1/staff-invitation /functions/v1/push-message
+	header /undangan-panitia Referrer-Policy "no-referrer"
 	handle @supabase {
 		reverse_proxy api-gw:8000
 	}

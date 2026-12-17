@@ -9,7 +9,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import {
-  registrationSchema,
+  branchOptions,
+  registrationFormSchema,
   type RegistrationForm as FormInput,
   type RegistrationData,
 } from '../../../shared/registration';
@@ -40,12 +41,13 @@ export default function RegistrationForm({
     handleSubmit,
     formState: { errors },
   } = useForm<FormInput, unknown, RegistrationData>({
-    resolver: zodResolver(registrationSchema),
+    resolver: zodResolver(registrationFormSchema),
     defaultValues: {
       fullName: '',
       nickname: '',
       phone: '',
       origin: '',
+      branchName: '',
       isStudying: false,
       isWorking: false,
       studyMajor: '',
@@ -55,13 +57,15 @@ export default function RegistrationForm({
     },
   });
   const studying = watch('isStudying'),
-    working = watch('isWorking');
+    working = watch('isWorking'),
+    branch = watch('branch');
   const field = (
     name:
       | 'fullName'
       | 'nickname'
       | 'phone'
       | 'origin'
+      | 'branchName'
       | 'studyMajor'
       | 'institution'
       | 'occupation',
@@ -118,6 +122,10 @@ export default function RegistrationForm({
             ['Nama panggilan', review.nickname],
             ['Nomor HP', review.phone],
             ['Asal', review.origin],
+            [
+              'Asal Cabang',
+              review.branch === 'Lainnya' ? review.branchName : review.branch,
+            ],
             ...(review.isStudying
               ? [
                   ['Jurusan', review.studyMajor],
@@ -195,10 +203,33 @@ export default function RegistrationForm({
           'Contoh: Bekasi',
           'address-level2',
         )}
+        <label className="field">
+          <span>
+            Asal Cabang <b aria-hidden="true">*</b>
+          </span>
+          <select
+            {...register('branch')}
+            defaultValue=""
+            aria-required="true"
+            aria-invalid={!!errors.branch}
+            aria-describedby={errors.branch ? 'branch-error' : undefined}
+          >
+            <option value="" disabled>
+              Pilih cabang
+            </option>
+            {branchOptions.map((option) => (
+              <option key={option}>{option}</option>
+            ))}
+          </select>
+          {errors.branch && (
+            <small className="error" id="branch-error">
+              {errors.branch.message}
+            </small>
+          )}
+        </label>
+        {branch === 'Lainnya' &&
+          field('branchName', 'Nama Cabang', 'Tulis nama cabangmu')}
       </div>
-      <p className="field-hint">
-        Nomor HP cuma bisa dilihat panitia, bukan peserta lain.
-      </p>
       <div className="status-block">
         <h3>Apa kegiatanmu sehari-hari?</h3>
         <p className="muted">

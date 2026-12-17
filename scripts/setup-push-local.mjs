@@ -4,7 +4,7 @@ if (!existsSync('.env.push')) {
   const keys = webpush.generateVAPIDKeys();
   writeFileSync(
     '.env.push',
-    `PUSH_PUBLIC_KEY=${keys.publicKey}\nPUSH_PRIVATE_KEY=${keys.privateKey}\nPUSH_SUBJECT=https://example.com\nPUSH_RESOLVE_URL=http://127.0.0.1:54321/functions/v1/push-message\n`,
+    `PUSH_PUBLIC_KEY=${keys.publicKey}\nPUSH_PRIVATE_KEY=${keys.privateKey}\nPUSH_SUBJECT=https://example.com\n`,
   );
 }
 const publicKey = readFileSync('.env.push', 'utf8').match(

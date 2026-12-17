@@ -836,9 +836,70 @@ td small {
   }
 }
 
-.event-console {
-  margin: 20px 0;
+.login-card :is(input, select),
+.staff-invitations :is(input, select, textarea) {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  background: #fff;
+  border: 1px solid #dbe3d3;
+  border-radius: 8px;
+  color: #24463a;
+}
+.staff-invitations form {
+  margin-block: 16px;
+}
+.staff-invitations form > button {
+  margin-top: 12px;
+}
+.invitation-share {
+  margin-block: 16px;
+  padding: 14px;
+  border: 1px solid #cbdac7;
+  border-radius: 10px;
+  background: #f4f8ef;
   overflow-wrap: anywhere;
+}
+.invitation-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.invitation-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid #e3eadc;
+  overflow-wrap: anywhere;
+}
+.invitation-list p {
+  margin: 3px 0;
+  font-size: 13px;
+}
+.invitation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.invitation-actions button {
+  min-height: 44px;
+}
+
+.staff-main.staff-event-console {
+  padding-block: 14px 0;
+}
+.staff-event-console > .event-console {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.staff-event-console + .staff-main {
+  padding-block-start: 14px;
+}
+.staff-event-console + .staff-main > .dashboard-title h1 {
+  margin-block-start: 0;
 }
 .event-count {
   margin-inline-start: 8px;
@@ -859,10 +920,10 @@ td small {
   gap: 8px;
 }
 .event-list-tools:not(:empty) {
-  margin: 14px 0 10px;
+  margin: 10px 0 8px;
 }
 .event-list {
-  margin: 12px 0 0;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
   border: 1px solid #dbe3d3;

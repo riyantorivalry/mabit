@@ -10,6 +10,8 @@ services:
   auth:
     environment:
       GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "true"
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "true"
+      GOTRUE_SMS_AUTOCONFIRM: "false"
   functions:
     environment:
       ALLOWED_ORIGINS: https://man-of-islam.web.id
@@ -20,6 +22,7 @@ services:
       - ${MABIT_RELEASE_DIR}/supabase/functions/registration:/home/deno/functions/registration:ro
       - ${MABIT_RELEASE_DIR}/supabase/functions/check-in:/home/deno/functions/check-in:ro
       - ${MABIT_RELEASE_DIR}/supabase/functions/staff-admin:/home/deno/functions/staff-admin:ro
+      - ${MABIT_RELEASE_DIR}/supabase/functions/staff-invitation:/home/deno/functions/staff-invitation:ro
       - ${MABIT_RELEASE_DIR}/supabase/functions/push-message:/home/deno/functions/push-message:ro
   caddy:
     image: caddy:2-alpine

@@ -23,6 +23,7 @@ const participantSchema = z.object({
   nickname: z.string(),
   phone: z.string(),
   origin: z.string(),
+  branchName: z.string().nullish(),
   status: z.enum(['registered', 'checked_in', 'inactive']),
   checkedInAt: z.string().nullable(),
   createdAt: z.string(),

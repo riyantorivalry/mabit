@@ -37,6 +37,8 @@ import FinaleAdmin from '../finale/FinaleAdmin';
 import QuizAdmin from '../quiz/QuizAdmin';
 import RequiredQuizAdmin from '../quiz/RequiredQuizAdmin';
 import StaffManager from './StaffManager';
+import StaffInvitations from './StaffInvitations';
+import StaffLoginForm from './StaffLoginForm';
 import AgendaEditor from './AgendaEditor';
 import FeedbackAdmin from './FeedbackAdmin';
 import { FriendsPanel } from '../friends/FriendsPage';
@@ -75,6 +77,7 @@ export default function StaffDashboard({
         cache.removeQueries({ queryKey: ['game', 'staff'] });
         cache.removeQueries({ queryKey: ['finale', 'staff'] });
         cache.removeQueries({ queryKey: ['staff-management'] });
+        cache.removeQueries({ queryKey: ['staff-invitations'] });
         cache.removeQueries({ queryKey: ['quiz', 'admin'] });
         cache.removeQueries({ queryKey: ['required-quiz', 'staff'] });
         cache.removeQueries({ queryKey: ['friends', 'staff'] });
@@ -120,6 +123,7 @@ export default function StaffDashboard({
                 cache.removeQueries({ queryKey: ['game', 'staff'] });
                 cache.removeQueries({ queryKey: ['finale', 'staff'] });
                 cache.removeQueries({ queryKey: ['staff-management'] });
+                cache.removeQueries({ queryKey: ['staff-invitations'] });
                 cache.removeQueries({ queryKey: ['quiz', 'admin'] });
                 cache.removeQueries({ queryKey: ['required-quiz', 'staff'] });
                 cache.removeQueries({ queryKey: ['friends', 'staff'] });
@@ -137,7 +141,7 @@ export default function StaffDashboard({
         !session.user.is_anonymous &&
         staffClient &&
         !gameOnly && (
-          <div className="staff-main">
+          <div className="staff-main staff-event-console">
             <EventConsole
               key={`${session.user.id}:${slug}`}
               userId={session.user.id}
@@ -200,61 +204,11 @@ export default function StaffDashboard({
   );
 }
 function Login({ title, gameOnly }: { title: string; gameOnly: boolean }) {
-  const [email, setEmail] = useState(''),
-    [password, setPassword] = useState('');
-  const login = useMutation({
-    mutationFn: async () => {
-      const { error } = await staffClient!.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (error)
-        throw new Error(
-          'Belum bisa masuk. Cek lagi email dan kata sandi panitia, ya.',
-        );
-    },
-    onSuccess: () => setPassword(''),
-  });
   return (
     <section className="staff-gate login-card">
       <div className="section-label">{title}</div>
       <h1>{gameOnly ? 'Penilaian kelompok' : 'Ruang panitia'}</h1>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          login.mutate();
-        }}
-      >
-        <label className="field">
-          Email panitia
-          <input
-            type="email"
-            required
-            autoComplete="username"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        <label className="field">
-          Kata sandi
-          <input
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        {login.error && (
-          <p role="alert" className="alert">
-            {login.error.message}
-          </p>
-        )}
-        <button className="primary wide" disabled={login.isPending}>
-          {login.isPending ? 'Memeriksa akun…' : 'Masuk'}
-          <ChevronRight size={17} />
-        </button>
-      </form>
+      <StaffLoginForm client={staffClient!} />
       <p className="muted">
         Belum punya akses? Tanya penanggung jawab acara, ya.
       </p>
@@ -292,6 +246,7 @@ const staffMenu = [
     label: 'Pengaturan',
     items: [
       ['staff', 'Kelola Panitia'],
+      ['invitations', 'Undangan Panitia'],
       ['agenda', 'Susunan acara'],
     ],
   },
@@ -423,8 +378,8 @@ export function Dashboard({
       (filter === 'all' || p.status === filter) &&
       (teamFilter === 'all' ||
         (teamFilter === 'none' ? !p.teamId : p.teamId === teamFilter)) &&
-      [p.fullName, p.nickname, p.phone, p.origin].some((v) =>
-        v.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
+      [p.fullName, p.nickname, p.phone, p.origin, p.branchName ?? ''].some(
+        (v) => v.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
       ),
   );
   const pageCount = Math.max(
@@ -592,6 +547,12 @@ export function Dashboard({
         )
       ) : tab === 'staff' ? (
         <StaffManager eventId={eventId} userId={userId} eventTitle={title} />
+      ) : tab === 'invitations' ? (
+        <StaffInvitations
+          eventId={eventId}
+          userId={userId}
+          eventTitle={title}
+        />
       ) : tab === 'agenda' ? (
         agendaEvent && game.data?.isAdmin ? (
           <AgendaEditor event={{ ...agendaEvent, id: eventId, title }} />
@@ -896,6 +857,7 @@ export function Dashboard({
               ['Panggilan', detail.nickname],
               ['No. HP', detail.phone],
               ['Asal', detail.origin],
+              ['Asal Cabang', detail.branchName ?? 'Belum diisi'],
               [
                 'Kuliah',
                 detail.isStudying

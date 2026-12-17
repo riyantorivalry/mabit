@@ -4,25 +4,21 @@ import { Eye, EyeOff, RefreshCw, UserPlus } from 'lucide-react';
 import { z } from 'zod';
 import CenteredDialog from '../CenteredDialog';
 import { staffClient } from './api';
+import { staffRoleNames } from '../../../shared/staff-invitation';
 const schema = z.object({
   version: z.number(),
   members: z.array(
     z.object({
       userId: z.uuid(),
-      email: z.string(),
+      email: z.string().nullable(),
+      phone: z.string().nullish(),
       name: z.string(),
       role: z.string(),
       active: z.boolean(),
     }),
   ),
 });
-const roles: Record<string, string> = {
-  admin: 'Admin acara',
-  facilitator: 'Pendamping kelompok',
-  station_guard: 'Penjaga pos',
-  display: 'Layar proyektor',
-  moderator: 'Moderator',
-};
+const roles: Record<string, string> = staffRoleNames;
 const errors: Record<string, string> = {
   FORBIDDEN: 'Hanya admin acara yang bisa mengelola panitia.',
   LAST_ADMIN:
@@ -346,7 +342,7 @@ export default function StaffManager({
             <article key={`${m.userId}:${m.role}`}>
               <div>
                 <strong>{m.name}</strong>
-                <p>{m.email}</p>
+                <p>{m.email || m.phone}</p>
                 <div className="staff-member-meta">
                   <small>{roles[m.role] ?? m.role}</small>
                   <small className="staff-access-status" data-active={m.active}>

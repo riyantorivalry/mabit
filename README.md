@@ -129,7 +129,7 @@ npm.cmd run local:admin -- --email admin-baru@example.test --event jejak-sahabat
 
 Perintah membuat akun Auth email/password yang sudah dikonfirmasi tanpa OTP, kemudian memberi role admin pada acara. Password acak akun baru disimpan pada `.local/admin-users.json` (tidak masuk Git). Jika email sudah ada, password tidak diubah; hanya akses acara yang diberikan. Perintah ini menolak URL Supabase nonlokal. Akun bawaan `panitia@mabit.test` dan passwordnya tersedia pada `.local/demo-accounts.json`.
 
-Koneksi database lokal dari IntelliJ/DBeaver: host `127.0.0.1`, port `54322`, database `postgres`, username `postgres`, password lokal `postgres`. Supabase Studio tidak dijalankan pada setup minimal ini. Untuk SQL lewat Docker: `docker exec -it supabase_db_jejak-sahabat psql -U postgres -d postgres`.
+Koneksi database lokal dari IntelliJ/DBeaver memakai host `127.0.0.1`, port `55422`, database `postgres`, username `postgres`, dan password lokal `postgres`. API Supabase lokal memakai port `55421`. Untuk SQL lewat Docker, jalankan `docker exec -it supabase_db_jejak-sahabat psql -U postgres -d postgres`.
 
 Untuk project yang sudah memakai tahap registrasi, terapkan migration baru `202611140002_staff_dashboard.sql` melalui `supabase db push` ke project hosted yang sudah di-link. Untuk lokal, gunakan `supabase migration up` ketika stack aktif. Jangan reset database yang menyimpan data yang ingin dipertahankan. Frontend baru memerlukan kedua migration, termasuk RPC `get_my_team`.
 

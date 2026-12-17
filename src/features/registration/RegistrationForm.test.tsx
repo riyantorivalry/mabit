@@ -30,6 +30,11 @@ it('supports both conditional sections, review and correction without submitting
   await user.type(screen.getByLabelText(/Nama panggilan/), 'Farhan');
   await user.type(screen.getByLabelText(/Nomor HP/), '081234567890');
   await user.type(screen.getByLabelText(/Asal kota/), 'Bekasi');
+  const branch = screen.getByRole('combobox', { name: /Asal Cabang/ });
+  expect(screen.queryByLabelText(/Nama Cabang/)).toBeNull();
+  await user.selectOptions(branch, 'Cabang Depok');
+  expect(screen.queryByLabelText(/Nama Cabang/)).toBeNull();
+  await user.selectOptions(branch, 'Lainnya');
   await user.click(screen.getByLabelText(/Lagi kuliah/));
   await user.click(screen.getByLabelText(/Lagi bekerja/));
   await user.type(screen.getByLabelText(/Jurusan/), 'Informatika');
@@ -37,8 +42,14 @@ it('supports both conditional sections, review and correction without submitting
   await user.type(screen.getByLabelText(/^Pekerjaan/), 'Pengembang');
   await user.click(screen.getByLabelText(/Saya sudah baca/));
   await user.click(screen.getByRole('button', { name: /Cek data/ }));
+  expect(
+    await screen.findByText('Isi nama cabang (2–120 karakter).'),
+  ).toBeDefined();
+  await user.type(screen.getByLabelText(/Nama Cabang/), 'Cabang Mlati');
+  await user.click(screen.getByRole('button', { name: /Cek data/ }));
   expect(document.activeElement).toBe(screen.getByText('Cek data pendaftaran'));
   expect(onSubmit).not.toHaveBeenCalled();
+  expect(screen.getByText('Cabang Mlati')).toBeDefined();
   await user.click(screen.getByRole('button', { name: /Perbaiki data/ }));
   expect((screen.getByLabelText(/Jurusan/) as HTMLInputElement).value).toBe(
     'Informatika',
@@ -50,6 +61,8 @@ it('supports both conditional sections, review and correction without submitting
       phone: '+6281234567890',
       isStudying: true,
       isWorking: true,
+      branch: 'Lainnya',
+      branchName: 'Cabang Mlati',
     }),
   );
 });

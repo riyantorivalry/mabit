@@ -273,7 +273,7 @@
   margin: 18px 0;
   color: #b0bf9e;
 }
-.projector-login input {
+.projector-login :is(input, select) {
   display: block;
   width: 100%;
   border: 1px solid #9dae7855;
@@ -671,7 +671,7 @@
   line-height: 1.4;
 }
 .projector-login label,
-.projector-login input,
+.projector-login :is(input, select),
 .projection-gate p {
   font-size: 16px;
 }
@@ -734,7 +734,7 @@
   font-size: 14px;
 }
 .projector .projector-login label,
-.projector .projector-login input,
+.projector .projector-login :is(input, select),
 .projector .projection-gate p {
   font-size: 16px;
 }

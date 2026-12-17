@@ -428,7 +428,8 @@ h3 {
   color: #a6874d;
   font-weight: 400;
 }
-.field input {
+.field input,
+.registration-panel .field select {
   width: 100%;
   background: #fcfdfb;
   border: 1px solid #e0e6dc;
@@ -441,7 +442,8 @@ h3 {
 .field input::placeholder {
   color: #a0aaa1;
 }
-.field input[aria-invalid='true'] {
+.field input[aria-invalid='true'],
+.registration-panel .field select[aria-invalid='true'] {
   border-color: #b45648;
 }
 .field-hint {

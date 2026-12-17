@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createClient, type Session } from '@supabase/supabase-js';
 import { Expand, Flame, LogOut, MoonStar, RefreshCw } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -10,6 +10,7 @@ import './finale.css';
 import SessionBanner from './SessionBanner';
 import LenteraPanel from './LenteraPanel';
 import '../quiz/quiz.css';
+import StaffLoginForm from '../staff/StaffLoginForm';
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const displayClient =
@@ -25,8 +26,6 @@ export default function ProjectorPage() {
   const [session, setSession] = useState<Session | null>(null),
     [ready, setReady] = useState(false),
     [fullscreenError, setFullscreenError] = useState('');
-  const [email, setEmail] = useState(''),
-    [password, setPassword] = useState('');
   const [screen, setScreen] = useState<'event' | 'quiz'>('event');
   const [automatic, setAutomatic] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
@@ -64,20 +63,6 @@ export default function ProjectorPage() {
   const event = useQuery({
     queryKey: ['display-event', session?.user.id, slug],
     queryFn: () => loadEvent(slug, session ? displayClient : undefined),
-  });
-  const login = useMutation({
-    mutationFn: async () => {
-      const { error } = await displayClient!.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (error)
-        throw new Error('Cek lagi email dan kata sandi akun proyektor, ya.');
-    },
-    onSuccess: () => {
-      setPassword('');
-      setEmail('');
-    },
   });
   const snapshot = useQuery({
     queryKey: ['display', session?.user.id, event.data?.id],
@@ -224,37 +209,7 @@ export default function ProjectorPage() {
           <div className="section-label">{event.data?.title || slug}</div>
           <h1>Masuk ke proyektor</h1>
           <p>Masuk pakai akun proyektor atau akun admin acara ini.</p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              login.mutate();
-            }}
-          >
-            <label>
-              Email akun proyektor
-              <input
-                type="email"
-                required
-                autoComplete="username"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </label>
-            <label>
-              Kata sandi
-              <input
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </label>
-            {login.error && <p role="alert">{login.error.message}</p>}
-            <button disabled={login.isPending}>
-              {login.isPending ? 'Memeriksa akun…' : 'Masuk'}
-            </button>
-          </form>
+          <StaffLoginForm client={displayClient!} />
         </div>
       ) : snapshot.isPending ? (
         <div className="projection-gate" role="status">
