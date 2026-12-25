@@ -34,7 +34,10 @@ export const acceptedInvitation = z.object({
 });
 
 const messages: Record<string, string> = {
+  STAFF_SESSION_REQUIRED:
+    'Sesi panitia sudah berakhir. Keluar lalu masuk lagi untuk membuat undangan.',
   FORBIDDEN: 'Hanya admin acara yang bisa mengelola undangan.',
+  EVENT_UNAVAILABLE: 'Undangan sudah tidak tersedia untuk acara ini.',
   INVITATION_UNAVAILABLE:
     'Undangan ini sudah dipakai, dibatalkan, atau kedaluwarsa. Kalau sudah punya akun, masuk lewat Ruang Panitia.',
   INVALID_PHONE: 'Cek lagi nomor HP-nya, ya.',
@@ -54,9 +57,16 @@ export async function invokeInvitation<T>(
 ) {
   if (!staffClient)
     throw Error('Aplikasi belum terhubung. Coba lagi nanti, ya.');
+  let headers: Record<string, string> | undefined;
+  if (body.action === 'issue') {
+    const { data } = await staffClient.auth.getSession();
+    if (!data.session || data.session.user.is_anonymous)
+      throw Error(messages.STAFF_SESSION_REQUIRED);
+    headers = { Authorization: `Bearer ${data.session.access_token}` };
+  }
   const { data, error } = await staffClient.functions.invoke(
     'staff-invitation',
-    { body },
+    { body, headers },
   );
   if (error) {
     let code = '';

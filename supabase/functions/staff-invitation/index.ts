@@ -93,11 +93,12 @@ Deno.serve(async (req) => {
       const bearer = req.headers
         .get('authorization')
         ?.match(/^Bearer (\S+)$/i)?.[1];
-      if (!bearer) return fail('FORBIDDEN', 403);
+      if (!bearer) return fail('STAFF_SESSION_REQUIRED', 401);
       const {
         data: { user },
       } = await service.auth.getUser(bearer);
-      if (!user || user.is_anonymous) return fail('FORBIDDEN', 403);
+      if (!user || user.is_anonymous)
+        return fail('STAFF_SESSION_REQUIRED', 401);
       const phone = normalizeStaffPhone(input.phone);
       if (!phone) return fail('INVALID_PHONE');
       const limit = await service.rpc('consume_registration_limit', {
@@ -105,22 +106,21 @@ Deno.serve(async (req) => {
         p_max: 50,
       });
       if (limit.error || !limit.data) return fail('RATE_LIMITED', 429);
-      const caller = createClient(url, key, {
-        auth,
-        global: { headers: { Authorization: `Bearer ${bearer}` } },
-      });
       const secret = hex(crypto.getRandomValues(new Uint8Array(32)));
-      const result = await caller.rpc('issue_staff_invitation', {
+      const result = await service.rpc('issue_staff_invitation', {
+        p_issuer: user.id,
         p_event: input.eventId,
         p_nickname: input.nickname,
         p_phone: phone,
         p_role: input.role,
         p_hash: await hash(secret),
       });
-      if (result.error)
-        return result.error.message === 'FORBIDDEN'
-          ? fail('FORBIDDEN', 403)
-          : fail('SERVICE_UNAVAILABLE', 503);
+      if (result.error) {
+        if (result.error.message === 'FORBIDDEN') return fail('FORBIDDEN', 403);
+        if (result.error.message === 'EVENT_UNAVAILABLE')
+          return fail('EVENT_UNAVAILABLE', 409);
+        return fail('SERVICE_UNAVAILABLE', 503);
+      }
       return json({ id: result.data, token: secret, phone });
     }
 
