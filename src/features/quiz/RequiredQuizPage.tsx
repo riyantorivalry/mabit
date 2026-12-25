@@ -166,7 +166,7 @@ export function RequiredQuizContent({
           {data.blockReason && session.state === 'open' && (
             <p className="notice">{blockMessages[data.blockReason]}</p>
           )}
-          {mutation.error && (
+          {mutation.error && !current && (
             <p role="alert" className="alert">
               {mutation.error.message}
             </p>
@@ -180,6 +180,7 @@ export function RequiredQuizContent({
               number={session.questions.indexOf(current) + 1}
               canPlay={session.canPlay}
               pending={mutation.isPending}
+              error={mutation.error?.message}
               clockOffset={data.clockOffset}
               reviewOpen={data.reviewOpen}
               start={() =>
