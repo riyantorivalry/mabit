@@ -297,6 +297,8 @@
   max-width: 100%;
 }
 .table-scroll {
+  /* Keep absolutely positioned screen-reader labels inside the scroller. */
+  position: relative;
   overflow: auto;
 }
 table {

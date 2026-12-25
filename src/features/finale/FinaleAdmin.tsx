@@ -29,6 +29,7 @@ export default function FinaleAdmin({
     true,
   );
   const [epoch, setEpoch] = useState(0);
+  const [refreshingControls, setRefreshingControls] = useState(false);
   const [controlSnapshot, setControlSnapshot] = useState<FinaleSnapshot | null>(
     null,
   );
@@ -51,7 +52,9 @@ export default function FinaleAdmin({
         </div>
         <button
           className="secondary"
-          disabled={query.isFetching || mutation.isPending}
+          disabled={
+            query.isFetching || mutation.isPending || refreshingControls
+          }
           onClick={async () => {
             const fresh = await query.refetch();
             if (fresh.data) setControlSnapshot(fresh.data);
@@ -94,16 +97,22 @@ export default function FinaleAdmin({
       <FinaleControls
         key={epoch}
         liveData={controlSnapshot ?? query.data}
-        pending={mutation.isPending}
-        send={(input) =>
+        pending={mutation.isPending || refreshingControls}
+        send={(input) => {
+          setRefreshingControls(true);
           mutation.mutate(input, {
             onSuccess: async () => {
-              const fresh = await query.refetch();
-              if (fresh.data) setControlSnapshot(fresh.data);
-              setEpoch((n) => n + 1);
+              try {
+                const fresh = await query.refetch();
+                if (fresh.data) setControlSnapshot(fresh.data);
+                setEpoch((n) => n + 1);
+              } finally {
+                setRefreshingControls(false);
+              }
             },
-          })
-        }
+            onError: () => setRefreshingControls(false),
+          });
+        }}
       />
     </section>
   );

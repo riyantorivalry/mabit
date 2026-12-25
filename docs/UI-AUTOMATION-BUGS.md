@@ -1,0 +1,102 @@
+# UI automation bug report
+
+Recorded 2026-12-25. These are repository-local findings, not externally filed issues. A failed assertion is classified as a product defect only when the application's behavior violates the expected user flow.
+
+| ID         | Priority      | Finding                                                                                              | Status                             | Evidence                                                                                            |
+| ---------- | ------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------- |
+| UI-BUG-001 | P2            | Mission controls become enabled before the refreshed command snapshot is installed                   | Fixed locally                      | GAME-001 failed before the fix; GAME-001, GAME-002 and GAME-003 passed in all five browser projects |
+| UI-BUG-002 | P2            | Finale controls become enabled before the refreshed command snapshot is installed                    | Fixed locally during earlier work  | FIN-002 held-response regression; previous five-project verification                                |
+| UI-BUG-003 | P2            | Shared labels, muted text, notices and locked-capsule text have insufficient contrast                | Fixed locally during earlier work  | Axe checks on four participant screens; previous browser matrix                                     |
+| UI-BUG-004 | P2            | Session fields accept new edits during a save refresh, then discard them when controls rebuild       | Fixed locally                      | FLOW-005 desktop failure retained in local-draft-before.xml; pending-field regression in GAME-001   |
+| UI-BUG-005 | P2            | Mobile roster hidden heading escapes the table scroller, expanding the page and breaking Detail taps | Fixed locally                      | ROSTER-open passes in five browser projects; FLOW-002 passes with all actors on mobile Chromium     |
+| UI-BUG-006 | P2            | Editing an event leaves the current staff dashboard title/header stale                               | Fixed locally; verified            | EVENT-003 failed before the fix; full real journey verified the refreshed title                     |
+| UI-BUG-007 | P2            | A global narrow-screen rule hides participant and projector puzzle text                              | Fixed locally; verified            | Three-browser journey and FIN-003 reproduced hidden issued text                                     |
+| UI-BUG-008 | P2            | The agenda example referenced by the download and existing unit test was missing from tracked source | Existing sample included unchanged | The sample is required for a fresh checkout; browser download regression checks its CSV header      |
+| UI-INV-001 | Investigation | Original mobile roster coordinate mismatch                                                           | Resolved; confirmed as UI-BUG-005  | Root cause and regression evidence below                                                            |
+
+P2 denotes a functional or accessibility defect requiring a fix. Priorities are provisional engineering assessments, not release-owner decisions. Fixes have not been deployed or verified on physical devices.
+
+## UI-BUG-001: mission command refresh race
+
+Affected source: [StaffGamePanel](../src/features/game/StaffGamePanel.tsx). Regression: [mission control tests](../tests/ui/specs/administration/game-controls.smoke.spec.ts).
+
+Reproduction before the fix:
+
+1. Sign in as an event administrator and open Kegiatan > Misi & Lentera.
+2. Enter a reason and select Jeda permainan.
+3. Allow the save and cache invalidation to complete, but delay the subsequent snapshot refresh used to rebuild the controls.
+4. Observe that Jeda permainan is enabled while the controls still hold the previous game version.
+
+Expected: controls stay disabled until the reviewed snapshot is replaced. The next command uses the new version.
+
+Actual: the mutation stopped reporting pending before its asynchronous per-call success callback finished. The old controls became enabled and could send another command with an outdated version. This can cause an avoidable version-conflict error; duplicate scoring was not demonstrated by this defect.
+
+Fix: keep an explicit refresh-pending state through the post-save snapshot refresh and control replacement. Apply it to administrative, session, review and correction actions, and prevent manual refresh while a command is pending. Await the mutation promise directly so changing a team filter or mission tab cannot detach the completion callback and leave the controls stuck. Release the state on failure so the user can retry.
+
+Evidence retained locally:
+
+- `.local/ui-verification/game-controls-before.xml`: Chromium regression fails because the pause button is enabled during the held refresh.
+- `.local/ui-verification/game-controls-after.xml`: 10 passing checks, covering refresh timing and failed-save retry across Chromium, mobile Chromium, Firefox, WebKit and mobile WebKit.
+- GAME-001 checks that the next command uses version 2; GAME-002 checks that a failed command retains its reason and request identity on retry. GAME-003 changes the team filter while a command response is held, then checks that the refreshed controls become usable. Its initial failure is retained in `.local/ui-verification/game-navigation-before.xml`.
+
+## Earlier fixed defects
+
+UI-BUG-002 has the same asynchronous callback issue in [FinaleAdmin](../src/features/finale/FinaleAdmin.tsx). Its guard and FIN-002 regression were added in the previous implementation round.
+
+UI-BUG-003 was detected by axe. Shared text colors in [style.css](../src/style.css) and the locked capsule color in [finale.css](../src/features/finale/finale.css) were darkened. Accessibility coverage scans four representative participant screens; it does not establish accessibility of every route.
+
+## UI-BUG-004: editing during control replacement loses input
+
+FLOW-005 exposed this against the real local backend after the mission save lifecycle was hardened. Close Session 1, return to its tab while the post-save control refresh is pending, and enter a reopening reason. Before the fix, the field accepted the text while the action button was disabled. The refreshed control component then remounted with an empty reason, leaving the reopening action disabled. Expected behavior is to preserve accepted input or prevent edits until the form is ready.
+
+The session duration, location and reopening reason, plus administrative pause reason and care-task description, now stay disabled while the command/refresh is pending. This prevents accepting edits that the impending control replacement would discard. The team filter remains usable; GAME-003 covers that navigation case separately.
+
+Evidence: `.local/ui-verification/local-draft-before.xml` contains 17 passes and the desktop FLOW-005 failure. `.local/ui-verification/reopen-draft-before/` retains its trace and screenshots; [the administrator screenshot](../.local/ui-verification/reopen-draft-before/test-failed-3.png) shows the cleared reason. GAME-001 now asserts that the pause-reason input is disabled during a deliberately held post-save refresh. The complete backend rerun passed all 18 checks without adding arbitrary delays or bypassing the disabled reopening button. The final GAME regressions passed all 15 checks across five browser projects, including the held-refresh input assertion. Evidence: `local-current.xml` and `game-controls-final.xml`.
+
+## UI-BUG-005: mobile roster tap investigation resolved
+
+The original UI-INV-001 was reproduced with an isolated browser scene, both after restored-session entry and after password login. Normal touch taps failed; no forced input was used.
+
+The visually hidden Actions heading uses absolute positioning. With the table scroller positioned statically, its containing block was outside the scroller. On a 412-pixel mobile Chromium viewport, the hidden span remained at x=551.65625 with its right edge at 552.65625. The document layout/scroll width expanded to 553 pixels while the visual viewport stayed at 412. Scrolling to Detail then produced mismatched hit coordinates and other controls intercepted the tap. The table container itself fit the screen, which obscured the root cause in earlier diagnostics.
+
+Fix: establish the containing block with `position: relative` on `.table-scroll` in [staff.css](../src/features/staff/staff.css). The hidden heading now stays inside its scrolling region. Horizontal table scrolling and the screen-reader heading remain available; no root overflow masking, forced click or injected test CSS is used.
+
+| Mobile Chromium measurement                     | Before fix                 | After fix      |
+| ----------------------------------------------- | -------------------------- | -------------- |
+| Layout viewport width                           | 553 px                     | 412 px         |
+| Document client / visual viewport width         | 412 / 412 px               | 412 / 412 px   |
+| Visual viewport vertical offset after scrolling | 288 px                     | 0 px           |
+| Hidden heading containing block                 | Outside the table scroller | `table-scroll` |
+
+The ROSTER-open regressions assert matching layout/client widths and activate Detail with real touch input in mobile projects. Both entry paths passed across Chromium, mobile Chromium, Firefox, WebKit and mobile WebKit (10 checks). FLOW-002 now uses the selected device for every actor; its previous desktop-only team-management override has been removed. The live FLOW-002 and FLOW-006 checks passed on desktop Chromium, mobile Chromium and mobile WebKit. The full desktop/mobile Chromium backend run passed all 20 checks; the mobile WebKit run passed both targeted journeys. Physical-device verification remains a release gate, with a known CSS root cause and emulated regression coverage now established.
+
+Before-fix evidence: `.local/ui-verification/roster-before.xml`, `roster-before/` (tap failure traces), and `roster-layout-before/` (viewport JSON including the escaping heading). Initial passing evidence: `roster-open-after.xml` and `roster-live-chromium.xml`. Final evidence: `roster-cross-final.xml` (40 passed), `roster-default-full.xml` (200 passed), `roster-local-full.xml` (20 passed), and `roster-mobile-webkit.xml` (2 passed).
+
+## Test-only corrections
+
+- Earlier desktop WebKit focus failures came from opening dialogs with mouse clicks while expecting keyboard-focus restoration; triggers now use keyboard activation.
+- The first GAME-002 run expected a raw error code. The application displayed its friendly connection-error message correctly; the test now checks that message.
+
+These assertion corrections are not product bugs. Execution scope and remaining gates are tracked in [verification results](UI-AUTOMATION-VERIFICATION.md) and [coverage](UI-AUTOMATION-COVERAGE.md).
+
+## Interrupted multi-browser run
+
+The earlier 460-check matrix finished with 455 passes and five mobile WebKit failures: CAP-001, MEM-001, MEM-002, DIS-001 and DIS-002. The run spanned a roughly three-hour interruption; four failed cases remained open for approximately 2.8-2.9 hours. Error reports show a navigation peer error and test/context teardown timeouts. All five passed unchanged in a targeted rerun in 14.6 seconds.
+
+This does not demonstrate a new application defect or establish a clean full run. Preserve the interruption evidence and investigate if these failures recur during an uninterrupted run. Original reports/traces are in `.local/ui-verification/cross-interrupted/` and `cross-current.xml`; the unchanged rerun is in `cross-current-recheck.xml`. These local artifacts are ignored by Git.
+
+## UI-BUG-006: event edits leave the staff header stale
+
+After editing the current event name, the managed-event list updated while the dashboard heading and staff header retained the old name. EVENT-003 reproduced the failure with a successful save. EventConsole invalidated public event queries but omitted the separate staff-event query. The save now invalidates staff-event data as well. The real three-browser journey also edits the event at its ending and checks the updated dashboard title. Before-fix evidence: `.local/ui-verification/event-title-before.xml` and `event-title-before/`.
+
+## UI-BUG-007: puzzle text is hidden in narrow windows
+
+The full journey reached five approvals and 190 points, then the participant received a puzzle fragment whose blockquote existed in the DOM but was hidden at 620 pixels wide. A legacy mobile rule in style.css hid all blockquotes, including participant fragments and completed projector puzzle solutions. It now hides only quotes inside the landing-page story. FIN-003 and FIN-004 check both views at narrow width; the full three-browser journey checks actual fragment issuance. Before-fix evidence: `.local/ui-verification/journey-fragment-before.xml`, `journey-fragment-before/` (screenshots and three actor traces), and `puzzle-hidden-before.xml`.
+
+## UI-BUG-008: required agenda example was untracked
+
+The existing application download link and AgendaEditor unit test both reference `public/templates/susunan-acara-mabit-depok.csv`, but Git did not track that file. Local tests passed because the existing sample was present in the workspace; a fresh checkout would miss the download asset and the unit-test input. The existing 21-activity sample is included unchanged with the fixes. AGENDA-001 now also downloads the actual example and checks its filename, successful transfer and CSV header. The sample uses a valid UTF-8 BOM, which the test accepts and the existing importer already handles. Other unrelated files remain outside these commits.
+
+## Latest verification
+
+The full three-browser local event passed headless (zero playback delay, 3.6 minutes) and in three visible windows (150 ms action delay, 500 ms stage pause, 5000 ms final hold, 4.7 minutes). The twelve new browser cases passed all 60 checks across five projects. The complete default browser run passed 224 checks, and the existing Vitest suite passed all 224 tests in 42 files. The later sample-download assertion is verified separately across all five projects; its first assertion incorrectly excluded a valid UTF-8 BOM and was corrected without modifying the sample. See the verification report for retained evidence.
