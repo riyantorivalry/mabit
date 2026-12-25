@@ -2,7 +2,7 @@
 
 The suite uses real application routes and a production frontend build. Browser integration tests control Supabase responses; local end-to-end tests use actual Supabase transactions and assert persisted effects.
 
-- [Three-browser full journey](UI-AUTOMATION-JOURNEY.md): registration to scheduled finish with adjustable playback speed.
+- [Multi-participant full journey](UI-AUTOMATION-JOURNEY.md): three participants, quiz and perkenalan rankings, admin and display, through scheduled finish with adjustable playback speed.
 - [Verification results](UI-AUTOMATION-VERIFICATION.md): executed checks and their limits.
 - [Bug report](UI-AUTOMATION-BUGS.md): confirmed defects, fixes and unresolved investigations.
 - [Scenario catalogue](UI-AUTOMATION-CATALOG.md): generated test inventory with source links.

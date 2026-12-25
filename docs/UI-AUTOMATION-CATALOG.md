@@ -126,6 +126,6 @@ Generated with npm run ui:catalog. Each row is a discovered scenario; the test s
 | FLOW-004 @P0 revision preserves answers and correction appends a ledger delta | Local backend | [missions/revision.local.spec.ts:9](../tests/ui/specs/missions/revision.local.spec.ts) |
 | CON-002 @P0 two browser registrations compete for the final place | Local backend | [registration/capacity.local.spec.ts:4](../tests/ui/specs/registration/capacity.local.spec.ts) |
 | FLOW-001 @P0 register, recover in another browser, and confirm attendance | Local backend | [registration/critical.local.spec.ts:4](../tests/ui/specs/registration/critical.local.spec.ts) |
-| JOURNEY-001 fresh registration to finished event with participant, admin and display browsers | Three-browser local journey | [journey/full-event.journey.spec.ts:14](../tests/ui/specs/journey/full-event.journey.spec.ts) |
+| JOURNEY-001 three participants complete registration, missions, quiz, perkenalan rankings and the event finale with admin and display browsers | Full event local journey | [journey/full-event.journey.spec.ts:15](../tests/ui/specs/journey/full-event.journey.spec.ts) |
 
 Total distinct scenarios: 123.

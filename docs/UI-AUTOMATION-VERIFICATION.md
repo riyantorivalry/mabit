@@ -1,13 +1,14 @@
-# UI automation verification - 25 December 2026
+# UI automation verification - 26 December 2026
 
 ## Results
 
 | Check                                            | Result                                                                                                                          |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| Scenario discovery                               | 123 distinct scenarios: 112 browser integration scenarios, 10 local-backend scenarios and 1 full three-browser local journey    |
+| Scenario discovery                               | 123 distinct scenarios: 112 browser integration scenarios, 10 local-backend scenarios and 1 multi-participant local journey    |
+| Expanded three-participant journey               | Passed headless (6.7 minutes); final paced visible run passed (9.8 minutes): 150 ms actions, 500 ms stages, 5000 ms hold |
 | New browser scenarios across five projects       | 60 passed: 12 event/agenda/feedback/phone-login/puzzle cases across five projects                                               |
 | Full default browser suite                       | 224 passed in one full run (5.7 minutes): 112 scenarios on desktop/mobile Chromium                                              |
-| Full three-browser journey                       | Passed headless at zero delay (3.6 minutes) and headed with 150 ms action delay, 500 ms stage pause, 5000 ms hold (4.7 minutes) |
+| Previous one-participant journey                 | Passed headless at zero delay (3.6 minutes) and headed with 150 ms action delay, 500 ms stage pause, 5000 ms hold (4.7 minutes) |
 | Final local-backend suite                        | Previous full run: 20 passed (3.9 minutes); latest event lifecycle verified by both real three-browser journey runs             |
 | Real mobile WebKit backend checks                | 2 passed: FLOW-002 assignment/submission/approval and FLOW-006 operator replacement with delayed-submission rejection           |
 | Existing Vitest suite                            | 224 passed across 42 files in the final serial run (288.7 seconds); latest staff subset also passed all 16 checks               |
@@ -15,7 +16,21 @@
 | Repository lint/types/format/local-script checks | Passed in the final verification pass                                                                                           |
 | Real devices, hosted deployment and hosted CI    | Not executed or observed in this workspace                                                                                      |
 
-## Latest continuation: full event journey and administration
+## Three-participant continuation: quiz and perkenalan
+
+The extended JOURNEY-001 passed against local Supabase headless at zero action/stage delay (6.7 minutes). After reducing browser overhead, the final visible run passed with 150 ms action delay, 500 ms stage pauses and a 5000 ms final hold (9.8 minutes). The final harness uses three Chromium processes and five isolated contexts: three participants share the participant browser process, while Admin and Display each have their own process. Three unique participant accounts register through the UI, save separate tickets, check in, join one team, appear on the first mission's attendance checklist and download separate keepsake cards. All three see activities close when the actual scheduled deadline passes. The original five mission approvals still produce five ledger entries and 190 Lentera, explicitly checked again after quiz scoring.
+
+Each participant answers three real timed questions from a published seeded theme. Staff-bank reads identify expected answer text; all answering uses the participant UI and respects server-randomized ordering. Deliberately different correct-answer totals produce quiz ranks of 30, 20 and 10 points. The journey verifies all nine stored answers and the live/final quiz ranking on the projector.
+
+Perkenalan uses shared friend codes and consenting introductions, including origin, hobby, likes and dislikes. Persisted personal notes and counts of 2, 1 and 0 are checked after reload. A repeated introduction leaves the count unchanged; the zero-count participant is absent from ranking rows. Both participant and admin rankings are checked before and after final announcement. Hiding rankings removes the quiz rows from the display and introduction rows from participant views. Announcement freezes both rankings, closes new entries and quiz answers, and opens quiz feedback.
+
+The first ranking test incorrectly expected the projector to stay on its quiz screen after hiding results; the application intentionally returns to automatic event view on ranking-state changes. The harness now checks that behavior and explicitly selects quiz view after announcement. Some local Edge registration calls exceeded the old 15-second ticket assertion; the harness now waits up to 60 seconds for the actual registration response and checks its HTTP status before checking the ticket. This wait does not retry registrations or bypass application limits.
+
+[UI-INV-002](UI-AUTOMATION-BUGS.md#ui-inv-002-local-registration-returns-http-546-during-the-expanded-journey) records intermittent local Edge CPU-limit termination with HTTP 546 in paced runs. A tested `oneshot` worker policy did not resolve it and was reverted. The final paced run with three browser processes passed, but the runtime cause remains open; no production application defect or runtime fix is claimed.
+
+HTML/JUnit evidence is retained under `.local/ui-verification/`: `journey-three-participants-headless-report/`, `journey-three-participants-headless.xml`, `journey-three-participants-headed-report/` and `journey-three-participants-headed.xml`. The headless evidence used the earlier five-process arrangement; the final paced evidence verifies the three-process/five-context arrangement. UI type/format checks and 123-scenario catalogue discovery passed. Earlier full component/browser-suite results below predate this extension; production application code is unchanged by this continuation.
+
+## Previous continuation: full event journey and administration
 
 [JOURNEY-001](UI-AUTOMATION-JOURNEY.md) opens three independent Chromium browsers, each with its own context and actor credentials. Both fast headless and paced visible runs passed from UI registration through actual scheduled event closure. The OS also showed three headed windows titled Participant, Admin and Display during the visible run. All five approvals produced exactly five score entries and 190 points; the display updated after every approval, the participant claimed the fragment, the admin published keepsakes, the participant downloaded a card, and the final persisted event status was finished with registration closed.
 

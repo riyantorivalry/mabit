@@ -8,7 +8,7 @@ const cases = [];
 for (const layer of [
   'Browser integration',
   'Local backend',
-  'Three-browser local journey',
+  'Full event local journey',
 ]) {
   const local = layer !== 'Browser integration';
   const result = spawnSync(
@@ -18,7 +18,7 @@ for (const layer of [
       'test',
       '--list',
       '--reporter=json',
-      ...(layer === 'Three-browser local journey'
+      ...(layer === 'Full event local journey'
         ? ['--config', 'playwright.journey.config.ts']
         : []),
     ],

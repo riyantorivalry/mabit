@@ -24,7 +24,5 @@ export default defineConfig({
     ['html', { outputFolder: 'playwright-report/journey', open: 'never' }],
     ['junit', { outputFile: 'test-results/journey.xml' }],
   ],
-  projects: [
-    { name: 'three-browser-journey', use: { browserName: 'chromium' } },
-  ],
+  projects: [{ name: 'full-event-journey', use: { browserName: 'chromium' } }],
 });

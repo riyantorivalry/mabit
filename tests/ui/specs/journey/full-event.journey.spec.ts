@@ -10,8 +10,9 @@ import { RegistrationPage } from '../../pages/registration.page';
 import { loginStaff } from '../../pages/staff.page';
 import { loadGame } from '../../../../src/features/game/api';
 import { checked } from '../../../../scripts/local-runtime.mjs';
+import { runSocialQuizJourney } from '../../support/social-quiz-journey';
 
-test('JOURNEY-001 fresh registration to finished event with participant, admin and display browsers', async ({
+test('JOURNEY-001 three participants complete registration, missions, quiz, perkenalan rankings and the event finale with admin and display browsers', async ({
   event,
 }, testInfo) => {
   const headed = process.env.UI_JOURNEY_HEADED !== '0';
@@ -66,19 +67,28 @@ test('JOURNEY-001 fresh registration to finished event with participant, admin a
     });
   }
   try {
-    for (const [index, role] of ['Participant', 'Admin', 'Display'].entries()) {
-      const browser = await chromium.launch({
-        headless: !headed,
-        slowMo,
-        args: [
-          `--window-position=${index * 640},0`,
-          '--window-size=640,900',
-          '--disable-background-timer-throttling',
-          '--disable-renderer-backgrounding',
-          '--disable-backgrounding-occluded-windows',
-        ],
-      });
-      browsers.push(browser);
+    for (const [index, role] of [
+      'Participant',
+      'Admin',
+      'Display',
+      'Participant-2',
+      'Participant-3',
+    ].entries()) {
+      const browser =
+        index > 2
+          ? browsers[0]
+          : await chromium.launch({
+              headless: !headed,
+              slowMo,
+              args: [
+                `--window-position=${(index % 3) * 480},${Math.floor(index / 3) * 180}`,
+                '--window-size=640,900',
+                '--disable-background-timer-throttling',
+                '--disable-renderer-backgrounding',
+                '--disable-backgrounding-occluded-windows',
+              ],
+            });
+      if (index < 3) browsers.push(browser);
       const context = await browser.newContext({
         baseURL: String(testInfo.project.use.baseURL),
         viewport: { width: 620, height: 780 },
@@ -101,20 +111,34 @@ test('JOURNEY-001 fresh registration to finished event with participant, admin a
       actors.push({ role, context, page });
     }
     expect(new Set(browsers).size).toBe(3);
+    expect(new Set(actors.map((actor) => actor.context)).size).toBe(5);
     const [participant, admin, display] = actors.map((actor) => actor.page);
-    participant.on('response', async (response) => {
-      if (response.url().includes('/auth/v1/signup') && response.ok()) {
-        const data = await response.json();
-        if (data.user?.id) event.authUserIds.add(data.user.id);
-      }
-    });
-    let recoveryCode = '',
-      participantId = '',
+    const participants = [participant, actors[3].page, actors[4].page].map(
+      (page, index) => ({
+        page,
+        name: index
+          ? `Peserta UI Tambahan ${index + 1}`
+          : 'Peserta UI Otomatis',
+        nickname: index ? `Sahabat UI ${index + 1}` : 'Sahabat UI',
+        phone: `08123456789${index}`,
+        id: '',
+        code: '',
+      }),
+    );
+    for (const { page } of participants)
+      page.on('response', async (response) => {
+        if (response.url().includes('/auth/v1/signup') && response.ok()) {
+          const data = await response.json();
+          if (data.user?.id) event.authUserIds.add(data.user.id);
+        }
+      });
+    let participantId = '',
       teamId = '';
     await phase(
-      'Open the fresh event in all three browser windows',
+      'Open the fresh event in all five browser windows',
       async () => {
-        await participant.goto('/e/' + event.slug);
+        for (const { page } of participants)
+          await page.goto('/e/' + event.slug);
         await loginStaff(admin, event.slug, event);
         await display.goto('/e/' + event.slug + '/display');
         await display.getByLabel('Email', { exact: true }).fill(displayEmail);
@@ -140,68 +164,90 @@ test('JOURNEY-001 fresh registration to finished event with participant, admin a
       },
     );
     await phase(
-      'Participant registers and downloads the personal ticket',
+      'Three participants register and download their personal tickets',
       async () => {
-        await participant.bringToFront();
-        const registration = new RegistrationPage(participant);
-        await registration.open(event.slug);
-        await registration.fill();
-        await registration.review();
-        await registration.confirm();
-        await expect(participant.locator('.recovery-box code')).toBeVisible();
-        recoveryCode = (
-          await participant.locator('.recovery-box code').innerText()
-        ).trim();
-        const ticket = participant.waitForEvent('download');
-        await participant
-          .getByRole('button', { name: /Simpan tiket & kode peserta/ })
-          .click();
-        await (
-          await ticket
-        ).saveAs(testInfo.outputPath('participant-ticket.txt'));
-        const record = checked(
-          await event.runtime.admin
-            .from('participants')
-            .select('id,status')
-            .eq('event_id', event.id)
-            .single(),
-          'Registered journey participant',
-        );
-        participantId = record.id;
-        expect(record.status).toBe('registered');
+        for (const person of participants) {
+          const { page: participant } = person;
+          await participant.bringToFront();
+          const registration = new RegistrationPage(participant);
+          await registration.open(event.slug);
+          await registration.fill(person.phone);
+          await participant.getByLabel(/Nama lengkap/).fill(person.name);
+          await participant.getByLabel(/Nama panggilan/).fill(person.nickname);
+          await registration.review();
+          const registered = participant.waitForResponse(
+            (response) =>
+              response.url().includes('/functions/v1/registration') &&
+              response.request().method() === 'POST',
+            { timeout: 60000 },
+          );
+          await registration.confirm();
+          const response = await registered;
+          expect(response.ok(), `Registration HTTP ${response.status()}`).toBe(
+            true,
+          );
+          await expect(participant.locator('.recovery-box code')).toBeVisible();
+          person.code = (
+            await participant.locator('.recovery-box code').innerText()
+          ).trim();
+          const ticket = participant.waitForEvent('download');
+          await participant
+            .getByRole('button', { name: /Simpan tiket & kode peserta/ })
+            .click();
+          await (
+            await ticket
+          ).saveAs(testInfo.outputPath(`${person.nickname}-ticket.txt`));
+          const record = checked(
+            await event.runtime.admin
+              .from('participants')
+              .select('id,status')
+              .eq('event_id', event.id)
+              .eq('nickname', person.nickname)
+              .single(),
+            'Registered journey participant',
+          );
+          person.id = record.id;
+          expect(record.status).toBe('registered');
+        }
+        participantId = participants[0].id;
+        expect(new Set(participants.map((person) => person.id)).size).toBe(3);
+        expect(new Set(participants.map((person) => person.code)).size).toBe(3);
       },
     );
     await phase('Admin previews the ticket and confirms check-in', async () => {
-      await admin.bringToFront();
-      await admin
-        .getByRole('button', { name: 'Check-in', exact: true })
-        .click();
-      await admin.getByLabel(/Atau ketik kode peserta/).fill(recoveryCode);
-      await admin
-        .getByRole('button', { name: 'Cek tiket', exact: true })
-        .click();
-      await expect(
-        admin.getByRole('heading', {
-          name: 'Peserta UI Otomatis',
-          exact: true,
-        }),
-      ).toBeVisible();
-      await admin
-        .getByRole('button', { name: 'Tandai sudah hadir', exact: true })
-        .click();
-      await expect(
-        admin.getByText('SUDAH TERCATAT HADIR', { exact: true }),
-      ).toBeVisible();
-      await participant.reload();
-      await expect(
-        participant.getByRole('heading', {
-          name: 'Selamat datang, Sahabat UI!',
-          exact: true,
-        }),
-      ).toBeVisible();
+      for (const person of participants) {
+        const { page: participant } = person;
+        await admin.bringToFront();
+        await admin
+          .getByRole('button', { name: 'Check-in', exact: true })
+          .click();
+        await admin.getByLabel(/Atau ketik kode peserta/).fill(person.code);
+        await admin
+          .getByRole('button', { name: 'Cek tiket', exact: true })
+          .click();
+        await expect(
+          admin.getByRole('heading', {
+            name: person.name,
+            exact: true,
+          }),
+        ).toBeVisible();
+        await admin
+          .getByRole('button', { name: 'Tandai sudah hadir', exact: true })
+          .click();
+        await expect(
+          admin.getByText('SUDAH TERCATAT HADIR', { exact: true }),
+        ).toBeVisible();
+        await participant.reload();
+        await expect(
+          participant.getByRole('heading', {
+            name: `Selamat datang, ${person.nickname}!`,
+            exact: true,
+          }),
+        ).toBeVisible();
+      }
     });
     await phase(
-      'Admin creates teams, assigns the participant and selects the operator',
+      'Admin creates teams, assigns all three participants and selects one operator',
       async () => {
         await admin.bringToFront();
         await admin
@@ -226,23 +272,25 @@ test('JOURNEY-001 fresh registration to finished event with participant, admin a
         )!;
         teamId = team.id;
         await admin.reload();
-        await admin
-          .getByRole('row')
-          .filter({ hasText: 'Peserta UI Otomatis' })
-          .getByRole('button', { name: 'Detail', exact: true })
-          .click();
-        dialog = admin.getByRole('dialog', {
-          name: 'Detail peserta',
-          exact: true,
-        });
-        await dialog.getByLabel('Kelompok sahabat').selectOption(teamId);
-        await dialog
-          .getByLabel('Kenapa masuk atau pindah kelompok ini?')
-          .fill('Penempatan peserta perjalanan lengkap');
-        await dialog
-          .getByRole('button', { name: 'Tempatkan peserta', exact: true })
-          .click();
-        await expect(dialog).not.toBeVisible();
+        for (const person of participants) {
+          await admin
+            .getByRole('row')
+            .filter({ hasText: person.name })
+            .getByRole('button', { name: 'Detail', exact: true })
+            .click();
+          dialog = admin.getByRole('dialog', {
+            name: 'Detail peserta',
+            exact: true,
+          });
+          await dialog.getByLabel('Kelompok sahabat').selectOption(teamId);
+          await dialog
+            .getByLabel('Kenapa masuk atau pindah kelompok ini?')
+            .fill('Penempatan peserta perjalanan lengkap');
+          await dialog
+            .getByRole('button', { name: 'Tempatkan peserta', exact: true })
+            .click();
+          await expect(dialog).not.toBeVisible();
+        }
         const nav = admin.getByRole('navigation', { name: 'Menu panitia' });
         await nav
           .getByRole('button', { name: 'Kegiatan', exact: true })
@@ -334,9 +382,10 @@ test('JOURNEY-001 fresh registration to finished event with participant, admin a
               await participant
                 .getByLabel('Kesamaan ' + (index + 1), { exact: true })
                 .fill(answer);
-            await participant
-              .getByRole('checkbox', { name: 'Sahabat UI', exact: true })
-              .check();
+            for (const person of participants)
+              await participant
+                .getByRole('checkbox', { name: person.nickname, exact: true })
+                .check();
           } else {
             if (code === 5) {
               const task = (await game()).tasks.find((t) => !t.assignmentId)!;
@@ -446,6 +495,17 @@ test('JOURNEY-001 fresh registration to finished event with participant, admin a
       );
     }
     expect(total).toBe(190);
+    await runSocialQuizJourney({
+      participants,
+      admin,
+      display,
+      event,
+      staff,
+      phase,
+    });
+    expect((await game()).total, 'Quiz points stay separate from Lentera').toBe(
+      total,
+    );
     await phase(
       'Participant receives the puzzle fragment and admin publishes the keepsakes',
       async () => {
@@ -510,13 +570,17 @@ test('JOURNEY-001 fresh registration to finished event with participant, admin a
         await expect(display.locator('.projection-card-message')).toContainText(
           message,
         );
-        await participant.bringToFront();
-        await participant.goto('/e/' + event.slug + '/capsule');
-        const card = participant.waitForEvent('download');
-        await participant
-          .getByRole('button', { name: 'Unduh kartu kenangan', exact: true })
-          .click();
-        await (await card).saveAs(testInfo.outputPath('participant-card.png'));
+        for (const person of participants) {
+          await person.page.bringToFront();
+          await person.page.goto('/e/' + event.slug + '/capsule');
+          const card = person.page.waitForEvent('download');
+          await person.page
+            .getByRole('button', { name: 'Unduh kartu kenangan', exact: true })
+            .click();
+          await (
+            await card
+          ).saveAs(testInfo.outputPath(`${person.nickname}-card.png`));
+        }
         expect(
           checked(
             await event.runtime.admin
@@ -525,7 +589,11 @@ test('JOURNEY-001 fresh registration to finished event with participant, admin a
               .eq('event_id', event.id),
             'Journey awards',
           ),
-        ).toMatchObject([{ participant_id: participantId }]);
+        ).toEqual(
+          expect.arrayContaining(
+            participants.map((person) => ({ participant_id: person.id })),
+          ),
+        );
       },
     );
     await phase(
@@ -611,6 +679,15 @@ test('JOURNEY-001 fresh registration to finished event with participant, admin a
           }),
         ).toBeVisible();
         expect((await game()).ledger).toHaveLength(5);
+        for (const person of participants.slice(1)) {
+          await person.page.goto('/e/' + event.slug + '/game');
+          await expect(
+            person.page.getByRole('heading', {
+              name: 'Acara sudah usai',
+              exact: true,
+            }),
+          ).toBeVisible();
+        }
       },
     );
     if (hold) await delay(hold);
