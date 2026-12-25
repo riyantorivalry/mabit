@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createRegistrationAdmin } from './admin.ts';
 import { z } from 'zod';
 import { registrationRequestSchema } from '../../../shared/registration.ts';
 import {
@@ -42,10 +42,9 @@ Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') return fail('METHOD_NOT_ALLOWED', 405);
   try {
     const url = Deno.env.get('SUPABASE_URL')!;
-    const admin = createClient(
+    const admin = createRegistrationAdmin(
       url,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-      { auth: { persistSession: false } },
     );
     const bearer = req.headers.get('authorization')?.replace(/^Bearer /i, '');
     if (!bearer) return fail('UNAUTHORIZED', 401);
