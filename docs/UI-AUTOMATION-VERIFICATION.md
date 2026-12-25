@@ -1,0 +1,84 @@
+# UI automation verification - 25 December 2026
+
+## Results
+
+| Check                                            | Result                                                                                                                          |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Scenario discovery                               | 123 distinct scenarios: 112 browser integration scenarios, 10 local-backend scenarios and 1 full three-browser local journey    |
+| New browser scenarios across five projects       | 60 passed: 12 event/agenda/feedback/phone-login/puzzle cases across five projects                                               |
+| Full default browser suite                       | 224 passed in one full run (5.7 minutes): 112 scenarios on desktop/mobile Chromium                                              |
+| Full three-browser journey                       | Passed headless at zero delay (3.6 minutes) and headed with 150 ms action delay, 500 ms stage pause, 5000 ms hold (4.7 minutes) |
+| Final local-backend suite                        | Previous full run: 20 passed (3.9 minutes); latest event lifecycle verified by both real three-browser journey runs             |
+| Real mobile WebKit backend checks                | 2 passed: FLOW-002 assignment/submission/approval and FLOW-006 operator replacement with delayed-submission rejection           |
+| Existing Vitest suite                            | 224 passed across 42 files in the final serial run (288.7 seconds); latest staff subset also passed all 16 checks               |
+| UI type/format checks                            | Passed                                                                                                                          |
+| Repository lint/types/format/local-script checks | Passed in the final verification pass                                                                                           |
+| Real devices, hosted deployment and hosted CI    | Not executed or observed in this workspace                                                                                      |
+
+## Latest continuation: full event journey and administration
+
+[JOURNEY-001](UI-AUTOMATION-JOURNEY.md) opens three independent Chromium browsers, each with its own context and actor credentials. Both fast headless and paced visible runs passed from UI registration through actual scheduled event closure. The OS also showed three headed windows titled Participant, Admin and Display during the visible run. All five approvals produced exactly five score entries and 190 points; the display updated after every approval, the participant claimed the fragment, the admin published keepsakes, the participant downloaded a card, and the final persisted event status was finished with registration closed.
+
+The runner accepts action speed, stage delay and final hold options. Negative/excessive speed arguments were rejected before browser launch. Each major stage attaches all three screenshots. Downloads remain in test-results/journey, with per-actor traces on failure. The journey does not reset existing local data. Startup tracing initially duplicated the runner's automatic tracing; the journey configuration now explicitly lets its three actor contexts own their traces. This was a harness correction, not a product defect.
+
+Added EVENT-003 through EVENT-007 (current-event editing/header refresh, version conflict, slug-confirmed deletion/cancellation, archived read-only controls and clipboard fallback), AGENDA-001/002 (CSV draft review/save and invalid/oversized file preservation), FEED-ADMIN-001/002 (pending pagination/review and edited-feedback conflicts), AUTH-002 (phone normalization/retry), and FIN-003/004 (narrow participant/projector puzzle visibility). All 60 new case/project checks passed across Chromium, mobile Chromium, Firefox, WebKit and mobile WebKit. The phone/admin content cases use controlled responses; the full journey uses actual local Supabase.
+
+Two product defects were confirmed and fixed: UI-BUG-006 stale staff event metadata after an edit, and UI-BUG-007 hidden puzzle blockquotes on narrow screens. The latter was found by the full real journey at its 620-pixel window width. See [the bug report](UI-AUTOMATION-BUGS.md) for before-fix evidence. The final default browser suite passed all 224 checks in 5.7 minutes, and all 224 existing Vitest tests passed across 42 files in 288.7 seconds. Repository checks and UI type/format checks passed.
+
+Latest evidence: `.local/ui-verification/event-title-before.xml`, `event-title-before/`, `puzzle-hidden-before.xml`, `journey-fragment-before.xml`, `journey-fragment-before/`, `journey-headless.xml`, `journey-headed.xml`, `journey-headless-report/`, `journey-headed-report/`, `content-chromium.xml` (12 passed), and `content-cross-final.xml` (60 passed). The complete browser evidence is `content-default-full.xml` (224 passed). After that full run, AGENDA-001 was extended to verify the actual example download; all five targeted project checks passed (`content-sample-final.xml`, 27.6 seconds). The first download assertion excluded a valid UTF-8 BOM; the corrected assertion accepts it without changing the existing sample. The required sample is now included in the fixes so a clean checkout has the asset used by the application and existing unit test. Reports are ignored by Git. Complete journey HTML reports are retained in the two named .local folders, so regular suite runs do not erase this evidence.
+
+## Previous continuation: mobile roster and team scenarios
+
+The mobile roster investigation is resolved as UI-BUG-005. The hidden Actions heading escaped the static table scroller and expanded the document layout viewport. Establishing a containing block with `position: relative` keeps it inside the horizontal scroller. Before the fix, Chromium reported layout width 553, visual width 412 and visual offsetTop 288. After the fix, layout/client/visual widths are all 412 and offsetTop is 0; the heading's containing block is `table-scroll`. ROSTER-open tests use normal touch taps in mobile projects and cover both session restoration and password login. No forced input, root overflow masking or injected test style is used.
+
+Added eight browser cases: two roster entry/tap cases, paginated search/filter selection reset, deactivate/reactivate confirmation, full-team restriction with assignment/removal, roster conflict/review, cancellable automatic allocation, and group-creation validation/duplicate recovery. These passed all 40 checks across five projects. These controlled-response tests establish UI behavior; they do not prove backend transaction rules.
+
+Added FLOW-006 against actual Supabase: register/check in a late arrival, assign that participant to an active team, replace the operator through the UI while the former operator's submission is held, verify the old submission is rejected and stores no answer/score, then submit and approve as the replacement, asserting one submission, one review and one 30-point ledger entry. FLOW-002 now uses the selected device for every actor. Both flows passed desktop/mobile Chromium, and the complete expanded local suite passed all 20 checks in 3.9 minutes. Both real FLOW-002 and FLOW-006 journeys also passed on mobile WebKit (2 passed in 1.3 minutes); see `roster-mobile-webkit.xml`.
+
+Latest evidence: `.local/ui-verification/roster-before.xml`, `roster-before/`, `roster-layout-before/`, `roster-open-after.xml`, `roster-after/`, `roster-cross-final.xml` (40 passed), and `roster-live-chromium.xml` (4 passed). The complete default browser suite then passed all 200 checks in 4.8 minutes; evidence is `roster-default-full.xml` and the retained `.local/ui-verification/roster-default-report/` HTML report. The expanded backend evidence is `roster-local-full.xml` (20 passed) and the retained `.local/ui-verification/roster-local-report/` HTML report. The generated catalogue lists 110 scenarios. The 40-case new-scenario matrix overlaps the default suite; it is not a separate count of distinct scenarios. A full five-project run of all 100 browser scenarios was not performed in this continuation. The final viewport/tap regression recheck passed all 10 entry-path/project checks in 38.2 seconds (`roster-viewport-final.xml`), using document-width assertions that allow legitimate desktop scrollbar gutters. Physical-device verification remains pending.
+
+## Earlier continuation: mission controls
+
+Added GAME-001 (held control refresh and next-command version), GAME-002 (failed-save retry identity), GAME-003 (filter change during save), and FLOW-005 (session reopening, draft restoration and lost submission/approval response recovery). Mission controls now remain pending through the refreshed snapshot and await the command promise independently of observer resets. Reproduction and status are in [the bug report](UI-AUTOMATION-BUGS.md).
+
+The broad 460-check browser run, before the final pending-field guard, spanned a roughly three-hour interruption and ended with 455 passes and five mobile WebKit errors. CAP-001, MEM-001, MEM-002, DIS-001 and DIS-002 then passed unchanged on a targeted rerun (5 passed in 14.6 seconds). The original errors were navigation/timeout/teardown errors; four cases remained open for approximately 2.8-2.9 hours. No application defect has been confirmed from those errors. The live backend run then exposed input loss during control replacement (UI-BUG-004). After disabling the pending editing fields, the complete backend suite passed all 18 checks. An uninterrupted full green five-project browser matrix is still required; do not erase or conceal the original failures.
+
+Latest evidence under `.local/ui-verification/`: `cross-current.xml`, `cross-current-recheck.xml`, `cross-interrupted/` (failure traces/screenshots), `game-controls-before.xml`, `game-controls-after.xml`, `game-navigation-before.xml`, and `reopen-after.xml`, `local-draft-before.xml`, `reopen-draft-before/`, and `local-current.xml` (18 passed). The latest complete backend HTML report is retained at `.local/ui-verification/local-current-report/`. After the final pending-field guard, all three GAME regressions passed again in all five browser projects (15 passed in 56.2 seconds); see `game-controls-final.xml`. The broad matrix was not repeated after this final field-state change. Repository checks, UI type/format checks and the game Vitest subset passed after the final implementation.
+
+## Earlier browser run provenance
+
+The initial full matrix executed 440 checks for the first 88 browser scenarios: 438 passed and two desktop WebKit focus assertions failed. Those tests opened dialogs using mouse clicks while asserting keyboard-focus restoration. Their triggers were changed to explicit keyboard activation.
+
+A targeted recheck of those scenarios and the WIB conversion scenario passed all 15 checks across five projects. A later regression test for finale refresh timing was added, and both finale scenarios passed all 10 checks across five projects.
+
+The 445 passing latest results are a consolidation of those runs, **not a claim that one final full matrix run was entirely green**. The five-consecutive-clean-hosted-CI completion gate remains open.
+
+Local raw evidence is retained under .local/ui-verification/:
+
+- cross-initial.xml
+- cross-recheck.xml
+- finale-cross.xml
+- cross-summary.json
+- local-final.xml
+
+Reports and local verification artifacts are ignored by Git.
+
+## Product fixes and test corrections
+
+- Darkened shared labels, muted text, notices and locked-capsule text after axe detected insufficient contrast. The four scanned participant screens passed in the browser matrix.
+- Kept finale controls disabled until their refreshed reviewed snapshot is ready. A held-response test checks the disabled interval and the next command's version.
+- Ignored browser report/result directories in the Vite watcher.
+- Corrected cached-roster setup, select-control locators and keyboard-focus triggers in the tests.
+- Formatted an existing session-scoring test without changing its assertions, allowing repository formatting checks to pass.
+
+## Device scope and known gap
+
+FLOW-002 now uses the selected device for every actor. The original emulated mobile roster failure is fixed and covered by touch/viewport regressions. Physical Android/iPhone roster behavior is still pending release-device verification.
+
+The final successful local suite includes real registration/recovery/check-in, manual team and operator/reviewer assignment, all five mission submissions and approvals, 190-point scoring, puzzle/capsule publication, revision/resubmission, correction deltas, unauthorized roster denial, concurrent reviews, concurrent final-seat registration, reopening with draft restoration, and recovery from lost submission/approval responses without duplicate scoring.
+
+Development processes started for verification were stopped after the backend checks. Restart the existing local services before rerunning backend browser tests.
+
+## Remaining completion criteria
+
+See [coverage and remaining work](UI-AUTOMATION-COVERAGE.md) and the [release/device checklist](UI-AUTOMATION-RELEASE-CHECKLIST.md). Additional browser permutations, physical-device and assistive-technology results, approved visual baselines, authorized staging/push interoperability, named release owners and five clean hosted CI runs are still outstanding.
