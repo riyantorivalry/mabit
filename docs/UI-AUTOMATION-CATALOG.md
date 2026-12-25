@@ -95,6 +95,13 @@ Generated with npm run ui:catalog. Each row is a discovered scenario; the test s
 | INV-0 unavailable invitation fails safely | Browser integration | [navigation/routes.smoke.spec.ts:78](../tests/ui/specs/navigation/routes.smoke.spec.ts) |
 | INV-8 unavailable invitation fails safely | Browser integration | [navigation/routes.smoke.spec.ts:78](../tests/ui/specs/navigation/routes.smoke.spec.ts) |
 | INV-65 unavailable invitation fails safely | Browser integration | [navigation/routes.smoke.spec.ts:78](../tests/ui/specs/navigation/routes.smoke.spec.ts) |
+| QUIZADMIN-001 creates, publishes, edits and hides a bank question | Browser integration | [quizzes/admin.smoke.spec.ts:9](../tests/ui/specs/quizzes/admin.smoke.spec.ts) |
+| QUIZADMIN-002 rejects duplicate options and requires publication source and review | Browser integration | [quizzes/admin.smoke.spec.ts:72](../tests/ui/specs/quizzes/admin.smoke.spec.ts) |
+| QUIZADMIN-003 opened questions freeze their content while hiding remains available | Browser integration | [quizzes/admin.smoke.spec.ts:107](../tests/ui/specs/quizzes/admin.smoke.spec.ts) |
+| QUIZADMIN-004 fixed theme titles remain read-only while description and visibility can change | Browser integration | [quizzes/admin.smoke.spec.ts:140](../tests/ui/specs/quizzes/admin.smoke.spec.ts) |
+| REQADMIN-001 teacher selects exact questions, opens a draft and confirms closure | Browser integration | [quizzes/admin.smoke.spec.ts:171](../tests/ui/specs/quizzes/admin.smoke.spec.ts) |
+| REQADMIN-002 random selection enforces availability and preserves a failed draft for retry | Browser integration | [quizzes/admin.smoke.spec.ts:224](../tests/ui/specs/quizzes/admin.smoke.spec.ts) |
+| REQADMIN-003 final announcement disables new assessments and draft opening | Browser integration | [quizzes/admin.smoke.spec.ts:262](../tests/ui/specs/quizzes/admin.smoke.spec.ts) |
 | QUIZ-001 @P0 saves first option, hides feedback and waits for explicit next | Browser integration | [quizzes/quiz.smoke.spec.ts:2](../tests/ui/specs/quizzes/quiz.smoke.spec.ts) |
 | QUIZ-002 @P0 expired server deadline survives reload | Browser integration | [quizzes/quiz.smoke.spec.ts:33](../tests/ui/specs/quizzes/quiz.smoke.spec.ts) |
 | QUIZ-block-quiet @P0 blocks starting questions | Browser integration | [quizzes/quiz.smoke.spec.ts:62](../tests/ui/specs/quizzes/quiz.smoke.spec.ts) |
@@ -102,6 +109,8 @@ Generated with npm run ui:catalog. Each row is a discovered scenario; the test s
 | QUIZ-block-closed @P0 blocks starting questions | Browser integration | [quizzes/quiz.smoke.spec.ts:62](../tests/ui/specs/quizzes/quiz.smoke.spec.ts) |
 | QUIZ-003 @P0 read-only review reveals explanation without permitting answers | Browser integration | [quizzes/quiz.smoke.spec.ts:88](../tests/ui/specs/quizzes/quiz.smoke.spec.ts) |
 | REQ-001 empty required quiz shows an informative state | Browser integration | [quizzes/quiz.smoke.spec.ts:103](../tests/ui/specs/quizzes/quiz.smoke.spec.ts) |
+| REQ-003 @P0 failed first-question start can retry without reloading the page | Browser integration | [quizzes/required-recovery.smoke.spec.ts:4](../tests/ui/specs/quizzes/required-recovery.smoke.spec.ts) |
+| REQ-004 @P0 concurrent teacher closure rejects an in-flight answer without adding points | Browser integration | [quizzes/required-recovery.smoke.spec.ts:24](../tests/ui/specs/quizzes/required-recovery.smoke.spec.ts) |
 | REQ-002 @P0 persisted required quiz waits for explicit next and retains its score | Browser integration | [quizzes/required.smoke.spec.ts:2](../tests/ui/specs/quizzes/required.smoke.spec.ts) |
 | REG-status-false-false @P0 stores only enabled conditional values | Browser integration | [registration/conditional.smoke.spec.ts:5](../tests/ui/specs/registration/conditional.smoke.spec.ts) |
 | REG-status-false-true @P0 stores only enabled conditional values | Browser integration | [registration/conditional.smoke.spec.ts:5](../tests/ui/specs/registration/conditional.smoke.spec.ts) |
@@ -124,8 +133,10 @@ Generated with npm run ui:catalog. Each row is a discovered scenario; the test s
 | FLOW-006 @P0 operator replacement rejects a former operator delayed submission and scores the new operator once | Local backend | [missions/operator.local.spec.ts:10](../tests/ui/specs/missions/operator.local.spec.ts) |
 | FLOW-005 @P0 reopening a session preserves drafts and lost save responses do not duplicate scores | Local backend | [missions/reopen.local.spec.ts:9](../tests/ui/specs/missions/reopen.local.spec.ts) |
 | FLOW-004 @P0 revision preserves answers and correction appends a ledger delta | Local backend | [missions/revision.local.spec.ts:9](../tests/ui/specs/missions/revision.local.spec.ts) |
+| QUIZLOCAL-001 @P0 bank publication and hiding persist; participant random order and deadline survive reload | Local backend | [quizzes/administration.local.spec.ts:12](../tests/ui/specs/quizzes/administration.local.spec.ts) |
+| QUIZLOCAL-002 @P0 teacher exact/random assessment setup and concurrent closure preserve saved scores | Local backend | [quizzes/administration.local.spec.ts:203](../tests/ui/specs/quizzes/administration.local.spec.ts) |
 | CON-002 @P0 two browser registrations compete for the final place | Local backend | [registration/capacity.local.spec.ts:4](../tests/ui/specs/registration/capacity.local.spec.ts) |
 | FLOW-001 @P0 register, recover in another browser, and confirm attendance | Local backend | [registration/critical.local.spec.ts:4](../tests/ui/specs/registration/critical.local.spec.ts) |
 | JOURNEY-001 three participants complete registration, missions, quiz, perkenalan rankings and the event finale with admin and display browsers | Full event local journey | [journey/full-event.journey.spec.ts:15](../tests/ui/specs/journey/full-event.journey.spec.ts) |
 
-Total distinct scenarios: 123.
+Total distinct scenarios: 134.

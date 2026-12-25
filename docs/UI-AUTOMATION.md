@@ -47,6 +47,8 @@ The fixture reads local connection values from the Supabase CLI and rejects non-
 | FLOW-004   | Request revision, restore and resubmit answers, approve, correct 30 to 20, verify both submission/review histories and ledger deltas +30 and -10                                                                               |
 | AUTH-local | Deny roster access to a facilitator and an authenticated account not assigned to the event                                                                                                                                     |
 | CON-002    | Hold two browser registrations for the last event place, release together, assert one successful registration and one persisted participant                                                                                    |
+| QUIZLOCAL-001 | Create/edit/publish/hide a bank question, verify participant visibility, restore randomized question/option order and the original deadline after reload, and verify canonical stored answer/scoring without Lentera effects |
+| QUIZLOCAL-002 | Prepare exact and random required quizzes as teacher, hide drafts from participants, open/close sessions, reject an answer held until after closure, and retain exactly one scored answer separately from personal quiz/Lentera |
 
 FLOW-002 now uses the selected device for participant, team-management and reviewer actors. The mobile roster tap investigation found that an absolutely positioned hidden heading escaped the table scroller. Positioning the scroller fixed the viewport expansion; ROSTER regressions check normal mobile taps after restored sessions and password login. Physical-device checks remain on the release checklist.
 

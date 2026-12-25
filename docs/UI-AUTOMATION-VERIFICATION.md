@@ -4,7 +4,10 @@
 
 | Check                                            | Result                                                                                                                          |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| Scenario discovery                               | 123 distinct scenarios: 112 browser integration scenarios, 10 local-backend scenarios and 1 multi-participant local journey    |
+| Scenario discovery                               | 134 distinct scenarios: 121 browser integration scenarios, 12 local-backend scenarios and 1 multi-participant local journey    |
+| Quiz continuation                                | All 45 new case/project checks passed across five projects; wider quiz matrix 84/85 initially, with the transport-only failure passing its targeted rerun |
+| Quiz live-backend continuation                   | 6 passed: two new scenarios on desktop Chromium, mobile Chromium and mobile WebKit (1.7 minutes) |
+| Quiz component regressions                       | 18 passed across required/personal quiz components, including the before/after failed-start retry regression |
 | Registration HTTP 546 fix                        | 18 fresh-worker registrations; 23 targeted tests; desktop/mobile recovery both passed; full visible journey passed in 9.3 minutes |
 | Expanded three-participant journey               | Passed headless (6.7 minutes); final paced visible run passed (9.8 minutes): 150 ms actions, 500 ms stages, 5000 ms hold |
 | New browser scenarios across five projects       | 60 passed: 12 event/agenda/feedback/phone-login/puzzle cases across five projects                                               |
@@ -16,6 +19,18 @@
 | UI type/format checks                            | Passed                                                                                                                          |
 | Repository lint/types/format/local-script checks | Passed in the final verification pass                                                                                           |
 | Real devices, hosted deployment and hosted CI    | Not executed or observed in this workspace                                                                                      |
+
+## Quiz administration and required-quiz continuation
+
+Added nine controlled-response browser scenarios and two real local-backend scenarios. The bank scenarios cover draft creation, editing, publishing/hiding, source and review confirmations, duplicate-option rejection, frozen-question restrictions and fixed theme titles. Required-quiz administration covers teacher exact/random selection, availability bounds, recoverable setup failures, draft opening, cancel/confirm closure and final-announcement locking. Participant cases cover a failed first-question start and closure racing with an answer.
+
+**All 45 new scenario/project checks passed** across Chromium, mobile Chromium, Firefox, WebKit and mobile WebKit. The wider set of 17 quiz scenarios initially passed **84/85** checks in 3.8 minutes. Existing QUIZ-002 on mobile WebKit failed at the first `page.goto` with “Failure when receiving data from the peer”, before quiz state loaded; its targeted rerun passed in 8 seconds. This is retained as a transport/environment failure, not classified as an application bug or hidden with automatic retries. The matrix is not claimed as a single clean 85-check run.
+
+The two new backend scenarios passed **all six checks** across desktop Chromium, mobile Chromium and mobile WebKit in 1.7 minutes. QUIZLOCAL-001 performs actual bank create/edit/publish/hide operations, checks participant draft/content visibility, restores the same randomized question/option order and original deadline after reload, and verifies the stored canonical selection and resulting points separately from Lentera. QUIZLOCAL-002 verifies the teacher's exact copied questions and a random selection, keeps drafts private, opens sessions, holds an answer until the teacher closes its session, checks rejection and preservation of exactly one scored answer, and verifies no personal-quiz or Lentera score is created. Only isolated synthetic events/accounts are used and removed by fixture cleanup.
+
+Confirmed and fixed **UI-BUG-009**: a failed automatic start of the first required question left the participant at “Menyiapkan soal...” with no retry. The parent omitted the error prop needed by the shared card's explicit retry control. Passing the error and avoiding duplicate alerts restores recovery without changing timer or score rules. The new component regression failed before the fix; the required/personal quiz component suite now passes **18 tests**. See [the bug report](UI-AUTOMATION-BUGS.md#ui-bug-009-required-quiz-cannot-retry-a-failed-first-question-start).
+
+Retained evidence under `.local/ui-verification/`: `required-quiz-start-before/` and `required-quiz-start-before.xml`; `quiz-admin-matrix-report/` and `quiz-admin-matrix.xml`; `quiz-admin-webkit-rerun-report/` and `quiz-admin-webkit-rerun.xml`; `quiz-admin-local-final-report/` and `quiz-admin-local-final.xml`. The catalogue now contains **134** distinct scenarios. Remaining cases and release gates stay explicit in [coverage](UI-AUTOMATION-COVERAGE.md); earlier whole-suite results below predate this continuation.
 
 ## Registration HTTP 546 follow-up
 
