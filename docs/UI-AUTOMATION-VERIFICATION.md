@@ -4,7 +4,12 @@
 
 | Check                                            | Result                                                                                                                          |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| Scenario discovery                               | 148 distinct scenarios: 134 browser integration scenarios, 13 local-backend scenarios and 1 multi-participant local journey    |
+| Scenario discovery                               | 163 distinct scenarios: 147 browser integration scenarios, 15 local-backend scenarios and 1 multi-participant local journey    |
+| Tickets/invitations/attendance/memory continuation | 55 passed across all five projects in a fresh serial run (11.6 minutes) |
+| Final ticket and shared photo-panel regressions | 30 passed across all five projects (2.0 minutes), after both fixes and shared photo loading were complete |
+| Ticket/mission live-backend continuation | Six successful case/project checks: four desktop/mobile Chromium passes and two isolated mobile WebKit passes; startup failures retained below |
+| Ticket/memory component and API regressions | 22 passed across three files, including both photo entry points and the delayed attendance refresh |
+| Current complete Vitest suite | 244 passed across 44 files in 114.0 seconds, using the standard command with one worker |
 | Memory/friends continuation                      | 95 passed across five projects in 3.9 minutes, including all 65 checks for 13 new controlled-response scenarios |
 | Memory/privacy live backend                      | 3 passed: one two-participant scenario on desktop Chromium, mobile Chromium and mobile WebKit (1.1 minutes) |
 | Memory/friends/quiz components                    | 27 passed across four files, including photo-permission and throttle-message regressions plus camera-close callback safety |
@@ -18,10 +23,30 @@
 | Previous one-participant journey                 | Passed headless at zero delay (3.6 minutes) and headed with 150 ms action delay, 500 ms stage pause, 5000 ms hold (4.7 minutes) |
 | Final local-backend suite                        | Previous full run: 20 passed (3.9 minutes); latest event lifecycle verified by both real three-browser journey runs             |
 | Real mobile WebKit backend checks                | 2 passed: FLOW-002 assignment/submission/approval and FLOW-006 operator replacement with delayed-submission rejection           |
-| Existing Vitest suite                            | 224 passed across 42 files in the final serial run (288.7 seconds); latest staff subset also passed all 16 checks               |
+| Earlier Vitest suite                            | 224 passed across 42 files in an earlier serial run (288.7 seconds); subsequent staff subset also passed all 16 checks               |
 | UI type/format checks                            | Passed                                                                                                                          |
 | Repository lint/types/format/local-script checks | Passed in the final verification pass                                                                                           |
 | Real devices, hosted deployment and hosted CI    | Not executed or observed in this workspace                                                                                      |
+
+## Tickets, invitations, attendance and lost-response retries
+
+Added **13 controlled-response scenarios and two live-backend scenarios**. Invitation tests cover issue, normalized share-link preview, renewal without duplicate history, revocation, accepted-invitation restrictions and explicit retries after failed issue/revoke. They inspect the WhatsApp URL and message without opening or sending an external chat. Ticket tests cover missing-credential reissue and legacy-code replacement. REC-LOCAL-001 checks real credential rotation, rejection of the obsolete code, transfer using the new code and unchanged persisted attendance.
+
+Attendance tests cover inactive/reactivated access to personal quiz, required quiz and acquaintances, and the intentional exception allowing past attendees to retain memories. They also check that a person who never attended cannot read the book. Mission and capsule variants remain in the coverage backlog.
+
+FLOW-007 commits a real submission and approval, loses each first reply and temporarily delivers the last received snapshot. The explicit retry sends an identical request, including its request ID and version, to the actual backend. Assertions require exactly one submission, one review, one ledger entry and 30 points. No reload substitutes for the retry.
+
+Memory refresh regressions reproduce and cover UI-BUG-012 in both the book and the ticket/mission photo panel. The final privacy check includes access denial followed by a transport failure: cached content must stay hidden until a successful authorized response.
+
+After both fixes were complete, the final ticket/memory matrix passed **30/30 checks** across all five projects in 2.0 minutes. This includes the deterministic REC-004 delayed-attendance regression, the PHOTO-009 ticket photo draft, both memory recovery cases and existing reissue/legacy replacement cases. Evidence is `participant-photo-ticket-final.xml` and `participant-photo-ticket-final-report/`. The 22 targeted ticket/memory component and API tests also passed; the mission-photo draft regression failed before the shared loading fix. The earlier ticket-only final matrix passed 25 checks before PHOTO-009 and the shared hook were added; its evidence remains `ticket-memory-final.xml` and `ticket-memory-final-report/`.
+
+The complete standard Vitest run then passed **244 tests across 44 files**, serially in 114.0 seconds. Its retained log is `participant-photo-ticket-vitest.log`. No test assertions, setup timeouts or database fixtures were relaxed to obtain that result. The earlier interrupted overlapping attempt remains recorded below rather than counted as a completed run.
+
+The first completed controlled-response matrix passed **55/55 checks** across desktop/mobile Chromium, Firefox, WebKit and mobile WebKit using one worker. This run preceded the live-backend discovery of UI-BUG-013 and the additional ticket/photo-panel regressions. Evidence is `.local/ui-verification/tickets-invitations-matrix.xml` and `tickets-invitations-matrix-report/`.
+
+The first matrix finished 53/55 while other verification tasks ran concurrently. One mobile WebKit invitation lifecycle case exceeded the test timeout. The other failure was the strengthened denied-access/connection-error regression running against the earlier application build during implementation. The final rebuilt serial run passed both cases. Initial evidence is retained in `continuation-initial.xml` and `continuation-initial/`; it is not counted as a clean run. An overlapping full Vitest attempt was interrupted after database setup timeouts; its partial output does not establish a full-suite result.
+
+The live-backend recheck passed both flows on desktop and mobile Chromium (four checks). Its two mobile WebKit cases stopped on the initial loading screen before recovery: recorded assets and public-event calls returned HTTP 200, with no recorded console error. Both passed unchanged in an isolated mobile WebKit run (47 seconds). This is consolidated evidence for six successful case/project checks, not a claim of a clean six-check single run. Evidence is `ticket-mission-local.xml` / `ticket-mission-local-report/` and `ticket-mission-webkit-final.xml` / `ticket-mission-webkit-final-report/`. The first live run also exposed the ticket visibility defect and an intercepted background poll firing after fixture deletion; the retry test now removes its intercepts before fixture teardown. Both earlier failures remain in `ticket-reissue-before.xml` / `ticket-reissue-before/`.
 
 ## Photos, Story and acquaintance privacy continuation
 
