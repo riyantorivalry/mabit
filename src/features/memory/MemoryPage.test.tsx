@@ -11,6 +11,8 @@ import {
 } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryContent } from './MemoryPage';
+import { PhotoUpload } from './PhotoUpload';
+import PhotoCamera from './PhotoCamera';
 import { loadMemory, type Book } from './api';
 vi.mock('./api', async (original) => ({
   ...(await original<typeof import('./api')>()),
@@ -145,6 +147,104 @@ it('prefers the rear camera for group photos and offers a gallery fallback', asy
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.getByLabelText('Pilih foto').getAttribute('type')).toBe('file');
 });
+it('clears a selected group photo when refreshed permissions revoke group uploading', async () => {
+  vi.stubGlobal(
+    'URL',
+    Object.assign(class extends URL {}, {
+      createObjectURL: () => 'blob:group-draft',
+      revokeObjectURL: vi.fn(),
+    }),
+  );
+  const cache = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+  const upload = (canUploadGroup: boolean) => (
+    <QueryClientProvider client={cache}>
+      <PhotoUpload
+        eventId="event"
+        userId="user"
+        data={{ ...fixture, photoContext: { teamId: 'team', canUploadGroup } }}
+      />
+    </QueryClientProvider>
+  );
+  const view = render(upload(true));
+  fireEvent.click(screen.getByText('Siapkan foto untuk bukumu'));
+  fireEvent.change(screen.getByLabelText('Jenis foto'), {
+    target: { value: 'group' },
+  });
+  fireEvent.change(screen.getByLabelText('Pilih foto'), {
+    target: {
+      files: [new File(['synthetic'], 'group.png', { type: 'image/png' })],
+    },
+  });
+  fireEvent.change(
+    screen.getByLabelText('Cerita singkat foto (boleh kosong)'),
+    { target: { value: 'Draft foto kelompok' } },
+  );
+  expect(
+    screen
+      .getByRole('button', { name: 'Simpan foto' })
+      .hasAttribute('disabled'),
+  ).toBe(false);
+  view.rerender(upload(false));
+  await waitFor(() =>
+    expect(
+      screen
+        .getByRole('button', { name: 'Simpan foto' })
+        .hasAttribute('disabled'),
+    ).toBe(true),
+  );
+  expect((screen.getByLabelText('Jenis foto') as HTMLSelectElement).value).toBe(
+    'portrait',
+  );
+  expect(
+    (
+      screen.getByLabelText(
+        'Cerita singkat foto (boleh kosong)',
+      ) as HTMLInputElement
+    ).value,
+  ).toBe('');
+  expect(screen.queryByAltText('Pratinjau foto yang akan disimpan')).toBeNull();
+});
+
+it('ignores an unfinished camera capture after the camera is closed', async () => {
+  const stop = vi.fn();
+  getUserMedia.mockResolvedValue({ getTracks: () => [{ stop }] });
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    drawImage: vi.fn(),
+  } as unknown as CanvasRenderingContext2D);
+  let complete!: BlobCallback;
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(
+    (callback) => {
+      complete = callback;
+    },
+  );
+  const capture = vi.fn();
+  const view = render(
+    <PhotoCamera
+      selfie={false}
+      onCapture={capture}
+      onClose={() => {}}
+      onChooseGallery={() => {}}
+    />,
+  );
+  await waitFor(() =>
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalledOnce(),
+  );
+  const video = screen.getByLabelText('Tampilan kamera langsung');
+  Object.defineProperties(video, {
+    videoWidth: { value: 640 },
+    videoHeight: { value: 480 },
+  });
+  fireEvent.canPlay(video);
+  fireEvent.click(screen.getByRole('button', { name: 'Ambil foto' }));
+  view.unmount();
+  complete(new Blob(['synthetic'], { type: 'image/jpeg' }));
+  expect(capture).not.toHaveBeenCalled();
+  expect(stop).toHaveBeenCalledOnce();
+});
+
 it('allows preparing photos but withholds the book and PDF until the finale', async () => {
   mount(fixture);
   await screen.findByText(/Buku lengkap dibuka setelah/);

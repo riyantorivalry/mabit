@@ -74,6 +74,17 @@ export function PhotoUpload({
       saveMemory(client, eventId, 'delete_photo', { id }),
     onSuccess: () => cache.invalidateQueries({ queryKey: ['memory'] }),
   });
+  useEffect(() => {
+    if (!staff && kind === 'group' && !data.photoContext?.canUploadGroup) {
+      setKind('portrait');
+      setTarget('');
+      setFile(null);
+      setCaption('');
+      setCameraOpen(false);
+      setNotice('');
+      setEpoch((value) => value + 1);
+    }
+  }, [data.photoContext?.canUploadGroup, kind, staff]);
   if (closed && !staff) return null;
   const clearFile = () => {
     setFile(null);

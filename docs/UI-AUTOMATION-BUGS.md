@@ -13,10 +13,12 @@ Recorded 2026-12-25; updated 2026-12-26. These are repository-local findings, no
 | UI-BUG-007 | P2            | A global narrow-screen rule hides participant and projector puzzle text                              | Fixed locally; verified            | Three-browser journey and FIN-003 reproduced hidden issued text                                     |
 | UI-BUG-008 | P2            | The agenda example referenced by the download and existing unit test was missing from tracked source | Existing sample included unchanged | The sample is required for a fresh checkout; browser download regression checks its CSV header      |
 | UI-BUG-009 | P2 | Failed first required-question start leaves the page preparing forever with no retry control | Fixed locally; verified | REQ-003 passes in five projects; component regression and before-fix trace |
+| UI-BUG-010 | P2 | Revoked group-photo permission leaves a privileged file draft and enabled Save control | Fixed locally; verified | PHOTO-008 passes in five projects; before-fix trace and component regression |
+| UI-BUG-011 | P3 | Acquaintance throttling is incorrectly reported as a quiz/network failure | Fixed locally; verified | FRI-006 passes in five projects; before-fix trace and component regression |
 | UI-INV-002 | P2 (local) | Registration Edge startup exhausts its CPU budget, intermittently returning HTTP 546 | Fixed locally; verified | Baseline diagnostic, 18 fresh-worker registrations, 23 targeted tests, desktop/mobile recovery and full visible journey |
 | UI-INV-001 | Investigation | Original mobile roster coordinate mismatch                                                           | Resolved; confirmed as UI-BUG-005  | Root cause and regression evidence below                                                            |
 
-P2 denotes a functional or accessibility defect requiring a fix. Priorities are provisional engineering assessments, not release-owner decisions. Fixes have not been deployed or verified on physical devices.
+P2 denotes a functional or accessibility defect requiring a fix; P3 denotes misleading recoverable feedback. Priorities are provisional engineering assessments, not release-owner decisions. Fixes have not been deployed or verified on physical devices.
 
 ## UI-BUG-001: mission command refresh race
 
@@ -134,3 +136,19 @@ REQ-003 reproduced this with a transient failure from `play_required_quiz` on th
 The new component regression in [requiredQuiz.test.tsx](../src/features/quiz/requiredQuiz.test.tsx) failed before the fix and now passes, verifying exactly one automatic start and one explicit retry. The combined required/personal quiz component suite passes all 18 tests. Before-fix browser screenshots/video/trace are retained in `.local/ui-verification/required-quiz-start-before/`; `required-quiz-start-before.xml` includes the failing REQ-003 case. Other failures in that initial run were test locator mistakes corrected to use accessible textbox roles, not application defects.
 
 REQ-003 passed across Chromium, mobile Chromium, Firefox, WebKit and mobile WebKit. All 45 new scenario/project checks passed. The wider quiz matrix initially passed 84/85; an existing mobile WebKit deadline case failed during initial page navigation with “Failure when receiving data from the peer”, then passed a targeted rerun. That transport failure occurred before application state was loaded and is recorded separately from this product defect in [verification](UI-AUTOMATION-VERIFICATION.md).
+
+## UI-BUG-010: group-photo permission refresh retains a stale privileged draft
+
+PHOTO-008 selects a group photo, then receives a memory snapshot that revokes `canUploadGroup`, as can happen after operator replacement. The group option disappears, but the existing file/preview and enabled Save control remain. The native select can appear to show Foto pribadi while React still holds the old `group` kind. This is a client-state defect; it does not establish a bypass of the server's group-upload authorization.
+
+[PhotoUpload](../src/features/memory/PhotoUpload.tsx) now resets the participant photo kind to portrait and clears its file, caption, target and notice when a refreshed snapshot removes group-upload permission. It closes an open camera and remounts the file input. It does not reset an in-flight mutation or weaken backend checks. A newly selected file is submitted as a portrait without a group target. Staff uploads are unaffected.
+
+The component regression in [MemoryPage.test.tsx](../src/features/memory/MemoryPage.test.tsx) failed before the fix and now passes. A second regression verifies that the existing camera callback guard ignores captures completed after camera unmount, preventing a late capture from restoring the cleared draft. Before-fix browser evidence is `.local/ui-verification/photo-permission-before/` and `photo-permission-before.xml`. The browser case advances the controlled response fixture's normal 15-second polling interval rather than assuming a focus event must refetch an already-focused page.
+
+## UI-BUG-011: throttling is mistaken for an unrelated quiz/network problem
+
+FRI-006 and its component regression reproduced `RATE_LIMITED` during an acquaintance save. The shared error mapper did not recognize that server code, so the acquaintance dialog displayed “Kuis belum bisa dimuat. Cek internetmu, lalu coba lagi, ya.” The entered data remained recoverable, but the message identified the wrong feature and cause.
+
+[The shared error mapper](../src/features/quiz/api.ts) now gives a feature-neutral message: “Batas percobaan sementara tercapai. Coba lagi nanti, ya.” Limits and server enforcement are unchanged; no automatic retries were added. The new [FriendsPage regression](../src/features/friends/FriendsPage.test.tsx) checks the explanation and preservation of the name and consent checkbox. Before-fix browser evidence is `.local/ui-verification/friend-rate-before/` and `friend-rate-before.xml`.
+
+Both bug regressions passed in Chromium, mobile Chromium, Firefox, WebKit and mobile WebKit. The complete memory/friends matrix passed **95/95** checks in 3.9 minutes. The relevant memory/friends/personal-quiz/required-quiz component suite passed **27 tests**. See [verification](UI-AUTOMATION-VERIFICATION.md) for retained reports and the separate backend privacy checks.
