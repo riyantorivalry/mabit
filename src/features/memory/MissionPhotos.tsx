@@ -1,6 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '../../lib/supabase';
-import { loadMemory } from './api';
+import { useParticipantMemory, MemoryLoadNotice } from './useParticipantMemory';
 import { PhotoUpload } from './PhotoUpload';
 export default function MissionPhotos({
   eventId,
@@ -11,33 +9,22 @@ export default function MissionPhotos({
   userId: string;
   allowGroup?: boolean;
 }) {
-  const query = useQuery({
-    queryKey: ['memory', 'participant', userId, eventId],
-    queryFn: () => loadMemory(supabase!, eventId),
-    retry: false,
-    refetchInterval: 15000,
-  });
+  const { query, book } = useParticipantMemory(eventId, userId);
   if (query.isPending) return <p role="status">Menyiapkan foto Misi 1…</p>;
-  if (query.error || !query.data)
-    return (
-      <p role="alert">
-        Foto belum bisa dimuat.{' '}
-        <button className="secondary" onClick={() => void query.refetch()}>
-          Coba lagi
-        </button>
-      </p>
-    );
+  const loadError = <MemoryLoadNotice query={query} />;
+  if (!book) return loadError;
   const data = allowGroup
-      ? query.data
+      ? book
       : {
-          ...query.data,
+          ...book,
           photoContext: undefined,
-          photos: query.data.photos.filter((photo) => photo.kind !== 'group'),
+          photos: book.photos.filter((photo) => photo.kind !== 'group'),
         },
     portrait = data.photos.find((p) => p.kind === 'portrait'),
     group = data.photos.find((p) => p.kind === 'group');
   return (
     <section className="mission-photos">
+      {loadError}
       <p>Tambahkan foto untuk profil dan Buku Kenanganmu.</p>
       {allowGroup && data.photoContext?.canUploadGroup && (
         <p className="muted">

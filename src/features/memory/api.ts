@@ -91,16 +91,29 @@ const bookSchema: z.ZodType<Book> = z.object({
     }),
   ),
 });
+export class MemoryLoadError extends Error {
+  constructor(
+    message: string,
+    readonly retryable: boolean,
+  ) {
+    super(message);
+    this.name = 'MemoryLoadError';
+  }
+}
 export async function loadMemory(
   client: SupabaseClient,
   eventId: string,
   staff = false,
 ) {
-  const { data, error } = await client.rpc('get_memory_snapshot', {
+  const { data, error, status } = await client.rpc('get_memory_snapshot', {
     p_event: eventId,
     p_staff: staff,
   });
-  if (error) throw quizError(error.message);
+  if (error)
+    throw new MemoryLoadError(
+      quizError(error.message).message,
+      status === 0 || status === 408 || status === 429 || status >= 500,
+    );
   const parsed = bookSchema.safeParse(data);
   if (!parsed.success)
     throw Error('Buku kenangan belum bisa dibaca. Coba muat ulang, ya.');

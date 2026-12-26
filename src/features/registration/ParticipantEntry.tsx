@@ -460,7 +460,7 @@ function RegistrationPage() {
                 )}
                 <details
                   className="ticket-details ticket-credentials"
-                  open={!checkedIn}
+                  open={!!result?.ticketToken || !checkedIn}
                 >
                   <summary>Tiket dan kode peserta</summary>
                   {result?.ticketToken ? (

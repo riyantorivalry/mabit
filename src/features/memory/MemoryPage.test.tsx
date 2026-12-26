@@ -11,9 +11,10 @@ import {
 } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryContent } from './MemoryPage';
+import MissionPhotos from './MissionPhotos';
 import { PhotoUpload } from './PhotoUpload';
 import PhotoCamera from './PhotoCamera';
-import { loadMemory, type Book } from './api';
+import { loadMemory, MemoryLoadError, type Book } from './api';
 vi.mock('./api', async (original) => ({
   ...(await original<typeof import('./api')>()),
   loadMemory: vi.fn(),
@@ -253,6 +254,72 @@ it('allows preparing photos but withholds the book and PDF until the finale', as
   ).toBeNull();
   expect(screen.getByText('Siapkan foto untuk bukumu')).toBeTruthy();
 });
+
+for (const [name, Component] of [
+  ['book', MemoryContent],
+  ['mission photos', MissionPhotos],
+] as const)
+  it(`preserves a photo caption on refresh failure and hides it on access denial: ${name}`, async () => {
+    vi.mocked(loadMemory).mockResolvedValue(fixture);
+    const cache = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 } },
+    });
+    render(
+      <QueryClientProvider client={cache}>
+        <Component eventId="event" userId="user" />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByText('Siapkan foto untuk bukumu'));
+    const caption = screen.getByLabelText(
+      'Cerita singkat foto (boleh kosong)',
+    ) as HTMLInputElement;
+    fireEvent.change(caption, { target: { value: 'Cerita privat' } });
+    vi.mocked(loadMemory).mockRejectedValueOnce(
+      new MemoryLoadError('Temporary failure', true),
+    );
+    await cache.refetchQueries({
+      queryKey: ['memory', 'participant', 'user', 'event'],
+    });
+    await screen.findByRole('alert');
+    expect(screen.getByLabelText('Cerita singkat foto (boleh kosong)')).toBe(
+      caption,
+    );
+    expect(caption.value).toBe('Cerita privat');
+    fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(caption.value).toBe('Cerita privat');
+    vi.mocked(loadMemory).mockRejectedValueOnce(
+      new MemoryLoadError('Access denied', false),
+    );
+    await cache.refetchQueries({
+      queryKey: ['memory', 'participant', 'user', 'event'],
+    });
+    await screen.findByText('Access denied');
+    expect(
+      screen.queryByLabelText('Cerita singkat foto (boleh kosong)'),
+    ).toBeNull();
+    vi.mocked(loadMemory).mockRejectedValueOnce(
+      new MemoryLoadError('Connection still unavailable', true),
+    );
+    await cache.refetchQueries({
+      queryKey: ['memory', 'participant', 'user', 'event'],
+    });
+    await screen.findByText(
+      'Buku kenangan belum bisa diperbarui. Coba lagi, ya.',
+    );
+    expect(
+      screen.queryByLabelText('Cerita singkat foto (boleh kosong)'),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
+    fireEvent.click(await screen.findByText('Siapkan foto untuk bukumu'));
+    expect(
+      (
+        screen.getByLabelText(
+          'Cerita singkat foto (boleh kosong)',
+        ) as HTMLInputElement
+      ).value,
+    ).toBe('');
+  });
 it('shows final ranks and narratives and opens the PDF print flow', async () => {
   const print = vi.spyOn(window, 'print').mockImplementation(() => {});
   mount({

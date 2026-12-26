@@ -1,12 +1,17 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
-import { loadEvent, myParticipant, recover } from './features/registration/api';
+import {
+  loadEvent,
+  myParticipant,
+  recover,
+  reissue,
+} from './features/registration/api';
 vi.mock('./features/registration/api', () => ({
   loadEvent: vi.fn(async () => ({
     id: 'event',
@@ -121,6 +126,58 @@ for (const status of ['registered', 'checked_in']) {
     );
   });
 }
+
+it('keeps newly reissued credentials visible when checked-in attendance finishes refreshing', async () => {
+  const attendee = {
+    id: 'participant',
+    nickname: 'Ahmad',
+    status: 'checked_in',
+    team: null,
+  };
+  let finishRefresh: (() => void) | undefined;
+  vi.mocked(myParticipant)
+    .mockResolvedValueOnce(attendee)
+    .mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishRefresh = () => resolve(attendee);
+        }),
+    );
+  vi.mocked(reissue).mockResolvedValue({
+    participantId: 'participant',
+    ticketToken: 'a'.repeat(64),
+    recoveryCode: 'ABCDEFGH',
+  });
+  const cache = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+  render(
+    <MemoryRouter initialEntries={['/e/test/ticket']}>
+      <QueryClientProvider client={cache}>
+        <App />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+  const user = userEvent.setup();
+  await screen.findByText('Selamat datang, Ahmad!');
+  await user.click(screen.getByText('Tiket dan kode peserta'));
+  await user.click(screen.getByRole('button', { name: 'Buat tiket baru' }));
+  await screen.findByText('ABCD-EFGH');
+  await waitFor(() => expect(finishRefresh).toBeTypeOf('function'));
+  finishRefresh!();
+  await waitFor(() =>
+    expect(cache.getQueryData(['my-participant', 'event'])).toMatchObject({
+      status: 'checked_in',
+    }),
+  );
+  expect(
+    (document.querySelector('.ticket-credentials') as HTMLDetailsElement).open,
+  ).toBe(true);
+  expect(
+    screen.getByRole('button', { name: /Simpan tiket & kode peserta/ }),
+  ).toBeTruthy();
+  cache.clear();
+});
 
 it('puts recovery first after the event and preserves the chosen keepsake', async () => {
   const activeEvent = await loadEvent('test');
