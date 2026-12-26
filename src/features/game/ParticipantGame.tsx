@@ -9,6 +9,7 @@ import { supabase } from '../../lib/supabase';
 import { loadEvent } from '../registration/api';
 import { useGame } from './useGame';
 import {
+  missionActivity,
   type Assignment,
   type Mission,
   type GameSnapshot,
@@ -25,6 +26,7 @@ import ProfilePhoto from '../memory/ProfilePhoto';
 import RequiredQuizNotice from '../quiz/RequiredQuizNotice';
 import MissionGuide from './MissionGuide';
 import { readMissionDraft } from './drafts';
+import TrailJourney from './trail/TrailJourney';
 export default function ParticipantGame() {
   const { slug = import.meta.env.VITE_EVENT_SLUG || 'jejak-sahabat' } =
     useParams();
@@ -96,6 +98,7 @@ export function TeamJourney({
     false,
   );
   const [selected, setSelected] = useState<string | null>(null);
+  const [trailPreviewOpen, setTrailPreviewOpen] = useState(false);
   const tabsId = useId();
   if (query.isPending) return <p role="status">Menyiapkan misi kelompok…</p>;
   if (!query.data)
@@ -120,6 +123,13 @@ export function TeamJourney({
     ) ??
     missions.filter(unlocked).at(-1);
   const a = data.assignments.find((a) => a.missionId === m?.id);
+  const trail = m?.activity === 'trail';
+  const trailMission = missions.find((mission) => mission.activity === 'trail');
+  const upcomingTrail = data.assignments.find(
+    (assignment) =>
+      assignment.missionId === trailMission?.id &&
+      assignment.state === 'locked',
+  );
   const next = missions.find(
     (candidate) => candidate.code === (m?.code ?? 0) + 1 && unlocked(candidate),
   );
@@ -139,8 +149,9 @@ export function TeamJourney({
           ? `${transition} Jawaban sudah masuk dan menunggu penilaian.`
           : transition;
     } else if (a.state === 'completed') {
-      statusMessage =
-        'Jawaban disetujui. Kamu bisa main kuis pribadi jika tersedia.';
+      statusMessage = trail
+        ? 'Jelajah selesai. Kamu bisa main kuis pribadi jika tersedia.'
+        : 'Jawaban disetujui. Kamu bisa main kuis pribadi jika tersedia.';
     } else if (a.state === 'submitted') {
       statusMessage = 'Jawaban sudah masuk dan menunggu penilaian.';
     } else if (quiet) {
@@ -150,15 +161,19 @@ export function TeamJourney({
     } else if (a.state === 'expired') {
       statusMessage = 'Waktu pengiriman habis. Tunggu arahan panitia.';
     } else if (!team?.canSubmit) {
-      statusMessage = operator
-        ? `Diskusikan bareng kelompokmu. ${operator.nickname} yang akan mengirim jawaban.`
-        : 'Pengirim jawaban belum dipilih. Hubungi pendamping kelompokmu.';
+      statusMessage =
+        trail && operator
+          ? `${operator.nickname} memandu GPS kelompok. Kamu bisa ikut melihat progresnya.`
+          : operator
+            ? `Diskusikan bareng kelompokmu. ${operator.nickname} yang akan mengirim jawaban.`
+            : 'Pengirim jawaban belum dipilih. Hubungi pendamping kelompokmu.';
     } else if (a.state === 'revision_requested') {
       statusMessage =
         'Jawaban perlu diperbaiki. Lihat catatan panitia di bawah.';
     } else {
-      statusMessage =
-        m.code === 1
+      statusMessage = trail
+        ? 'Aktifkan GPS sambil mengikuti jalur bersama kelompok.'
+        : m.code === 1
           ? 'Kirim tiga kesamaan dan pilih anggota yang ikut.'
           : 'Tulis hasil diskusi kelompokmu dan kirim lewat aplikasi.';
     }
@@ -224,6 +239,28 @@ export function TeamJourney({
             : 'Selesaikan misi sebelumnya'
         }
       />
+      {upcomingTrail && (
+        <details
+          className="game-panel trail-preview"
+          onToggle={(event) => setTrailPreviewOpen(event.currentTarget.open)}
+        >
+          <summary>Lihat peta Misi 5</summary>
+          <p className="muted">
+            Kamu bisa cek posisimu sekarang. Pesan di tiap pos bisa dibuka
+            setelah panitia memulai sesi dan kelompokmu mulai jelajah.
+          </p>
+          {trailPreviewOpen && (
+            <TrailJourney
+              eventId={eventId}
+              userId={userId}
+              assignment={upcomingTrail}
+              operator={false}
+              quiet={false}
+              preview
+            />
+          )}
+        </details>
+      )}
       {data.missions.length === 0 && (
         <div className="game-panel">
           Panitia lagi menyiapkan lima misi seru buat kelompokmu.
@@ -275,7 +312,9 @@ export function TeamJourney({
                 >
                   {a.state === 'revision_requested'
                     ? 'Perbaiki jawaban'
-                    : 'Mulai misi'}
+                    : trail
+                      ? 'Mulai jelajah'
+                      : 'Mulai misi'}
                 </button>
               )}
           </section>
@@ -290,19 +329,30 @@ export function TeamJourney({
             <MissionGuide mission={m} />
           </details>
           {m.code === 1 && <MissionPhotos eventId={eventId} userId={userId} />}
-          {!a.sessionEndedAt &&
-            team?.canSubmit &&
-            a.state === 'in_progress' && (
-              <MissionAnswer
-                key={a.id}
-                assignment={a}
-                mission={m}
-                data={data}
-                draftScope={`${eventId}:${userId}:${a.id}`}
-                pending={mutation.isPending}
-                send={(input) => mutation.mutate(input)}
-              />
-            )}
+          {trail
+            ? a.state !== 'locked' && (
+                <TrailJourney
+                  key={a.id}
+                  eventId={eventId}
+                  userId={userId}
+                  assignment={a}
+                  operator={!!team?.canSubmit}
+                  quiet={quiet}
+                />
+              )
+            : !a.sessionEndedAt &&
+              team?.canSubmit &&
+              a.state === 'in_progress' && (
+                <MissionAnswer
+                  key={a.id}
+                  assignment={a}
+                  mission={m}
+                  data={data}
+                  draftScope={`${eventId}:${userId}:${a.id}`}
+                  pending={mutation.isPending}
+                  send={(input) => mutation.mutate(input)}
+                />
+              )}
         </section>
       )}
       <details className="game-panel">
@@ -330,6 +380,7 @@ export function MissionAnswer({
 }) {
   const team = data.teams.find((t) => t.id === a.teamId)!,
     task = data.tasks.find((t) => t.assignmentId === a.id);
+  const activity = missionActivity(m);
   const previous = a.submissions.at(-1)?.answer;
   const draft = readMissionDraft(draftScope);
   const [text, setText] = useState(String(draft?.text ?? previous?.text ?? '')),
@@ -374,7 +425,7 @@ export function MissionAnswer({
         const answer =
           m.code === 1
             ? { similarities: similarities.map((t) => t.trim()), members }
-            : m.code === 5
+            : activity === 'care'
               ? { text, taskId: task?.id }
               : { text };
         send({
@@ -437,7 +488,7 @@ export function MissionAnswer({
           </>
         ) : (
           <>
-            {m.code === 5 && (
+            {activity === 'care' && (
               <div className="task-picker">
                 {task ? (
                   <p className="notice">
@@ -485,11 +536,11 @@ export function MissionAnswer({
               </div>
             )}
             <label className="field">
-              {m.code === 2
+              {activity === 'legacy_message'
                 ? 'Tulis urutan jawaban dan apa yang kalian pelajari dari saling mendengarkan'
-                : m.code === 3
+                : activity === 'knowledge'
                   ? 'Tulis 7 poin penting materi yang disampaikan ustadz'
-                  : m.code === 4
+                  : activity === 'bridge'
                     ? 'Laporkan alas dan zigzag, peran anggota, serta jumlah koin yang bertahan 10 detik'
                     : 'Ceritakan tugas yang sudah kalian kerjakan'}
               <textarea
@@ -497,9 +548,9 @@ export function MissionAnswer({
                 maxLength={1000}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                rows={m.code === 3 ? 10 : 5}
+                rows={activity === 'knowledge' ? 10 : 5}
                 placeholder={
-                  m.code === 3
+                  activity === 'knowledge'
                     ? '1. ...\n2. ...\n3. ...\n4. ...\n5. ...\n6. ...\n7. ...'
                     : undefined
                 }
@@ -509,7 +560,7 @@ export function MissionAnswer({
               {text.length}/1.000 karakter · Jangan tulis data pribadi orang
               lain, ya.
             </small>
-            {m.code === 3 && (
+            {activity === 'knowledge' && (
               <p className="muted">
                 Tulis tepat tujuh poin berbeda, satu per baris dengan nomor 1–7.
                 Gunakan bahasa sendiri sesuai ceramah; tanyakan bagian yang
@@ -523,7 +574,7 @@ export function MissionAnswer({
           disabled={
             pending ||
             (m.code === 1 && !members.length) ||
-            (m.code === 5 && !task)
+            (activity === 'care' && !task)
           }
         >
           <Send size={16} />

@@ -26,7 +26,7 @@
   },
   {
     "time": "19.45–20.00",
-    "activity": "Misi 2: Pesan Terpisah; persiapan kajian",
+    "activity": "Jeda dan persiapan sambungan Kajian MTA Pusat",
     "lead": "Tim acara / teknis"
   },
   {
@@ -36,7 +36,7 @@
   },
   {
     "time": "22.00–22.20",
-    "activity": "Misi 3: Tujuh Poin Ilmu; kudapan dibagikan",
+    "activity": "Misi 2: Tujuh Poin Ilmu; kudapan dibagikan",
     "lead": "Tim acara / konsumsi"
   },
   {
@@ -46,7 +46,7 @@
   },
   {
     "time": "22.35–22.50",
-    "activity": "Misi 4: Jembatan Amanah",
+    "activity": "Misi 3: Jembatan Amanah",
     "lead": "Tim acara"
   },
   {
@@ -77,31 +77,31 @@
   },
   {
     "time": "05.20–05.35",
-    "activity": "Misi 5: Kebaikan yang Menggerakkan (kebersihan)",
+    "activity": "Misi 4: Kebaikan yang Menggerakkan (kebersihan)",
     "lead": "Tim acara"
   },
   {
-    "time": "05.35–06.30",
-    "activity": "Gerak ringan/outbond, merapikan diri, dan rekap nilai",
+    "time": "05.35–06.05",
+    "activity": "Misi 5: Jejak Pesan Terpisah",
+    "lead": "Tim acara"
+  },
+  {
+    "time": "06.05–06.30",
+    "activity": "Minum, merapikan diri, dan rekap nilai",
     "lead": "Acara / penilaian"
   },
   {
-    "time": "06.30–07.00",
-    "activity": "Sarapan pagi",
-    "lead": "Konsumsi"
-  },
-  {
-    "time": "07.00–07.15",
+    "time": "06.30–06.45",
     "activity": "Pengumuman hasil, hadiah individu dan kelompok",
     "lead": "Ketua / pengurus"
   },
   {
-    "time": "07.15–07.30",
-    "activity": "Kapsul Fajar: rencana kebaikan, evaluasi, suvenir peserta",
+    "time": "06.45–07.00",
+    "activity": "Pesan & Kartu Kenangan: rencana kebaikan, evaluasi, suvenir peserta",
     "lead": "Tim acara"
   },
   {
-    "time": "07.30–07.45",
+    "time": "07.00–07.15",
     "activity": "Penutup, doa, bersih akhir, dan kepulangan",
     "lead": "Seluruh panitia"
   }

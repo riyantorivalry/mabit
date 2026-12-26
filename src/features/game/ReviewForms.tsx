@@ -1,6 +1,11 @@
 import { useState } from 'react';
 
-import type { Assignment, Mission, Command } from './api';
+import {
+  missionActivity,
+  type Assignment,
+  type Mission,
+  type Command,
+} from './api';
 import { scoreLabel } from './copy';
 export function ReviewForm({
   assignment: a,
@@ -107,7 +112,7 @@ export function ReviewForm({
           </label>
         </>
       )}
-      {m.code === 2 && (
+      {missionActivity(m) === 'legacy_message' && (
         <label className="consent">
           <input
             type="checkbox"

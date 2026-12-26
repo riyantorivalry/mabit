@@ -46,6 +46,7 @@ const assignment = z.object({
 const mission = z.object({
   id: z.uuid(),
   code: z.number(),
+  activity: z.enum(['knowledge', 'bridge', 'care', 'trail']).nullish(),
   title: z.string(),
   instructions: z.string(),
   maxPoints: z.number(),
@@ -106,6 +107,15 @@ const snapshot = z.object({
 export type GameSnapshot = z.infer<typeof snapshot>;
 export type Assignment = z.infer<typeof assignment>;
 export type Mission = z.infer<typeof mission>;
+const legacyActivities = [
+  'intro',
+  'legacy_message',
+  'knowledge',
+  'bridge',
+  'care',
+] as const;
+export const missionActivity = (mission: Mission) =>
+  mission.activity ?? legacyActivities[mission.code - 1];
 export type GameTeam = GameSnapshot['teams'][number];
 export type Submission = z.infer<typeof submission>;
 export const states: Record<Assignment['state'], string> = {
@@ -128,6 +138,10 @@ const errors: Record<string, string> = {
     'Akhiri sesi sebelumnya untuk seluruh acara terlebih dahulu. Kelompok yang selesai lebih cepat bisa bermain kuis.',
   GLOBAL_SESSION_REQUIRED:
     'Sesi berlaku untuk seluruh kelompok di acara ini. Gunakan Akhiri sesi di panel sesi acara.',
+  TRAIL_ROUTE_REQUIRED:
+    'Simpan rute Jejak Pesan Terpisah dulu sebelum membuka sesi.',
+  TRAIL_RETURN_REQUIRED:
+    'Kumpulkan empat pesan dan kembali ke majlis untuk membuka puzzle.',
   SESSION_REVIEW_CLOSED:
     'Sesi sudah diakhiri. Jawaban masih bisa disetujui, tetapi revisi tidak bisa diminta lagi.',
   SESSION_ENDED:

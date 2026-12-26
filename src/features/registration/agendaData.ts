@@ -50,7 +50,7 @@ export function usesDepokProposal(event: {
   ends_at: string | null;
 }) {
   return (
-    event.slug === 'mabit-pemuda-depok' &&
+    ['mabit-pemuda-depok', 'mabit-pemuda-mta'].includes(event.slug) &&
     !!event.starts_at &&
     !!event.ends_at &&
     dayKey.format(new Date(event.starts_at)) === '2026-12-31' &&
