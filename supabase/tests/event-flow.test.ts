@@ -103,6 +103,20 @@ beforeAll(async () => {
     );
   }
   await cmd('prepare');
+  await rpc(admin, 'save_mabit_trail', [
+    event,
+    0,
+    JSON.stringify(
+      Array.from({ length: 5 }, (_, index) => ({
+        latitude: -7.77,
+        longitude: 110.39 + index * 0.001,
+        name: `Titik ${index + 1}`,
+        hint: '',
+        radius: 25,
+      })),
+    ),
+    '[]',
+  ]);
   await cmd('operator', {
     teamId: t1,
     participantId: p1,

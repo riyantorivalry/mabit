@@ -1,4 +1,4 @@
-import type { Mission } from './api';
+import { missionActivity, type Mission } from './api';
 const guides: Record<
   number,
   {
@@ -90,7 +90,37 @@ const guides: Record<
   },
 };
 export default function MissionGuide({ mission }: { mission: Mission }) {
-  const g = guides[mission.code];
+  const activity = missionActivity(mission);
+  if (activity === 'trail')
+    return (
+      <section className="mission-guide">
+        <h3>Cara main Jejak Pesan Terpisah</h3>
+        <ol>
+          <li>
+            Mulai dari majlis. Pengirim jawaban kelompok mengaktifkan GPS dan
+            membuka peta di HP.
+          </li>
+          <li>
+            Ikuti jalur ke pos yang disorot. Saat tiba, berhenti sejenak sampai
+            pesan terbuka otomatis.
+          </li>
+          <li>
+            Setelah empat pesan terkumpul, ikuti jalur kembali ke majlis untuk
+            membuka puzzle.
+          </li>
+          <li>
+            Susun empat kartu berdasarkan petunjuknya, lalu kirim jawaban
+            kelompok.
+          </li>
+        </ol>
+      </section>
+    );
+  const g =
+    guides[
+      { intro: 1, legacy_message: 2, knowledge: 3, bridge: 4, care: 5 }[
+        activity
+      ]
+    ];
   if (!g) return null;
   return (
     <section className="mission-guide">
@@ -106,7 +136,7 @@ export default function MissionGuide({ mission }: { mission: Mission }) {
           <li key={s}>{s}</li>
         ))}
       </ol>
-      {mission.code === 2 && (
+      {activity === 'legacy_message' && (
         <div className="mission-clue-grid">
           {[
             'Kartu A — Adab menyambut: Sambut (sapa dan ajak teman baru dengan ramah) dilakukan sebelum Dengar. Sambut bukan kegiatan terakhir.',
