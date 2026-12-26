@@ -62,6 +62,19 @@ Generated with npm run ui:catalog. Each row is a discovered scenario; the test s
 | FRI-001 consent is required and saving sends only the entered acquaintance | Browser integration | [friends/friends.smoke.spec.ts:2](../tests/ui/specs/friends/friends.smoke.spec.ts) |
 | FRI-002 invalid/self acquaintance displays a recoverable error | Browser integration | [friends/friends.smoke.spec.ts:41](../tests/ui/specs/friends/friends.smoke.spec.ts) |
 | FRI-003 hidden ranking does not expose stale leaderboard names | Browser integration | [friends/friends.smoke.spec.ts:60](../tests/ui/specs/friends/friends.smoke.spec.ts) |
+| FRI-004 failed acquaintance save preserves the form and allows an explicit retry | Browser integration | [friends/recovery.smoke.spec.ts:8](../tests/ui/specs/friends/recovery.smoke.spec.ts) |
+| FRI-005 failed acquaintance save preserves the form and allows an explicit retry | Browser integration | [friends/recovery.smoke.spec.ts:8](../tests/ui/specs/friends/recovery.smoke.spec.ts) |
+| FRI-006 failed acquaintance save preserves the form and allows an explicit retry | Browser integration | [friends/recovery.smoke.spec.ts:8](../tests/ui/specs/friends/recovery.smoke.spec.ts) |
+| PHOTO-004 full activity quota preserves the draft and supports deletion then retry | Browser integration | [memories/lifecycle.smoke.spec.ts:13](../tests/ui/specs/memories/lifecycle.smoke.spec.ts) |
+| PHOTO-005 portrait replacement retains a single latest photo | Browser integration | [memories/lifecycle.smoke.spec.ts:67](../tests/ui/specs/memories/lifecycle.smoke.spec.ts) |
+| PHOTO-006 a failed deletion retains its row and can be retried | Browser integration | [memories/lifecycle.smoke.spec.ts:91](../tests/ui/specs/memories/lifecycle.smoke.spec.ts) |
+| PHOTO-007 oversized and corrupt images fail before mutation, then a valid selection recovers | Browser integration | [memories/lifecycle.smoke.spec.ts:116](../tests/ui/specs/memories/lifecycle.smoke.spec.ts) |
+| PHOTO-008 group upload revocation clears the privileged draft before another save | Browser integration | [memories/lifecycle.smoke.spec.ts:144](../tests/ui/specs/memories/lifecycle.smoke.spec.ts) |
+| STORY-001 generated Story downloads a real 1080 by 1920 PNG and regenerates after headline changes | Browser integration | [memories/story.smoke.spec.ts:10](../tests/ui/specs/memories/story.smoke.spec.ts) |
+| STORY-share-success validates the file-share path without invoking a native share sheet | Browser integration | [memories/story.smoke.spec.ts:43](../tests/ui/specs/memories/story.smoke.spec.ts) |
+| STORY-share-cancel validates the file-share path without invoking a native share sheet | Browser integration | [memories/story.smoke.spec.ts:43](../tests/ui/specs/memories/story.smoke.spec.ts) |
+| STORY-share-failure validates the file-share path without invoking a native share sheet | Browser integration | [memories/story.smoke.spec.ts:43](../tests/ui/specs/memories/story.smoke.spec.ts) |
+| STORY-002 an unreadable main photo can be replaced with a usable photo for export | Browser integration | [memories/story.smoke.spec.ts:85](../tests/ui/specs/memories/story.smoke.spec.ts) |
 | PHOTO-001 invalid format is rejected before any upload mutation | Browser integration | [memories/uploads.smoke.spec.ts:2](../tests/ui/specs/memories/uploads.smoke.spec.ts) |
 | PHOTO-002 valid PNG previews and sends compressed image after explicit save | Browser integration | [memories/uploads.smoke.spec.ts:18](../tests/ui/specs/memories/uploads.smoke.spec.ts) |
 | PHOTO-003 camera permission denial offers gallery fallback | Browser integration | [memories/uploads.smoke.spec.ts:49](../tests/ui/specs/memories/uploads.smoke.spec.ts) |
@@ -127,6 +140,7 @@ Generated with npm run ui:catalog. Each row is a discovered scenario; the test s
 | INV-accept new staff invitation validates password confirmation and removes secret fragment | Browser integration | [registration/resilience.smoke.spec.ts:57](../tests/ui/specs/registration/resilience.smoke.spec.ts) |
 | AUTH-local-facilitator @P0 prevents unauthorized roster access | Local backend | [administration/permissions.local.spec.ts:4](../tests/ui/specs/administration/permissions.local.spec.ts) |
 | AUTH-local-unassigned @P0 prevents unauthorized roster access | Local backend | [administration/permissions.local.spec.ts:4](../tests/ui/specs/administration/permissions.local.spec.ts) |
+| MEMLOCAL-001 @P0 photo replacement, quota/delete recovery and acquaintance privacy persist across participant sessions | Local backend | [memories/privacy.local.spec.ts:11](../tests/ui/specs/memories/privacy.local.spec.ts) |
 | FLOW-003 @P0 five missions reach 190 with one ledger entry per approval | Local backend | [missions/expedition.local.spec.ts:10](../tests/ui/specs/missions/expedition.local.spec.ts) |
 | CON-001 @P0 simultaneous browser approvals produce one score | Local backend | [missions/expedition.local.spec.ts:194](../tests/ui/specs/missions/expedition.local.spec.ts) |
 | FLOW-002 @P0 assign team, select operator, submit mission and approve as assigned reviewer | Local backend | [missions/mission.local.spec.ts:9](../tests/ui/specs/missions/mission.local.spec.ts) |
@@ -139,4 +153,4 @@ Generated with npm run ui:catalog. Each row is a discovered scenario; the test s
 | FLOW-001 @P0 register, recover in another browser, and confirm attendance | Local backend | [registration/critical.local.spec.ts:4](../tests/ui/specs/registration/critical.local.spec.ts) |
 | JOURNEY-001 three participants complete registration, missions, quiz, perkenalan rankings and the event finale with admin and display browsers | Full event local journey | [journey/full-event.journey.spec.ts:15](../tests/ui/specs/journey/full-event.journey.spec.ts) |
 
-Total distinct scenarios: 134.
+Total distinct scenarios: 148.

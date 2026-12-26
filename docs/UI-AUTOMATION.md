@@ -49,6 +49,7 @@ The fixture reads local connection values from the Supabase CLI and rejects non-
 | CON-002    | Hold two browser registrations for the last event place, release together, assert one successful registration and one persisted participant                                                                                    |
 | QUIZLOCAL-001 | Create/edit/publish/hide a bank question, verify participant visibility, restore randomized question/option order and the original deadline after reload, and verify canonical stored answer/scoring without Lentera effects |
 | QUIZLOCAL-002 | Prepare exact and random required quizzes as teacher, hide drafts from participants, open/close sessions, reject an answer held until after closure, and retain exactly one scored answer separately from personal quiz/Lentera |
+| MEMLOCAL-001 | Replace a portrait, enforce the four-activity-photo quota, delete and retry a preserved upload, verify private-photo isolation between two participant sessions, and share only the recorded friend's profile while keeping notes one-way/private |
 
 FLOW-002 now uses the selected device for participant, team-management and reviewer actors. The mobile roster tap investigation found that an absolutely positioned hidden heading escaped the table scroller. Positioning the scroller fixed the viewport expansion; ROSTER regressions check normal mobile taps after restored sessions and password login. Physical-device checks remain on the release checklist.
 

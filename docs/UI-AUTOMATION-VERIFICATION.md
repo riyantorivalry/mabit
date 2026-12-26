@@ -4,7 +4,10 @@
 
 | Check                                            | Result                                                                                                                          |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| Scenario discovery                               | 134 distinct scenarios: 121 browser integration scenarios, 12 local-backend scenarios and 1 multi-participant local journey    |
+| Scenario discovery                               | 148 distinct scenarios: 134 browser integration scenarios, 13 local-backend scenarios and 1 multi-participant local journey    |
+| Memory/friends continuation                      | 95 passed across five projects in 3.9 minutes, including all 65 checks for 13 new controlled-response scenarios |
+| Memory/privacy live backend                      | 3 passed: one two-participant scenario on desktop Chromium, mobile Chromium and mobile WebKit (1.1 minutes) |
+| Memory/friends/quiz components                    | 27 passed across four files, including photo-permission and throttle-message regressions plus camera-close callback safety |
 | Quiz continuation                                | All 45 new case/project checks passed across five projects; wider quiz matrix 84/85 initially, with the transport-only failure passing its targeted rerun |
 | Quiz live-backend continuation                   | 6 passed: two new scenarios on desktop Chromium, mobile Chromium and mobile WebKit (1.7 minutes) |
 | Quiz component regressions                       | 18 passed across required/personal quiz components, including the before/after failed-start retry regression |
@@ -19,6 +22,20 @@
 | UI type/format checks                            | Passed                                                                                                                          |
 | Repository lint/types/format/local-script checks | Passed in the final verification pass                                                                                           |
 | Real devices, hosted deployment and hosted CI    | Not executed or observed in this workspace                                                                                      |
+
+## Photos, Story and acquaintance privacy continuation
+
+Added **13 controlled-response browser scenarios and one real-backend scenario**. Photo coverage now includes the four-activity quota, preserved failed drafts, cancel/confirm deletion, deletion failure/retry, portrait replacement, oversized/corrupt input recovery and refreshed group-upload permission. Story coverage checks lazy creation, headline regeneration, a real PNG signature and 1080×1920 dimensions, unreadable-photo recovery and file-share success/cancellation/fallback. Acquaintance cases check mismatch, validation and throttling errors without losing the entered name or consent.
+
+The complete related matrix passed **95/95 checks** across Chromium, mobile Chromium, Firefox, WebKit and mobile WebKit in 3.9 minutes. This includes all **65 checks for the 13 new scenarios**, plus 30 checks for existing photo/acquaintance cases. Story sharing uses explicit browser API substitutes; no native sheet was invoked and no file was sent to another service. Physical camera, native share/print dialogs and approved visual baselines remain release-checklist work.
+
+**MEMLOCAL-001 passed on all three projects**: desktop Chromium, mobile Chromium and mobile WebKit, in 1.1 minutes. Two isolated participants use actual UI uploads and acquaintances against local Supabase. The scenario replaces a portrait, fills the personal-photo quota, verifies a rejected extra upload leaves stored counts unchanged, deletes a photo and retries the preserved draft. Actual participant RPC responses contain only that participant's private photos. Recording the other participant exposes the intended profile portrait but does not expose the author's private acquaintance note to its subject. Fixture cleanup removes the synthetic event/accounts and their photo rows.
+
+Confirmed and fixed **UI-BUG-010**: loss of group-upload permission removed the option but retained an enabled stale group-photo draft. The upload now resets its participant kind and clears the file/caption/target, closes the camera and resets the input after permission refresh. Server authorization is unchanged. Both browser and component regressions failed before the fix. A further component regression verifies the existing camera guard ignores a delayed capture after unmount.
+
+Confirmed and fixed **UI-BUG-011**: a throttled acquaintance save was misleadingly reported as a quiz/network failure. The shared error mapper now recognizes `RATE_LIMITED` and asks the user to try later, preserving the entered data. The component and browser regressions failed before the fix. All **27 relevant component tests** passed, together with repository lint/types/format/local-script checks, UI types, UI formatting and whitespace checks.
+
+Evidence under `.local/ui-verification/`: `photo-permission-before/`, `photo-permission-before.xml`, `friend-rate-before/`, `friend-rate-before.xml`, `memory-friends-matrix-report/`, `memory-friends-matrix.xml`, `memory-privacy-local-report/` and `memory-privacy-local.xml`. The catalogue now has **148** distinct scenarios. [Coverage](UI-AUTOMATION-COVERAGE.md) retains the remaining permutations and release gates; this continuation does not mark the whole plan complete.
 
 ## Quiz administration and required-quiz continuation
 
