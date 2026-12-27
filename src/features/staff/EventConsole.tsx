@@ -273,6 +273,7 @@ export default function EventConsole({
             setEdit(undefined);
             await cache.invalidateQueries({ queryKey: ['managed-events'] });
             await cache.invalidateQueries({ queryKey: ['event'] });
+            await cache.invalidateQueries({ queryKey: ['staff-event'] });
           }}
         />
       )}

@@ -372,7 +372,7 @@ cite {
 .section-label {
   font-size: 9px;
   letter-spacing: 1.7px;
-  color: #9b854d;
+  color: #786334;
   font-weight: 600;
 }
 h2 {
@@ -388,7 +388,7 @@ h3 {
   margin: 0 0 6px;
 }
 .muted {
-  color: #7c8881;
+  color: #5f6d63;
   font-size: 12px;
   line-height: 1.7;
 }
@@ -615,7 +615,7 @@ h3 {
   font-size: 11px;
   line-height: 1.9;
   margin: 20px 0;
-  color: #67775e;
+  color: #5c6c54;
 }
 .text-button {
   display: flex;
@@ -951,7 +951,7 @@ h3 {
   .journey-card {
     margin-top: 24px;
   }
-  blockquote,
+  .story blockquote,
   .story-bottom {
     display: none;
   }

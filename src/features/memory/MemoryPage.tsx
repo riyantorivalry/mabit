@@ -1,9 +1,8 @@
 import { PhotoUpload } from './PhotoUpload';
 import { useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import ParticipantFeature from '../ParticipantFeature';
-import { supabase } from '../../lib/supabase';
-import { loadMemory, type Photo } from './api';
+import type { Photo } from './api';
+import { useParticipantMemory, MemoryLoadNotice } from './useParticipantMemory';
 import './memory.css';
 import SocialCard from './SocialCard';
 import { eventIdentity } from '../../lib/eventIdentity';
@@ -27,21 +26,15 @@ export function MemoryContent({
   eventId: string;
   userId: string;
 }) {
-  const query = useQuery({
-    queryKey: ['memory', 'participant', userId, eventId],
-    queryFn: () => loadMemory(supabase!, eventId),
-    retry: false,
-    refetchInterval: 15000,
-  });
+  const { query, book: data } = useParticipantMemory(eventId, userId);
   const book = useRef<HTMLDivElement>(null),
     [printing, setPrinting] = useState(false),
     [storyOpened, setStoryOpened] = useState(false),
     [error, setError] = useState('');
   if (query.isPending) return <p role="status">Menyiapkan buku kenangan…</p>;
-  if (query.error || !query.data)
-    return <p role="alert">{query.error?.message}</p>;
-  const data = query.data,
-    id = data.identity;
+  const loadError = <MemoryLoadNotice query={query} />;
+  if (!data) return loadError;
+  const id = data.identity;
   const print = async () => {
     setPrinting(true);
     setError('');
@@ -61,6 +54,7 @@ export function MemoryContent({
   };
   return (
     <div className="memory-view">
+      {loadError}
       <div className="memory-controls">
         <h1>Buku Kenangan</h1>
         <p>

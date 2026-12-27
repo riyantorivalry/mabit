@@ -3,7 +3,16 @@ import react from '@vitejs/plugin-react';
 import tailwind from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwind()],
-  server: { watch: { ignored: ['**/.local/**', '**/supabase/.temp/**'] } },
+  server: {
+    watch: {
+      ignored: [
+        '**/.local/**',
+        '**/supabase/.temp/**',
+        '**/test-results/**',
+        '**/playwright-report/**',
+      ],
+    },
+  },
   build: {
     rolldownOptions: {
       output: {

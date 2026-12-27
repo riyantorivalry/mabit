@@ -46,6 +46,8 @@ export default function StaffGamePanel({
     [queueOnly, setQueueOnly] = useState(false);
   const [activeMission, setActiveMission] = useState<string | null>(null);
   const [trailPanelOpen, setTrailPanelOpen] = useState(false);
+  const [refreshingControls, setRefreshingControls] = useState(false);
+  const pending = mutation.isPending || refreshingControls;
   const tabsId = useId();
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const queueHeading = useRef<HTMLHeadingElement>(null);
@@ -88,15 +90,23 @@ export default function StaffGamePanel({
         ),
     ) ??
     missions.filter(available).at(-1);
-  const send = (input: Command) =>
-    mutation.mutate(input, {
-      onSuccess: async () => {
-        const fresh = await query.refetch();
-        if (fresh.data) setControlSnapshot(fresh.data);
-        setSelected(null);
-        setControlEpoch((n) => n + 1);
-      },
-    });
+  const send = async (input: Command) => {
+    if (pending) return;
+    setRefreshingControls(true);
+    try {
+      // A filter/tab change may reset the mutation observer. Await the command
+      // itself so that reset cannot detach the control-refresh completion.
+      await mutation.mutateAsync(input);
+      const fresh = await query.refetch();
+      if (fresh.data) setControlSnapshot(fresh.data);
+      setSelected(null);
+      setControlEpoch((n) => n + 1);
+    } catch {
+      // useGame exposes command errors and retains the request ID for retry.
+    } finally {
+      setRefreshingControls(false);
+    }
+  };
   const mission = data.missions.find((m) => m.id === selected?.missionId);
   const openReview = (assignment: Assignment) => {
     setTeamFilter('all');
@@ -115,7 +125,7 @@ export default function StaffGamePanel({
         </div>
         <button
           className="secondary"
-          disabled={query.isFetching}
+          disabled={query.isFetching || pending}
           onClick={async () => {
             setSelected(null);
             mutation.reset();
@@ -151,7 +161,7 @@ export default function StaffGamePanel({
                 key={controlEpoch}
                 data={controlSnapshot ?? data}
                 send={send}
-                pending={mutation.isPending}
+                pending={pending}
               />
             </details>
           )}
@@ -260,7 +270,7 @@ export default function StaffGamePanel({
                     mission={tab}
                     data={data}
                     send={send}
-                    pending={mutation.isPending}
+                    pending={pending}
                   />
                 )}
                 <p className="muted">
@@ -383,7 +393,7 @@ export default function StaffGamePanel({
               <SessionForm
                 assignment={selected}
                 send={send}
-                pending={mutation.isPending}
+                pending={pending}
                 quiet={data.mode === 'quiet'}
               />
             )}
@@ -392,7 +402,7 @@ export default function StaffGamePanel({
               assignment={selected}
               mission={mission}
               send={send}
-              pending={mutation.isPending}
+              pending={pending}
             />
           )}
           {data.isAdmin && selected.state === 'completed' && (
@@ -400,7 +410,7 @@ export default function StaffGamePanel({
               assignment={selected}
               mission={mission}
               send={send}
-              pending={mutation.isPending}
+              pending={pending}
             />
           )}
         </section>
@@ -477,6 +487,7 @@ function MissionSession({
           min={1}
           max={120}
           value={minutes}
+          disabled={pending}
           onChange={(e) => setMinutes(Number(e.target.value))}
         />
       </label>
@@ -485,6 +496,7 @@ function MissionSession({
         <input
           maxLength={120}
           value={location}
+          disabled={pending}
           onChange={(e) => setLocation(e.target.value)}
         />
       </label>
@@ -591,6 +603,7 @@ function MissionSession({
               minLength={10}
               maxLength={300}
               value={resumeReason}
+              disabled={pending}
               onChange={(e) => setResumeReason(e.target.value)}
               placeholder="Contoh: memberi waktu mengirim tiga kesamaan"
             />
@@ -738,6 +751,7 @@ function AdminControls({
               minLength={3}
               maxLength={300}
               value={reason}
+              disabled={pending}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Contoh: Bersiap salat berjamaah"
             />
@@ -794,6 +808,7 @@ function AdminControls({
               minLength={3}
               maxLength={300}
               value={description}
+              disabled={pending}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Contoh: Menata perlengkapan sesi pagi"
             />

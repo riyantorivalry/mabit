@@ -86,6 +86,50 @@ it('submits a consensual acquaintance with hobbies, likes, and dislikes', async 
   await screen.findByText(/Kenalan sudah dicatat/);
   expect(screen.queryByRole('dialog')).toBeNull();
 });
+it('explains throttling without blaming quiz loading and retains the acquaintance draft', async () => {
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = true;
+      },
+    },
+    close: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = false;
+      },
+    },
+  });
+  rpc.mockImplementation(async (name: string) => ({
+    data: name === 'get_friend_snapshot' ? data : null,
+    error: name === 'add_acquaintance' ? { message: 'RATE_LIMITED' } : null,
+  }));
+  mount();
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'Catat kenalan' }),
+  );
+  for (const [label, value] of [
+    ['Kode kenalan teman', 'K-DEF456'],
+    ['Nama panggilan teman', 'Budi'],
+    ['Asal kota / komunitas', 'Bekasi'],
+    ['Hobi temanmu', 'Membaca'],
+    ['Hal yang disukai', 'Buku'],
+    ['Hal yang tidak disukai', 'Berisik'],
+  ])
+    await user.type(screen.getByLabelText(label), value);
+  await user.click(screen.getByRole('checkbox'));
+  await user.click(screen.getByRole('button', { name: 'Simpan kenalan' }));
+  const alert = await screen.findByRole('alert');
+  expect(alert.textContent).toContain('Batas percobaan sementara tercapai');
+  expect(alert.textContent).not.toMatch(/Kuis|internet/i);
+  expect(
+    (screen.getByLabelText('Nama panggilan teman') as HTMLInputElement).value,
+  ).toBe('Budi');
+  expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true);
+});
+
 it('shows the staff leaderboard without exposing private notes or form', async () => {
   rpc.mockResolvedValue({
     data: {

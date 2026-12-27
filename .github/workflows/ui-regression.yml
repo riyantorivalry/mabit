@@ -1,0 +1,65 @@
+name: UI extended regression
+on:
+  schedule:
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, mobile-chromium, firefox, webkit, mobile-webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:ui -- --project=${{ matrix.project }}
+        env:
+          UI_CROSS_BROWSER: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-${{ matrix.project }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+  local-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start disposable runner services
+        shell: bash
+        run: |
+          mkdir -p .local
+          npm run local:start > .local/ui-start.log 2>&1 &
+          for attempt in $(seq 1 150); do
+            if curl --silent --fail http://127.0.0.1:5173/ > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "Local services did not become ready; inspect service startup."
+          exit 1
+      - run: npm run test:ui:local
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-local-backend
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

@@ -24,3 +24,7 @@ supabase/.temp/
 *.iml
 .DS_Store
 Thumbs.db
+
+# Browser automation artifacts
+playwright-report/
+test-results/

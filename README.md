@@ -268,3 +268,9 @@ Web Push tersedia untuk misi dimulai, kuis wajib dibuka, dan masuk 10 besar. Ran
 
 
 Panel Acara & jadwal mendukung beberapa acara, waktu WIB, link pendaftaran per acara, dan penutupan otomatis melalui event-clock. Migrasi terbaru `022`?`024` juga memperbaiki Akhiri sesi agar membuka urutan berikutnya tanpa poin otomatis serta menambah panduan misi mandiri dan kartu digital. [Panduan aplikasi](docs/PANDUAN-APLIKASI.md).
+
+## UI automation
+
+Playwright setup, smoke coverage, local end-to-end workflow, and scenario register: [UI automation](docs/UI-AUTOMATION.md).
+
+Watch the full event in [three independent browser windows](docs/UI-AUTOMATION-JOURNEY.md), with adjustable action speed and stage pauses.

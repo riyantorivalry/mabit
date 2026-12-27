@@ -21,6 +21,8 @@ import {
   type RequiredData,
 } from './requiredApi';
 import { loadQuiz, type QuizQuestion } from './api';
+vi.mock('../../lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('../staff/api', () => ({ staffClient: { rpc: vi.fn() } }));
 vi.mock('./requiredApi', () => ({
   loadRequired: vi.fn(),
   manageRequired: vi.fn(),
@@ -231,6 +233,73 @@ it('shows outstanding required work and starts a persisted timed question', asyn
     ),
   );
 });
+it('offers an explicit retry when the first required question fails to start', async () => {
+  const session: RequiredData['quizzes'][number] = {
+    id: '33333333-3333-4333-8333-333333333333',
+    title: 'Kajian untuk retry',
+    note: '',
+    themeId: theme.id,
+    state: 'open',
+    version: 2,
+    openedAt: null,
+    questionCount: 1,
+    completed: 0,
+    score: 0,
+    canPlay: true,
+    results: [],
+    questions: [
+      {
+        ...q,
+        prompt: '',
+        options: [],
+        correctIndex: null,
+        explanation: null,
+        source: null,
+      },
+    ],
+  };
+  vi.mocked(loadRequired).mockResolvedValue({
+    ...snapshot,
+    quizzes: [session],
+  });
+  vi.mocked(playRequired)
+    .mockRejectedValueOnce(Error('Sementara tidak terhubung'))
+    .mockResolvedValue({
+      ...snapshot,
+      quizzes: [
+        {
+          ...session,
+          questions: [
+            {
+              ...q,
+              correctIndex: null,
+              explanation: null,
+              source: null,
+              attempt: {
+                startedAt: new Date().toISOString(),
+                expiresAt: new Date(Date.now() + 10000).toISOString(),
+                expired: false,
+              },
+            },
+          ],
+        },
+      ],
+    });
+  mount(<RequiredQuizContent eventId="event" userId="participant" />);
+  await userEvent.click(
+    await screen.findByRole('button', { name: /Kajian untuk retry/ }),
+  );
+  await screen.findByRole('alert');
+  await userEvent.click(await screen.findByRole('button', { name: 'Lanjut' }));
+  await waitFor(() =>
+    expect((screen.getAllByRole('radio')[0] as HTMLInputElement).disabled).toBe(
+      false,
+    ),
+  );
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(playRequired).toHaveBeenCalledTimes(2);
+});
+
 it('waits for Lanjut after saved progress, including when the page is reopened', async () => {
   const next = {
     ...q,

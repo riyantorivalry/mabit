@@ -318,7 +318,16 @@ it('reconciles the complete 190 Lentera and applies corrections once', async () 
       .filter((entry: any) => entry.assignmentId === a.id)
       .reduce((sum: number, entry: any) => sum + entry.delta, 0),
   ).toBe(35);
-  await db.query("insert into public.event_finales(event_id,puzzle_started_at) values($1,now()) on conflict(event_id) do update set puzzle_started_at=now()",[event]);
-  const last=g.missions.find((m:any)=>m.code===5);
-  await expect(command('resume_session',{missionId:last.id,minutes:15,note:'Tidak boleh membuka lagi setelah penutup'})).rejects.toThrow('SESSION_RECOVERY_CLOSED');
+  await db.query(
+    'insert into public.event_finales(event_id,puzzle_started_at) values($1,now()) on conflict(event_id) do update set puzzle_started_at=now()',
+    [event],
+  );
+  const last = g.missions.find((m: any) => m.code === 5);
+  await expect(
+    command('resume_session', {
+      missionId: last.id,
+      minutes: 15,
+      note: 'Tidak boleh membuka lagi setelah penutup',
+    }),
+  ).rejects.toThrow('SESSION_RECOVERY_CLOSED');
 });

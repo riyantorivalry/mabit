@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "vitest run",
+    "test": "vitest run --exclude tests/ui/**",
     "local:start": "node scripts/start-local.mjs",
     "local:fresh": "node scripts/start-local.mjs --fresh",
     "local:test-scripts": "node --test scripts/local-fresh.check.mjs",
@@ -21,7 +21,14 @@
     "check": "npm run lint && npm run check:types && npm run format:check && npm run local:test-scripts",
     "lint": "tsc -p tsconfig.json --noUnusedLocals --noUnusedParameters",
     "format:check": "prettier --check src shared scripts supabase/tests *.json *.ts",
-    "format": "prettier --write src shared scripts supabase/tests *.json *.ts"
+    "format": "prettier --write src shared scripts supabase/tests *.json *.ts",
+    "test:ui": "playwright test",
+    "test:ui:local": "node scripts/run-ui-local.mjs",
+    "test:ui:journey": "node scripts/run-ui-journey.mjs",
+    "check:ui": "tsc -p tsconfig.ui.json",
+    "ui:catalog": "node scripts/ui-catalog.mjs",
+    "check:ui:format": "prettier --check tests/ui playwright.config.ts playwright.deployed.config.ts playwright.journey.config.ts tsconfig.ui.json",
+    "test:ui:deployed": "playwright test --config playwright.deployed.config.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.6",
@@ -40,7 +47,9 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "0.5.16",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.10",

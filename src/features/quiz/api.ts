@@ -71,6 +71,7 @@ export type QuizEdit = {
 };
 
 const errors: Record<string, string> = {
+  RATE_LIMITED: 'Batas percobaan sementara tercapai. Coba lagi nanti, ya.',
   EVENT_CLOSED:
     'Acara sudah usai. Kuis, foto, dan tantangan sudah ditutup. Terima kasih sudah ikut mabit!',
   CHECK_IN_REQUIRED:

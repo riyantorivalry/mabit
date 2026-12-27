@@ -2,6 +2,7 @@
   "imports": {
     "zod": "npm:zod@4",
     "libphonenumber-js": "npm:libphonenumber-js@1",
-    "@supabase/supabase-js": "npm:@supabase/supabase-js@2"
+    "@supabase/auth-js": "npm:@supabase/auth-js@2.119.0",
+    "@supabase/postgrest-js": "npm:@supabase/postgrest-js@2.119.0"
   }
 }
