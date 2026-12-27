@@ -5,6 +5,7 @@ import { RefreshCw, Settings2, X } from 'lucide-react';
 import { staffClient } from '../staff/api';
 import { useGame } from './useGame';
 import {
+  missionActivity,
   type Assignment,
   type GameSnapshot,
   type Command,
@@ -17,6 +18,7 @@ import CenteredDialog from '../CenteredDialog';
 import { missionInstructions } from './copy';
 import MissionTabs, { missionUnlocked, missionStatus } from './MissionTabs';
 import MissionGuide from './MissionGuide';
+import TrailAdmin from './trail/TrailAdmin';
 import {
   missionScoring,
   MissionScoreSummary,
@@ -43,6 +45,7 @@ export default function StaffGamePanel({
     [teamFilter, setTeamFilter] = useState('all'),
     [queueOnly, setQueueOnly] = useState(false);
   const [activeMission, setActiveMission] = useState<string | null>(null);
+  const [trailPanelOpen, setTrailPanelOpen] = useState(false);
   const tabsId = useId();
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const queueHeading = useRef<HTMLHeadingElement>(null);
@@ -152,6 +155,24 @@ export default function StaffGamePanel({
               />
             </details>
           )}
+          {data.isAdmin &&
+            missions.some((mission) => mission.activity === 'trail') && (
+              <details
+                className="game-panel"
+                onToggle={(event) =>
+                  setTrailPanelOpen(event.currentTarget.open)
+                }
+              >
+                <summary>Rute Jejak Pesan Terpisah · Misi 5</summary>
+                {trailPanelOpen && (
+                  <TrailAdmin
+                    eventId={eventId}
+                    userId={userId}
+                    teams={data.teams}
+                  />
+                )}
+              </details>
+            )}
           <div className="game-filters">
             <label className="field">
               Kelompok
@@ -334,7 +355,7 @@ export default function StaffGamePanel({
               : 'Belum dibuka'}{' '}
             · Percobaan {selected.attempts}
           </p>
-          {mission.code === 5 && (
+          {missionActivity(mission) === 'care' && (
             <p className="notice">
               Tugas kelompok:{' '}
               {data.tasks.find((t) => t.assignmentId === selected.id)
@@ -408,7 +429,9 @@ function MissionSession({
   const [finishReview, setFinishReview] = useState<
     (ReturnType<typeof missionScoring> & { version: number }) | null
   >(null);
-  const [minutes, setMinutes] = useState(15),
+  const [minutes, setMinutes] = useState(
+      mission.activity === 'trail' ? 30 : 15,
+    ),
     [location, setLocation] = useState('');
   const assignments = data.assignments.filter(
     (a) => a.missionId === mission.id,
@@ -513,10 +536,17 @@ function MissionSession({
             Pengiriman ditutup untuk semua {finishReview.groups} kelompok di{' '}
             {data.eventTitle || 'acara ini'}.
           </p>
-          <p>
-            {finishReview.missing} kelompok belum mengirim jawaban.{' '}
-            {finishReview.pending} kiriman masih bisa dinilai.
-          </p>
+          {mission.activity === 'trail' ? (
+            <p>
+              {finishReview.missing} kelompok belum menyelesaikan puzzle. Setiap
+              kartu yang sudah ditemukan tetap dihitung 10 Lentera.
+            </p>
+          ) : (
+            <p>
+              {finishReview.missing} kelompok belum mengirim jawaban.{' '}
+              {finishReview.pending} kiriman masih bisa dinilai.
+            </p>
+          )}
           <div className="toolbar-actions">
             <button
               type="button"

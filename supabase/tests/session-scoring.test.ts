@@ -8,6 +8,13 @@ const event = 'd1c96752-6abe-45bb-8702-8d754ee3e815',
 let participant: string,
   team: string,
   total = 0;
+const waypoints = Array.from({ length: 5 }, (_, index) => ({
+  name: index === 4 ? 'Majlis' : `Pos ${index + 1}`,
+  hint: '',
+  latitude: -7.77,
+  longitude: 110.39 + index * 0.001,
+  radius: 25,
+}));
 async function rpc(actor: string, name: string, args: unknown[]) {
   await db.exec(
     `set role authenticated;set "request.jwt.claim.sub"='${actor}'`,
@@ -81,6 +88,12 @@ beforeAll(async () => {
     [event, team, participant, admin],
   );
   await command('prepare');
+  await rpc(admin, 'save_mabit_trail', [
+    event,
+    0,
+    JSON.stringify(waypoints),
+    '[]',
+  ]);
   await command('operator', {
     teamId: team,
     participantId: participant,
@@ -93,10 +106,9 @@ afterAll(async () => {
 });
 it.each([
   [1, 30],
-  [2, 50],
+  [2, 40],
   [3, 40],
-  [4, 40],
-  [5, 30],
+  [4, 30],
 ])(
   'session %i records %i Lentera only after approval, including approval after closure',
   async (code, points) => {
@@ -167,7 +179,7 @@ it.each([
         similarities: ['Suka membaca', 'Ingin belajar', 'Senang berdiskusi'],
         members: [participant],
       };
-    else if (code === 5) {
+    else if (code === 4) {
       const task = (await game()).tasks.find((t: any) => !t.assignmentId);
       await command('claim', { assignmentId: a.id, taskId: task.id }, user);
       answer = {
@@ -178,14 +190,12 @@ it.each([
       answer = {
         text:
           code === 2
-            ? 'Sambut, Dengar, Sepakati, Bergerak. Semua anggota membagikan kartu lalu bermusyawarah.'
-            : code === 3
-              ? Array.from(
-                  { length: 7 },
-                  (_, i) =>
-                    `${i + 1}. Poin penting materi yang dicatat kelompok dari kajian.`,
-                ).join('\n')
-              : 'Dua kertas, satu alas dan satu zigzag. Semua berbagi peran, lalu uji koin di tengah selama 10 detik.',
+            ? Array.from(
+                { length: 7 },
+                (_, i) =>
+                  `${i + 1}. Poin penting materi yang dicatat kelompok dari kajian.`,
+              ).join('\n')
+            : 'Dua kertas, satu alas dan satu zigzag. Semua berbagi peran, lalu uji koin di tengah selama 10 detik.',
       };
     await command('submit', { assignmentId: a.id, answer }, user);
     expect((await game()).total).toBe(total);
@@ -228,6 +238,63 @@ it.each([
     );
   },
 );
+it('opens the trail in order, reveals from fresh GPS fixes, and records 50 Lentera once after returning', async () => {
+  const g = await game();
+  const mission = g.missions.find((m: any) => m.code === 5);
+  expect(mission.activity).toBe('trail');
+  const assignment = g.assignments.find((a: any) => a.missionId === mission.id);
+  await command('open_session', {
+    missionId: mission.id,
+    minutes: 30,
+    note: 'Mulai jelajah pagi',
+  });
+  await command('start', { assignmentId: assignment.id }, user);
+  await expect(
+    rpc(user, 'complete_mabit_trail', [event, '[3,1,4,2]']),
+  ).rejects.toThrow('TRAIL_RETURN_REQUIRED');
+  await expect(
+    rpc(user, 'record_mabit_trail_visit', [event, 2, '[]']),
+  ).rejects.toThrow('TRAIL_WRONG_POINT');
+  const fixes = (point: (typeof waypoints)[number], accuracy: number) =>
+    JSON.stringify([
+      { ...point, accuracy, timestamp: Date.now() - 2000 },
+      { ...point, accuracy, timestamp: Date.now() },
+    ]);
+  await expect(
+    rpc(user, 'record_mabit_trail_visit', [event, 1, fixes(waypoints[0], 60)]),
+  ).rejects.toThrow('TRAIL_GPS_ACCURACY');
+  await expect(
+    rpc(user, 'record_mabit_trail_visit', [event, 1, fixes(waypoints[1], 8)]),
+  ).rejects.toThrow('TRAIL_GPS_DISTANCE');
+  for (const [index, point] of waypoints.entries()) {
+    const args = [event, index + 1, fixes(point, 8)];
+    const visit = await rpc(user, 'record_mabit_trail_visit', args);
+    expect(visit.visits).toHaveLength(index + 1);
+    expect(
+      (await rpc(user, 'record_mabit_trail_visit', args)).visits,
+    ).toHaveLength(index + 1);
+  }
+  expect((await game()).total).toBe(total);
+  await expect(
+    rpc(user, 'complete_mabit_trail', [event, '[1,2,3,4]']),
+  ).rejects.toThrow('TRAIL_WRONG_ORDER');
+  await rpc(user, 'complete_mabit_trail', [event, '[3,1,4,2]']);
+  await rpc(user, 'complete_mabit_trail', [event, '[3,1,4,2]']);
+  total += 50;
+  expect((await game()).total).toBe(total);
+  expect((await rpc(user, 'get_quiz_snapshot', [event, false])).canPlay).toBe(
+    true,
+  );
+  await command('finish_session', {
+    missionId: mission.id,
+    note: 'Jelajah selesai',
+  });
+  expect(
+    (await game()).ledger.filter(
+      (entry: any) => entry.assignmentId === assignment.id,
+    ),
+  ).toHaveLength(1);
+});
 it('reconciles the complete 190 Lentera and applies corrections once', async () => {
   let g = await game();
   expect(g.total).toBe(190);

@@ -38,6 +38,13 @@ export function useGame(
       await command(client, eventId, input, request.current.id);
     },
     onSuccess: async (_result, input) => {
+      const isTrail =
+        input.action === 'finish_session' &&
+        query.data?.missions.some(
+          (mission) =>
+            mission.activity === 'trail' &&
+            mission.id === input.payload.missionId,
+        );
       if (input.action === 'submit')
         clearMissionDraft(`${eventId}:${userId}:${input.payload.assignmentId}`);
       request.current = null;
@@ -45,7 +52,9 @@ export function useGame(
         input.action === 'resume_session'
           ? 'Sesi dibuka kembali. Pengirim kelompok bisa membuka halaman Misi, mengisi jawaban, lalu menekan Kirim jawaban. Lentera bertambah setelah kiriman disetujui panitia.'
           : input.action === 'finish_session'
-            ? 'Sesi sudah diakhiri. Lentera belum ditambahkan lewat tombol ini. Buka jawaban yang belum dinilai lalu setujui untuk mencatat Lentera. Kelompok bisa membuka kuis sambil menunggu sesi berikutnya.'
+            ? isTrail
+              ? 'Jelajah diakhiri. Kartu yang sudah ditemukan dicatat sebagai Lentera.'
+              : 'Sesi sudah diakhiri. Lentera belum ditambahkan lewat tombol ini. Buka jawaban yang belum dinilai lalu setujui untuk mencatat Lentera. Kelompok bisa membuka kuis sambil menunggu sesi berikutnya.'
             : input.action === 'review' && input.payload.decision === 'approve'
               ? 'Misi kelompok selesai! Semua anggotanya bisa memakai sisa waktu untuk kuis.'
               : 'Sudah disimpan!',

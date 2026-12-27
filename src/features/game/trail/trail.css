@@ -1,0 +1,165 @@
+.trail-editor,
+.trail-journey,
+.trail-progress {
+  display: grid;
+  gap: 14px;
+  margin-block: 16px;
+}
+.trail-map-shell {
+  position: relative;
+}
+.trail-map {
+  width: 100%;
+  height: clamp(250px, 52vh, 440px);
+  background: #e9eee3;
+  border: 1px solid #d0ddcb;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.trail-map-actions {
+  position: absolute;
+  right: 10px;
+  bottom: 34px;
+  display: grid;
+  gap: 8px;
+}
+.trail-map-actions button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid #d1dce5;
+  border-radius: 50%;
+  background: #fff;
+  color: #213b4e;
+  box-shadow: 0 2px 8px #17362d33;
+}
+.trail-map-actions button[aria-pressed='true'] {
+  background: #e7f0ff;
+  border-color: #8cb9fa;
+  color: #1357bb;
+}
+.trail-map-actions {
+  justify-items: end;
+}
+.trail-map-actions button[aria-pressed] {
+  width: auto;
+  display: flex;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 24px;
+  font-size: 0.85rem;
+}
+.trail-preview > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.trail-map-caption {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+}
+.trail-marker {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #52665e;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 2px 6px #17362d44;
+}
+.trail-marker-active {
+  width: 40px;
+  height: 40px;
+  background: #174a39;
+  outline: 3px solid #bd932d;
+  z-index: 2;
+}
+.trail-marker-visited {
+  background: #257551;
+}
+.trail-you-marker {
+  width: 17px;
+  height: 17px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #236dea;
+  box-shadow:
+    0 0 0 1px #185ac7,
+    0 2px 6px #19395755;
+  z-index: 3;
+}
+.trail-you-marker.trail-heading::before {
+  position: absolute;
+  top: calc(50% - 36px);
+  left: calc(50% - 19px);
+  width: 38px;
+  height: 36px;
+  background: linear-gradient(to top, #236deaa0, #236dea29);
+  clip-path: polygon(50% 100%, 0 16%, 24% 3%, 50% 0, 76% 3%, 100% 16%);
+  transform: rotate(var(--trail-heading));
+  transform-origin: 50% 100%;
+  content: '';
+}
+.trail-toolbar,
+.trail-route-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.trail-route-status,
+.trail-puzzle,
+.trail-message {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #dbe3d3;
+  background: #f4f8ef;
+}
+.trail-route-status {
+  justify-content: space-between;
+}
+.trail-message {
+  border-inline-start: 4px solid #a78127;
+  background: #fbf5e5;
+}
+.trail-route-status p,
+.trail-message p,
+.trail-progress li p {
+  margin: 3px 0 0;
+}
+.trail-stop-list,
+.trail-progress ul,
+.trail-puzzle ol {
+  list-style: none;
+  padding: 0;
+  margin-block: 6px;
+}
+.trail-stop-list li,
+.trail-progress li,
+.trail-puzzle li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  padding: 9px;
+  border-bottom: 1px solid #dbe3d3;
+}
+.trail-stop-active {
+  background: #edf4e9;
+}
+.trail-toolbar button,
+.trail-progress button,
+.trail-route-status button {
+  min-height: 44px;
+}
+.trail-toolbar button[aria-pressed='true'] {
+  background: #e5efdf;
+  border-color: #537752;
+  font-weight: 700;
+}

@@ -167,7 +167,7 @@ it('blocks every activity RPC before check-in and unlocks after check-in without
     rpc(u2, 'start_quiz_question', [event, questions[1]]),
   ).rejects.toThrow('CHECK_IN_REQUIRED');
 });
-it('provides tasks without manual staff setup and allows puzzle corrections beyond three tries', async () => {
+it('provides cleanup tasks automatically and allows reflection corrections beyond three tries', async () => {
   await db.query(
     "update public.participants set status='checked_in',checked_in_at=now() where id=$1",
     [p1],
@@ -224,7 +224,7 @@ it('provides tasks without manual staff setup and allows puzzle corrections beyo
       'Bersih-bersih ruang tamu depan + ruang atas.',
     ]),
   );
-  expect(g.missions.find((m: any) => m.code === 3)).toMatchObject({
+  expect(g.missions.find((m: any) => m.code === 2)).toMatchObject({
     title: 'Tujuh Poin Ilmu',
     maxPoints: 40,
     rubric: [
@@ -236,7 +236,7 @@ it('provides tasks without manual staff setup and allows puzzle corrections beyo
   // Another group's assignment must not create duplicate tasks for the same areas.
   await db.query(
     'insert into public.mission_assignments(event_id,mission_id,team_id) values($1,$2,$3)',
-    [event, g.missions.find((m: any) => m.code === 5).id, extraTeam],
+    [event, g.missions.find((m: any) => m.activity === 'care').id, extraTeam],
   );
   expect((await game()).tasks).toHaveLength(6);
   const m1 = g.missions.find((m: any) => m.code === 1),
@@ -260,7 +260,7 @@ it('provides tasks without manual staff setup and allows puzzle corrections beyo
       {
         assignmentId: assignment.id,
         answer: {
-          text: 'Urutan Sambut, Dengar, Sepakati, Bergerak. Kami mendengarkan semua kartu.',
+          text: 'Catatan kelompok untuk materi kajian yang kami dengarkan bersama.',
         },
       },
       u1,
@@ -271,7 +271,12 @@ it('provides tasks without manual staff setup and allows puzzle corrections beyo
       assignmentId: a.id,
       submissionId: a.submissions.at(-1).id,
       decision: i === 3 ? 'approve' : 'revise',
-      scores: {},
+      scores:
+        i === 3
+          ? Object.fromEntries(
+              m2.rubric.map((item: any) => [item.key, item.max]),
+            )
+          : {},
       observed: true,
       assisted: false,
       note: i === 3 ? 'Sudah sesuai' : 'Jelaskan alasan dan pembagian peran.',
