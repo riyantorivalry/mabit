@@ -21,6 +21,8 @@ import {
   type RequiredData,
 } from './requiredApi';
 import { loadQuiz, type QuizQuestion } from './api';
+vi.mock('../../lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('../staff/api', () => ({ staffClient: { rpc: vi.fn() } }));
 vi.mock('./requiredApi', () => ({
   loadRequired: vi.fn(),
   manageRequired: vi.fn(),

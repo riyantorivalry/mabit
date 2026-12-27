@@ -13,6 +13,7 @@ import {
   type QuizQuestion,
   type QuizTheme,
 } from './api';
+vi.mock('../../lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
 vi.mock('./api', async (original) => ({
   ...(await original<typeof import('./api')>()),
   loadQuiz: vi.fn(),
