@@ -1,5 +1,12 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
+const uiPort = process.env.UI_TEST_PORT ?? '5174';
+if (
+  !/^\d{4,5}$/.test(uiPort) ||
+  Number(uiPort) < 1024 ||
+  Number(uiPort) > 65535
+)
+  throw Error('UI_TEST_PORT must be an integer between 1024 and 65535.');
 
 const run = (file, args) =>
   spawnSync(process.execPath, [resolve(file), ...args], {
@@ -21,7 +28,7 @@ const server = spawn(
     '--host',
     '127.0.0.1',
     '--port',
-    '5174',
+    uiPort,
     '--strictPort',
   ],
   { stdio: 'inherit', windowsHide: true },

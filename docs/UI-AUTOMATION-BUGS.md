@@ -1,6 +1,6 @@
 # UI automation bug report
 
-Recorded 2026-12-25; updated 2026-12-26. These are repository-local findings, not externally filed issues. A failed assertion is classified as a product defect only when the application's behavior violates the expected user flow.
+Recorded 2026-12-25; updated 2026-12-29. These are repository-local findings, not externally filed issues. A failed assertion is classified as a product defect only when the application's behavior violates the expected user flow.
 
 | ID         | Priority      | Finding                                                                                              | Status                             | Evidence                                                                                            |
 | ---------- | ------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -17,10 +17,20 @@ Recorded 2026-12-25; updated 2026-12-26. These are repository-local findings, no
 | UI-BUG-011 | P3 | Acquaintance throttling is incorrectly reported as a quiz/network failure | Fixed locally; verified | FRI-006 passes in five projects; before-fix trace and component regression |
 | UI-BUG-012 | P2 | A temporary memory refresh discards an unsaved photo and caption; errors offer no explicit retry | Fixed locally; verified | PHOTO-009/MEM-003/MEM-004 pass in five projects; before-fix trace and both component regressions |
 | UI-BUG-013 | P2 | Attendance refresh can collapse newly reissued ticket credentials and hide the new code/download | Fixed locally; verified | REC-LOCAL-001 mobile failure, delayed-refresh component regression, five-project REC-004 and successful live rechecks |
-| UI-INV-002 | P2 (local) | Registration Edge startup exhausts its CPU budget, intermittently returning HTTP 546 | Fixed locally; verified | Baseline diagnostic, 18 fresh-worker registrations, 23 targeted tests, desktop/mobile recovery and full visible journey |
+| UI-BUG-014 | P2 | Finale completion treats the saved shuffled board as the solution | Fixed locally; verified | Three-fragment regression; 26 focused tests; full three-team journey passed after UI reordering and saved completion |
+| UI-INV-002 | P2 (local) | Registration Edge startup exhausts its CPU budget, intermittently returning HTTP 546 | Reopened 29 December: local recurrence | Earlier fix passed its targeted checks; three-team journey reproduced hard-limit worker cancellation during registration |
+| UI-INV-003 | Local setup | Registration returns HTTP 503 with gateway message "name resolution failed" | Cause confirmed; startup check added | Original journey trace, stopped Edge container, successful handler probes and five readiness-contract tests |
 | UI-INV-001 | Investigation | Original mobile roster coordinate mismatch                                                           | Resolved; confirmed as UI-BUG-005  | Root cause and regression evidence below                                                            |
 
 P2 denotes a functional or accessibility defect requiring a fix; P3 denotes misleading recoverable feedback. Priorities are provisional engineering assessments, not release-owner decisions. Fixes have not been deployed or verified on physical devices.
+
+## UI-BUG-014: shuffled multi-team finale can be submitted as complete
+
+The three-team journey completed all 15 mission assignments, both rankings and three independent fragment claims. FinaleControls enabled completion because its draft matched the saved board, although that board was still shuffled. The server rejected completion with HTTP 400 `PUZZLE_NOT_SOLVED`, leaving publication disabled. Earlier single-fragment journeys could not expose the distinction between saved order and solution order. Evidence: `.local/ui-verification/three-team-finale-before/journey.xml` and `report/`.
+
+Completion now additionally requires the saved fragments to follow their staff-only sequence numbers. Unsaved reordering, unissued fragments, pending refreshes and quiet mode continue to disable completion. The journey moves fragments through the UI using the staff solution, saves the board and waits for the completed-puzzle heading before publishing. A dedicated three-fragment component regression checks the shuffled, unsaved, saved and completed states.
+
+Verification: 26 focused tests passed across three files; lint, repository test types, UI types and UI formatting passed. The complete three-team headless journey passed in 14.4 minutes, including publication, three keepsake downloads and actual scheduled closure. Evidence: `.local/ui-verification/three-team-journey-final/journey.xml` and `report/`. Application fix and regression commit: `51d5e27`. The user's pending mission/projector changes were preserved.
 
 ## UI-BUG-001: mission command refresh race
 
@@ -109,6 +119,8 @@ The full three-browser local event passed headless (zero playback delay, 3.6 min
 
 ## UI-INV-002: local registration returns HTTP 546 during the expanded journey
 
+**29 December recurrence:** the headless three-team journey returned HTTP 546 during registration. Edge logs again show `CPU time soft limit reached`, `CPU time hard limit reached` and worker cancellation. This reopens the investigation; the earlier successful checks below do not establish that the intermittent issue is eliminated. Evidence: `.local/ui-verification/three-team-registration-546/journey.xml`, `report/` and `runtime.log`. The earlier run on the same working tree completed all registrations and all 15 mission assignments before a system-clock interruption during the finale. No automatic registration retry or increased runtime limit was added to conceal the failure.
+
 The five-window paced journey intermittently stopped during real participant registration. The response was HTTP 546, accompanied by local Edge runtime `CPU time soft limit reached` and worker termination logs. An earlier assertion saw only a ticket that never appeared while registration remained pending. This is reproduced in local development; hosted production behavior has not been established.
 
 Docker inspection showed the installed CLI started Edge Runtime with `--policy=per_worker`. Testing the documented `oneshot` policy also returned HTTP 546, so worker reuse alone does not explain the issue. That experimental configuration change was reverted. Supabase documents both policies in its [local configuration reference](https://supabase.com/docs/guides/local-development/cli/config#edge_runtimepolicy). CPU limits remain unchanged.
@@ -170,3 +182,11 @@ REC-LOCAL-001 reproduced this against Supabase on mobile Chromium. Reissue succe
 [ParticipantEntry](../src/features/registration/ParticipantEntry.tsx) previously derived the details' open state solely from attendance. Reissue clears and refetches that query, briefly switching the open prop from true to false as attendance arrives. The panel now also opens when the current operation has issued a ticket token. Visitors returning without newly issued credentials retain the existing attendance-based collapsed view, and the native disclosure remains usable.
 
 The delayed-refresh regression in [Ticket.test.tsx](../src/Ticket.test.tsx) failed before the fix and passes afterward. REC-004 holds the same refresh in the browser and requires both the code and download action to remain visible after attendance arrives. The live flow additionally verifies old-code rejection, successful new-code recovery, ownership transfer, one participant row and preserved attendance. Before-fix reports and traces are `.local/ui-verification/ticket-reissue-before/` and `ticket-reissue-before.xml`.
+
+## UI-INV-003: local Edge runtime is stopped while Auth and database remain available
+
+The 27 December journey returned HTTP 503 from registration. Its participant trace contains the gateway response `{"message":"name resolution failed"}`. Docker inspection showed Auth, REST, Kong and the database running while `supabase_edge_runtime_jejak-sahabat` was stopped with exit 255. The request did not reach registration business logic. The build chunk-size warning is informational and does not explain this gateway response.
+
+The local services were restarted and both registration and check-in returned their expected unauthenticated handler response (401 / UNAUTHORIZED). The journey runners now probe both handlers before browser launch, reject hosted API targets and explain that `npm run local:start` must remain running. The check allows up to 15 seconds for a cold handler and distinguishes a timeout from an unreachable gateway. Five node:test cases cover healthy handlers, DNS failure, an unrelated gateway 401, connection failure, hosted-target rejection and timeout reporting.
+
+The original report and participant/admin/display traces are preserved under `.local/ui-verification/journey-503-before/`. Mission-order changes were a separate automation impact: the journey now chooses forms by activity, configures checkpoints in Pengaturan ? Pos Misi 5, drives simulated GPS visits and validates automatic trail scoring. See the journey and verification documents for execution results.

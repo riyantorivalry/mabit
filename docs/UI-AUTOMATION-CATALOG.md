@@ -33,23 +33,24 @@ Generated with npm run ui:catalog. Each row is a discovered scenario; the test s
 | TEAM-004 creation validates capacity and recovers from duplicate group names | Browser integration | [administration/roster-actions.smoke.spec.ts:266](../tests/ui/specs/administration/roster-actions.smoke.spec.ts) |
 | ROSTER-open-restored session activates participant Detail without forced input | Browser integration | [administration/roster.smoke.spec.ts:7](../tests/ui/specs/administration/roster.smoke.spec.ts) |
 | ROSTER-open-password login activates participant Detail without forced input | Browser integration | [administration/roster.smoke.spec.ts:7](../tests/ui/specs/administration/roster.smoke.spec.ts) |
-| STAFF-Daftar peserta opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:20](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| STAFF-Check-in opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:20](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| STAFF-Kelompok peserta opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:20](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| STAFF-Misi & Lentera opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:20](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| STAFF-Penilaian opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:20](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| STAFF-Kuis pribadi opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:20](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| STAFF-Kuis wajib opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:20](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| STAFF-Rekap kenalan opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:20](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| STAFF-Buku Kenangan opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:20](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| STAFF-Sesi Penutup opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:20](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| STAFF-Kritik dan saran opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:20](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| STAFF-Kelola Panitia opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:20](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| STAFF-Undangan Panitia opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:20](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| STAFF-Susunan acara opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:20](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| EVENT-002 creation converts WIB entry to UTC independently of browser timezone | Browser integration | [administration/staff.smoke.spec.ts:39](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| FIN-001 capsule publication requires explicit confirmation and override reason | Browser integration | [administration/staff.smoke.spec.ts:74](../tests/ui/specs/administration/staff.smoke.spec.ts) |
-| FIN-002 keeps controls disabled until the reviewed snapshot refresh completes | Browser integration | [administration/staff.smoke.spec.ts:120](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| STAFF-Daftar peserta opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:21](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| STAFF-Check-in opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:21](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| STAFF-Kelompok peserta opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:21](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| STAFF-Misi & Lentera opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:21](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| STAFF-Penilaian opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:21](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| STAFF-Kuis pribadi opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:21](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| STAFF-Kuis wajib opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:21](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| STAFF-Rekap kenalan opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:21](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| STAFF-Buku Kenangan opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:21](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| STAFF-Sesi Penutup opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:21](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| STAFF-Kritik dan saran opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:21](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| STAFF-Kelola Panitia opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:21](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| STAFF-Undangan Panitia opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:21](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| STAFF-Susunan acara opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:21](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| STAFF-Pos Misi 5 opens its administrative destination | Browser integration | [administration/staff.smoke.spec.ts:21](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| EVENT-002 creation converts WIB entry to UTC independently of browser timezone | Browser integration | [administration/staff.smoke.spec.ts:40](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| FIN-001 capsule publication requires explicit confirmation and override reason | Browser integration | [administration/staff.smoke.spec.ts:75](../tests/ui/specs/administration/staff.smoke.spec.ts) |
+| FIN-002 keeps controls disabled until the reviewed snapshot refresh completes | Browser integration | [administration/staff.smoke.spec.ts:121](../tests/ui/specs/administration/staff.smoke.spec.ts) |
 | FEED-001 optional feedback supports suggestion-only entry and restores focus | Browser integration | [feedback/feedback.smoke.spec.ts:2](../tests/ui/specs/feedback/feedback.smoke.spec.ts) |
 | FEED-002 cancellation sends no mutation and restores keyboard focus | Browser integration | [feedback/feedback.smoke.spec.ts:31](../tests/ui/specs/feedback/feedback.smoke.spec.ts) |
 | PUSH-001 missing configuration is explained without requesting permission | Browser integration | [feedback/feedback.smoke.spec.ts:49](../tests/ui/specs/feedback/feedback.smoke.spec.ts) |
@@ -59,7 +60,8 @@ Generated with npm run ui:catalog. Each row is a discovered scenario; the test s
 | MEM-002 published book invokes print and supports print media | Browser integration | [finale/keepsakes.smoke.spec.ts:64](../tests/ui/specs/finale/keepsakes.smoke.spec.ts) |
 | DIS-001 projector hides stale scores in quiet mode | Browser integration | [finale/keepsakes.smoke.spec.ts:97](../tests/ui/specs/finale/keepsakes.smoke.spec.ts) |
 | DIS-002 projector supports explicit manual ranking selection | Browser integration | [finale/keepsakes.smoke.spec.ts:112](../tests/ui/specs/finale/keepsakes.smoke.spec.ts) |
-| DIS-003 projector clears old data after authorization fails | Browser integration | [finale/keepsakes.smoke.spec.ts:124](../tests/ui/specs/finale/keepsakes.smoke.spec.ts) |
+| DIS-004 projector fits the top ten acquaintances on one screen | Browser integration | [finale/keepsakes.smoke.spec.ts:124](../tests/ui/specs/finale/keepsakes.smoke.spec.ts) |
+| DIS-003 projector clears old data after authorization fails | Browser integration | [finale/keepsakes.smoke.spec.ts:164](../tests/ui/specs/finale/keepsakes.smoke.spec.ts) |
 | FIN-003 issued participant puzzle text remains visible in a narrow window | Browser integration | [finale/puzzle-visibility.smoke.spec.ts:5](../tests/ui/specs/finale/puzzle-visibility.smoke.spec.ts) |
 | FIN-004 completed projector puzzle text remains visible in a narrow window | Browser integration | [finale/puzzle-visibility.smoke.spec.ts:31](../tests/ui/specs/finale/puzzle-visibility.smoke.spec.ts) |
 | FRI-001 consent is required and saving sends only the entered acquaintance | Browser integration | [friends/friends.smoke.spec.ts:2](../tests/ui/specs/friends/friends.smoke.spec.ts) |
@@ -154,18 +156,20 @@ Generated with npm run ui:catalog. Each row is a discovered scenario; the test s
 | AUTH-local-facilitator @P0 prevents unauthorized roster access | Local backend | [administration/permissions.local.spec.ts:4](../tests/ui/specs/administration/permissions.local.spec.ts) |
 | AUTH-local-unassigned @P0 prevents unauthorized roster access | Local backend | [administration/permissions.local.spec.ts:4](../tests/ui/specs/administration/permissions.local.spec.ts) |
 | MEMLOCAL-001 @P0 photo replacement, quota/delete recovery and acquaintance privacy persist across participant sessions | Local backend | [memories/privacy.local.spec.ts:11](../tests/ui/specs/memories/privacy.local.spec.ts) |
-| FLOW-003 @P0 five missions reach 190 with one ledger entry per approval | Local backend | [missions/expedition.local.spec.ts:10](../tests/ui/specs/missions/expedition.local.spec.ts) |
-| CON-001 @P0 simultaneous browser approvals produce one score | Local backend | [missions/expedition.local.spec.ts:194](../tests/ui/specs/missions/expedition.local.spec.ts) |
+| FLOW-003 @P0 five current activities reach 190 with one ledger entry per completion | Local backend | [missions/expedition.local.spec.ts:16](../tests/ui/specs/missions/expedition.local.spec.ts) |
+| CON-001 @P0 simultaneous browser approvals produce one score | Local backend | [missions/expedition.local.spec.ts:205](../tests/ui/specs/missions/expedition.local.spec.ts) |
 | FLOW-002 @P0 assign team, select operator, submit mission and approve as assigned reviewer | Local backend | [missions/mission.local.spec.ts:9](../tests/ui/specs/missions/mission.local.spec.ts) |
 | FLOW-006 @P0 operator replacement rejects a former operator delayed submission and scores the new operator once | Local backend | [missions/operator.local.spec.ts:10](../tests/ui/specs/missions/operator.local.spec.ts) |
 | FLOW-005 @P0 reopening a session preserves drafts and lost save responses do not duplicate scores | Local backend | [missions/reopen.local.spec.ts:9](../tests/ui/specs/missions/reopen.local.spec.ts) |
 | FLOW-007 @P0 explicit retries after lost committed replies reuse the request and score exactly once | Local backend | [missions/retry.local.spec.ts:57](../tests/ui/specs/missions/retry.local.spec.ts) |
 | FLOW-004 @P0 revision preserves answers and correction appends a ledger delta | Local backend | [missions/revision.local.spec.ts:9](../tests/ui/specs/missions/revision.local.spec.ts) |
+| TRAIL-LOCAL-001 main routes can be saved before preparation and team overrides reset to the main route | Local backend | [missions/trail.local.spec.ts:6](../tests/ui/specs/missions/trail.local.spec.ts) |
 | QUIZLOCAL-001 @P0 bank publication and hiding persist; participant random order and deadline survive reload | Local backend | [quizzes/administration.local.spec.ts:12](../tests/ui/specs/quizzes/administration.local.spec.ts) |
 | QUIZLOCAL-002 @P0 teacher exact/random assessment setup and concurrent closure preserve saved scores | Local backend | [quizzes/administration.local.spec.ts:203](../tests/ui/specs/quizzes/administration.local.spec.ts) |
+| QUIZLOCAL-003 paced answers save within the real ten-second deadline at 300 ms action delay | Local backend | [quizzes/playback.local.spec.ts:11](../tests/ui/specs/quizzes/playback.local.spec.ts) |
 | CON-002 @P0 two browser registrations compete for the final place | Local backend | [registration/capacity.local.spec.ts:4](../tests/ui/specs/registration/capacity.local.spec.ts) |
 | FLOW-001 @P0 register, recover in another browser, and confirm attendance | Local backend | [registration/critical.local.spec.ts:4](../tests/ui/specs/registration/critical.local.spec.ts) |
 | REC-LOCAL-001 reissue rotates real credentials and old codes cannot transfer ticket ownership | Local backend | [registration/reissue.local.spec.ts:7](../tests/ui/specs/registration/reissue.local.spec.ts) |
-| JOURNEY-001 three participants complete registration, missions, quiz, perkenalan rankings and the event finale with admin and display browsers | Full event local journey | [journey/full-event.journey.spec.ts:15](../tests/ui/specs/journey/full-event.journey.spec.ts) |
+| JOURNEY-001 three participants in separate teams complete registration, missions, quiz, perkenalan rankings and the event finale with admin and display browsers | Full event local journey | [journey/full-event.journey.spec.ts:20](../tests/ui/specs/journey/full-event.journey.spec.ts) |
 
-Total distinct scenarios: 163.
+Total distinct scenarios: 167.

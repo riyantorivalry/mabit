@@ -8,11 +8,16 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { test, expect } from '../../fixtures/local-event';
 import { RegistrationPage } from '../../pages/registration.page';
 import { loginStaff } from '../../pages/staff.page';
-import { loadGame } from '../../../../src/features/game/api';
+import { loadGame, missionActivity } from '../../../../src/features/game/api';
+import {
+  configureTrail,
+  completeTrail,
+  fillMissionAnswer,
+} from '../../support/trail';
 import { checked } from '../../../../scripts/local-runtime.mjs';
 import { runSocialQuizJourney } from '../../support/social-quiz-journey';
 
-test('JOURNEY-001 three participants complete registration, missions, quiz, perkenalan rankings and the event finale with admin and display browsers', async ({
+test('JOURNEY-001 three participants in separate teams complete registration, missions, quiz, perkenalan rankings and the event finale with admin and display browsers', async ({
   event,
 }, testInfo) => {
   const headed = process.env.UI_JOURNEY_HEADED !== '0';
@@ -94,6 +99,18 @@ test('JOURNEY-001 three participants complete registration, missions, quiz, perk
         viewport: { width: 620, height: 780 },
         acceptDownloads: true,
       });
+      await context.route(/\/(auth|rest|functions)\/v1\//, async (route) => {
+        if (
+          new URL(route.request().url()).origin !==
+          new URL(event.runtime.url).origin
+        ) {
+          await route.abort();
+          throw Error(
+            'Journey refuses API requests outside its isolated local backend.',
+          );
+        }
+        await route.continue();
+      });
       await context.tracing.start({
         screenshots: true,
         snapshots: true,
@@ -123,6 +140,9 @@ test('JOURNEY-001 three participants complete registration, missions, quiz, perk
         phone: `08123456789${index}`,
         id: '',
         code: '',
+        teamId: '',
+        teamName: '',
+        score: 0,
       }),
     );
     for (const { page } of participants)
@@ -132,8 +152,6 @@ test('JOURNEY-001 three participants complete registration, missions, quiz, perk
           if (data.user?.id) event.authUserIds.add(data.user.id);
         }
       });
-    let participantId = '',
-      teamId = '';
     await phase(
       'Open the fresh event in all five browser windows',
       async () => {
@@ -209,7 +227,6 @@ test('JOURNEY-001 three participants complete registration, missions, quiz, perk
           person.id = record.id;
           expect(record.status).toBe('registered');
         }
-        participantId = participants[0].id;
         expect(new Set(participants.map((person) => person.id)).size).toBe(3);
         expect(new Set(participants.map((person) => person.code)).size).toBe(3);
       },
@@ -247,7 +264,7 @@ test('JOURNEY-001 three participants complete registration, missions, quiz, perk
       }
     });
     await phase(
-      'Admin creates teams, assigns all three participants and selects one operator',
+      'Admin assigns three participants to three different teams and selects an operator for each',
       async () => {
         await admin.bringToFront();
         await admin
@@ -267,10 +284,24 @@ test('JOURNEY-001 three participants complete registration, missions, quiz, perk
           .getByRole('button', { name: 'Simpan perubahan', exact: true })
           .click();
         await expect(dialog).not.toBeVisible();
-        const team = (await game()).teams.find(
-          (t) => t.name === 'Salman Al-Farisi',
-        )!;
-        teamId = team.id;
+        const teams = (await game()).teams;
+        const teamNames = [
+          'Salman Al-Farisi',
+          'Abu Bakar Ash-Shiddiq',
+          'Umar bin Khattab',
+        ];
+        for (const [index, person] of participants.entries()) {
+          const team = teams.find((team) => team.name === teamNames[index]);
+          expect(
+            team,
+            'Initial team exists: ' + teamNames[index],
+          ).toBeDefined();
+          person.teamId = team!.id;
+          person.teamName = team!.name;
+        }
+        expect(new Set(participants.map((person) => person.teamId)).size).toBe(
+          3,
+        );
         await admin.reload();
         for (const person of participants) {
           await admin
@@ -282,14 +313,24 @@ test('JOURNEY-001 three participants complete registration, missions, quiz, perk
             name: 'Detail peserta',
             exact: true,
           });
-          await dialog.getByLabel('Kelompok sahabat').selectOption(teamId);
+          await dialog
+            .getByLabel('Kelompok sahabat')
+            .selectOption(person.teamId);
           await dialog
             .getByLabel('Kenapa masuk atau pindah kelompok ini?')
-            .fill('Penempatan peserta perjalanan lengkap');
+            .fill(
+              'Peserta perjalanan lengkap ditempatkan pada kelompok yang berbeda',
+            );
           await dialog
             .getByRole('button', { name: 'Tempatkan peserta', exact: true })
             .click();
           await expect(dialog).not.toBeVisible();
+          await expect(
+            admin
+              .getByRole('row')
+              .filter({ hasText: person.name })
+              .locator('.team-cell'),
+          ).toContainText(person.teamName);
         }
         const nav = admin.getByRole('navigation', { name: 'Menu panitia' });
         await nav
@@ -304,40 +345,70 @@ test('JOURNEY-001 three participants complete registration, missions, quiz, perk
         await expect(
           admin.getByRole('button', { name: 'Mulai permainan', exact: true }),
         ).toBeEnabled();
-        await admin
-          .getByText('Pengirim jawaban & pendamping kelompok', { exact: true })
-          .click();
-        const form = admin.locator('form').filter({
-          has: admin.getByRole('heading', { name: team.name, exact: true }),
-        });
-        await form
-          .getByRole('combobox', { name: /^Pengirim jawaban/ })
-          .selectOption(participantId);
-        await form
-          .getByLabel('Alasan memilih petugas')
-          .fill('Pengirim yang sudah hadir dan punya tiket');
-        await form
-          .getByRole('button', { name: 'Simpan pengirim jawaban', exact: true })
-          .click();
-        await expect
-          .poll(
-            async () =>
-              (await game()).teams.find((t) => t.id === teamId)?.operatorId,
+        for (const person of participants) {
+          const operators = admin.getByText(
+            'Pengirim jawaban & pendamping kelompok',
+            { exact: true },
+          );
+          await expect(operators).toBeVisible();
+          if (
+            !(await operators.evaluate(
+              (node) => (node.parentElement as HTMLDetailsElement).open,
+            ))
           )
-          .toBe(participantId);
-        await expect(
-          admin
-            .locator('.staff-game > .section-toolbar')
-            .getByRole('button', { name: 'Muat ulang', exact: true }),
-        ).toBeEnabled();
-        await admin.getByText(/Tugas Misi 5/).click();
-        await admin
-          .getByLabel('Tugas baru', { exact: true })
-          .fill('Rapikan perlengkapan kelompok setelah kegiatan bersama');
-        await admin
-          .getByRole('button', { name: 'Tambah tugas', exact: true })
-          .click();
-        await expect.poll(async () => (await game()).tasks.length).toBe(1);
+            await operators.click();
+          const form = admin.locator('form').filter({
+            has: admin.getByRole('heading', {
+              name: person.teamName,
+              exact: true,
+            }),
+          });
+          await form
+            .getByRole('combobox', { name: /^Pengirim jawaban/ })
+            .selectOption(person.id);
+          await form
+            .getByLabel('Alasan memilih petugas')
+            .fill('Pengirim untuk kelompok peserta ini');
+          await form
+            .getByRole('button', {
+              name: 'Simpan pengirim jawaban',
+              exact: true,
+            })
+            .click();
+          await expect
+            .poll(
+              async () =>
+                (await game()).teams.find((team) => team.id === person.teamId)
+                  ?.operatorId,
+            )
+            .toBe(person.id);
+          await expect(
+            admin
+              .locator('.staff-game > .section-toolbar')
+              .getByRole('button', { name: 'Muat ulang', exact: true }),
+          ).toBeEnabled();
+        }
+        const assigned = await game();
+        for (const person of participants) {
+          const team = assigned.teams.find(
+            (team) => team.id === person.teamId,
+          )!;
+          expect(team.members.map((member) => member.id)).toEqual([person.id]);
+          expect(team.operatorId).toBe(person.id);
+        }
+        if (
+          (await game()).missions.some(
+            (mission) => mission.activity === 'trail',
+          )
+        ) {
+          await configureTrail(admin);
+          await nav
+            .getByRole('button', { name: 'Kegiatan', exact: true })
+            .click();
+          await nav
+            .getByRole('button', { name: 'Misi & Lentera', exact: true })
+            .click();
+        }
         await admin
           .getByRole('button', { name: 'Mulai permainan', exact: true })
           .click();
@@ -349,101 +420,142 @@ test('JOURNEY-001 three participants complete registration, missions, quiz, perk
           })
           .click();
         await expect.poll(async () => (await game()).startedAt).toBeTruthy();
+        expect((await game()).target).toBe(399);
       },
     );
     let total = 0;
     for (const code of [1, 2, 3, 4, 5]) {
       await phase(
-        `Mission ${code}: admin opens, participant submits, admin approves, display updates`,
+        'Mission ' +
+          code +
+          ': all three teams complete their own activity and display scores update',
         async () => {
-          const mission = (await game()).missions.find((m) => m.code === code)!;
+          const mission = (await game()).missions.find(
+            (mission) => mission.code === code,
+          )!;
+          const activity = missionActivity(mission);
+          const nav = admin.getByRole('navigation', { name: 'Menu panitia' });
           await admin.bringToFront();
           await admin
             .getByRole('tab', { name: new RegExp('^' + code + ' ') })
             .click();
           await admin
             .getByRole('button', {
-              name: new RegExp(
-                '^Buka Sesi ' + code + ' untuk 1 kelompok siap$',
-              ),
-            })
-            .click();
-          await participant.bringToFront();
-          await participant.goto('/e/' + event.slug + '/game');
-          await participant
-            .getByRole('button', { name: 'Mulai misi', exact: true })
-            .click();
-          if (code === 1) {
-            for (const [index, answer] of [
-              'Suka membaca',
-              'Suka belajar bersama',
-              'Suka menolong teman',
-            ].entries())
-              await participant
-                .getByLabel('Kesamaan ' + (index + 1), { exact: true })
-                .fill(answer);
-            for (const person of participants)
-              await participant
-                .getByRole('checkbox', { name: person.nickname, exact: true })
-                .check();
-          } else {
-            if (code === 5) {
-              const task = (await game()).tasks.find((t) => !t.assignmentId)!;
-              await participant
-                .getByLabel('Pilih tugas yang tersedia')
-                .selectOption(task.id);
-              await participant
-                .getByRole('button', { name: 'Ambil tugas ini', exact: true })
-                .click();
-              await expect(
-                participant.getByText('Tugas kelompok:', { exact: false }),
-              ).toBeVisible();
-            }
-            await participant
-              .locator('.mission-form textarea')
-              .fill(
-                code === 3
-                  ? [1, 2, 3, 4, 5, 6, 7]
-                      .map(
-                        (n) =>
-                          `${n}. Pelajaran ukhuwah dan tanggung jawab bersama`,
-                      )
-                      .join('\n')
-                  : 'Kami membagi peran, berdiskusi bersama, melaksanakan tugas dengan aman, dan mencatat hasil serta pelajaran kelompok.',
-              );
-          }
-          await participant
-            .getByRole('button', { name: 'Kirim jawaban', exact: true })
-            .click();
-          await expect(
-            participant.getByText(
-              'Jawaban sudah masuk dan menunggu penilaian.',
-              { exact: true },
-            ),
-          ).toBeVisible();
-          expect((await game()).total).toBe(total);
-          await admin.bringToFront();
-          const nav = admin.getByRole('navigation', { name: 'Menu panitia' });
-          await nav.getByRole('button', { name: /^Penilaian/ }).click();
-          await admin
-            .getByRole('button', { name: new RegExp('Nilai Sesi ' + code) })
-            .click();
-          for (const [index, rubric] of mission.rubric.entries())
-            await admin
-              .locator('.review-form input[type=number]')
-              .nth(index)
-              .fill(String(rubric.max));
-          await admin
-            .getByRole('checkbox', { name: /Saya sudah cek kiriman/ })
-            .check();
-          await admin
-            .getByRole('button', {
-              name: `Selesaikan misi & tambah ${mission.maxPoints} Lentera`,
+              name: 'Buka Sesi ' + code + ' untuk 3 kelompok siap',
               exact: true,
             })
             .click();
-          total += mission.maxPoints;
-          await expect.poll(async () => (await game()).total).toBe(total);
+          for (const person of participants) {
+            const page = person.page;
+            await page.bringToFront();
+            await page.goto('/e/' + event.slug + '/game');
+            await expect(
+              page.getByRole('heading', { name: person.teamName, exact: true }),
+            ).toBeVisible();
+            await page
+              .getByRole('button', {
+                name: activity === 'trail' ? 'Mulai jelajah' : 'Mulai misi',
+                exact: true,
+              })
+              .click();
+            if (activity === 'trail') {
+              await completeTrail(page);
+            } else {
+              if (code === 1) {
+                for (const [index, answer] of [
+                  'Suka membaca',
+                  'Suka belajar bersama',
+                  'Suka menolong teman',
+                ].entries())
+                  await page
+                    .getByLabel('Kesamaan ' + (index + 1), { exact: true })
+                    .fill(answer);
+                await expect(
+                  page.locator('.mission-form input[type=checkbox]'),
+                ).toHaveCount(1);
+                await page
+                  .getByRole('checkbox', { name: person.nickname, exact: true })
+                  .check();
+              } else {
+                await fillMissionAnswer(page, mission, await game());
+              }
+              await page
+                .getByRole('button', { name: 'Kirim jawaban', exact: true })
+                .click();
+              await expect(
+                page.getByText('Jawaban sudah masuk dan menunggu penilaian.', {
+                  exact: true,
+                }),
+              ).toBeVisible();
+              expect((await game()).total).toBe(total);
+              await admin.bringToFront();
+              await nav.getByRole('button', { name: /^Penilaian/ }).click();
+              await admin
+                .getByRole('button', {
+                  name: 'Nilai Sesi ' + code + ' \u00b7 ' + person.teamName,
+                  exact: true,
+                })
+                .click();
+              for (const [index, rubric] of mission.rubric.entries())
+                await admin
+                  .locator('.review-form input[type=number]')
+                  .nth(index)
+                  .fill(String(rubric.max));
+              await admin
+                .getByRole('checkbox', { name: /Saya sudah cek kiriman/ })
+                .check();
+              await admin
+                .getByRole('button', {
+                  name:
+                    'Selesaikan misi & tambah ' +
+                    mission.maxPoints +
+                    ' Lentera',
+                  exact: true,
+                })
+                .click();
+            }
+            person.score += mission.maxPoints;
+            total += mission.maxPoints;
+            await expect.poll(async () => (await game()).total).toBe(total);
+            const snapshot = await game();
+            const team = snapshot.teams.find(
+              (team) => team.id === person.teamId,
+            )!;
+            expect(team.score).toBe(person.score);
+            const assignment = snapshot.assignments.find(
+              (a) => a.teamId === person.teamId && a.missionId === mission.id,
+            )!;
+            expect(assignment.state).toBe('completed');
+            expect(assignment.submissions).toHaveLength(1);
+            expect(assignment.submissions[0].reviews).toHaveLength(1);
+            expect(assignment.score).toBe(mission.maxPoints);
+            expect(
+              snapshot.ledger.filter((entry) => entry.teamId === person.teamId),
+            ).toHaveLength(code);
+            await display.bringToFront();
+            await expect(
+              display.getByRole('progressbar', {
+                name: 'Progres target Lentera',
+                exact: true,
+              }),
+            ).toHaveAttribute('value', String(total));
+            const displayedTeam = display
+              .locator('.projection-group-grid article')
+              .filter({
+                has: display.getByRole('heading', {
+                  name: person.teamName,
+                  exact: true,
+                }),
+              });
+            await expect(
+              displayedTeam.locator('.group-card-score b'),
+            ).toHaveText(String(person.score));
+            await expect(
+              displayedTeam.locator('.mission-dots'),
+            ).toHaveAttribute('aria-label', code + ' dari 5 misi selesai');
+          }
+          await admin.bringToFront();
+          await nav.getByRole('button', { name: /^Penilaian/ }).click();
           await expect(
             admin.getByRole('heading', {
               name: '0 kiriman menunggu',
@@ -458,12 +570,12 @@ test('JOURNEY-001 three participants complete registration, missions, quiz, perk
             .click();
           await admin
             .getByRole('button', {
-              name: `Akhiri Sesi ${code} untuk semua kelompok`,
+              name: 'Akhiri Sesi ' + code + ' untuk semua kelompok',
               exact: true,
             })
             .click();
           await admin
-            .getByRole('dialog', { name: `Akhiri Sesi ${code}`, exact: true })
+            .getByRole('dialog', { name: 'Akhiri Sesi ' + code, exact: true })
             .getByRole('button', {
               name: 'Akhiri sesi untuk semua kelompok',
               exact: true,
@@ -472,29 +584,19 @@ test('JOURNEY-001 three participants complete registration, missions, quiz, perk
           await expect
             .poll(
               async () =>
-                (await game()).sessions?.find((s) => s.missionId === mission.id)
-                  ?.endedAt,
+                (await game()).sessions?.find(
+                  (session) => session.missionId === mission.id,
+                )?.endedAt,
             )
             .toBeTruthy();
-          await display.bringToFront();
-          await expect(
-            display.getByRole('progressbar', {
-              name: 'Progres target Lentera',
-              exact: true,
-            }),
-          ).toHaveAttribute('value', String(total));
-          const snapshot = await game();
-          expect(snapshot.ledger).toHaveLength(code);
-          const assignment = snapshot.assignments.find(
-            (a) => a.teamId === teamId && a.missionId === mission.id,
-          )!;
-          expect(assignment.submissions).toHaveLength(1);
-          expect(assignment.submissions[0].reviews).toHaveLength(1);
-          expect(assignment.score).toBe(mission.maxPoints);
+          expect((await game()).ledger).toHaveLength(
+            code * participants.length,
+          );
         },
       );
     }
-    expect(total).toBe(190);
+    expect(total).toBe(570);
+    expect(participants.map((person) => person.score)).toEqual([190, 190, 190]);
     await runSocialQuizJourney({
       participants,
       admin,
@@ -507,7 +609,7 @@ test('JOURNEY-001 three participants complete registration, missions, quiz, perk
       total,
     );
     await phase(
-      'Participant receives the puzzle fragment and admin publishes the keepsakes',
+      'Each team receives its puzzle fragment and admin publishes the keepsakes',
       async () => {
         await admin.bringToFront();
         const nav = admin.getByRole('navigation', { name: 'Menu panitia' });
@@ -534,21 +636,82 @@ test('JOURNEY-001 three participants complete registration, missions, quiz, perk
           'data-phase',
           'puzzle',
         );
-        await participant.bringToFront();
-        await participant.goto('/e/' + event.slug + '/game');
-        await participant
-          .getByRole('button', { name: 'Ambil potongan kelompok', exact: true })
-          .click();
-        await expect(
-          participant.locator('.personal-fragment blockquote'),
-        ).toBeVisible();
+        for (const person of participants) {
+          await person.page.bringToFront();
+          await person.page.goto('/e/' + event.slug + '/game');
+          await person.page
+            .getByRole('button', {
+              name: 'Ambil potongan kelompok',
+              exact: true,
+            })
+            .click();
+          await expect(
+            person.page.locator('.personal-fragment blockquote'),
+          ).toBeVisible();
+        }
+        const finale = checked(
+          await staff.rpc('get_finale_snapshot', {
+            p_event: event.id,
+            p_staff: true,
+          }),
+          'Three team fragments',
+        );
+        expect(finale.fragments).toHaveLength(3);
+        expect(
+          finale.fragments.every(
+            (fragment: { issued: boolean }) => fragment.issued,
+          ),
+        ).toBe(true);
+        expect(
+          new Set(
+            finale.fragments.map(
+              (fragment: { teamId: string }) => fragment.teamId,
+            ),
+          ),
+        ).toEqual(new Set(participants.map((person) => person.teamId)));
         await admin.bringToFront();
         await admin
           .getByRole('button', { name: 'Muat ulang sesi penutup', exact: true })
           .click();
+        const board = [...finale.fragments];
+        const solution = [...board].sort((a, b) => a.sequence - b.sequence);
+        for (const [position, fragment] of solution.entries()) {
+          let current = board.findIndex((item) => item.id === fragment.id);
+          while (current > position) {
+            await admin
+              .getByRole('button', {
+                name: 'Naikkan potongan ' + fragment.teamName,
+                exact: true,
+              })
+              .click();
+            [board[current - 1], board[current]] = [
+              board[current],
+              board[current - 1],
+            ];
+            current--;
+          }
+        }
+        await admin
+          .getByRole('button', {
+            name: 'Tampilkan susunan di proyektor',
+            exact: true,
+          })
+          .click();
+        await expect(
+          admin.getByRole('button', {
+            name: 'Selesaikan susunan',
+            exact: true,
+          }),
+        ).toBeEnabled();
         await admin
           .getByRole('button', { name: 'Selesaikan susunan', exact: true })
           .click();
+        await expect(
+          admin.getByRole('heading', {
+            name: 'Pesan sudah tersusun',
+            exact: true,
+          }),
+        ).toBeVisible();
         await admin
           .getByRole('button', {
             name: 'Buka Pesan & Kartu Kenangan untuk peserta',
@@ -678,7 +841,7 @@ test('JOURNEY-001 three participants complete registration, missions, quiz, perk
             exact: true,
           }),
         ).toBeVisible();
-        expect((await game()).ledger).toHaveLength(5);
+        expect((await game()).ledger).toHaveLength(15);
         for (const person of participants.slice(1)) {
           await person.page.goto('/e/' + event.slug + '/game');
           await expect(

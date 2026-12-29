@@ -6,8 +6,14 @@ import {
 import { arrangeExpedition } from '../../support/local-game';
 import { loginStaff } from '../../pages/staff.page';
 import { checked } from '../../../../scripts/local-runtime.mjs';
+import { missionActivity } from '../../../../src/features/game/api';
+import {
+  configureTrail,
+  completeTrail,
+  fillMissionAnswer,
+} from '../../support/trail';
 
-test('FLOW-003 @P0 five missions reach 190 with one ledger entry per approval', async ({
+test('FLOW-003 @P0 five current activities reach 190 with one ledger entry per completion', async ({
   page,
   browser,
   event,
@@ -19,10 +25,24 @@ test('FLOW-003 @P0 five missions reach 190 with one ledger entry per approval', 
   const reviewer = await browser.newPage();
   try {
     await loginStaff(reviewer, event.slug, event.reviewer, 'reviews');
+    if (
+      (await setup.game()).missions.some(
+        (mission) => mission.activity === 'trail',
+      )
+    ) {
+      const routeAdmin = await browser.newPage();
+      try {
+        await loginStaff(routeAdmin, event.slug, event);
+        await configureTrail(routeAdmin);
+      } finally {
+        await routeAdmin.close();
+      }
+    }
     let total = 0;
     for (const code of [1, 2, 3, 4, 5]) {
       const snapshot = await setup.game();
       const mission = snapshot.missions.find((m) => m.code === code)!;
+      const activity = missionActivity(mission);
       await setup.send('open_session', {
         missionId: mission.id,
         minutes: 15,
@@ -30,9 +50,14 @@ test('FLOW-003 @P0 five missions reach 190 with one ledger entry per approval', 
       });
       await page.goto('/e/' + event.slug + '/game');
       await page
-        .getByRole('button', { name: 'Mulai misi', exact: true })
+        .getByRole('button', {
+          name: activity === 'trail' ? 'Mulai jelajah' : 'Mulai misi',
+          exact: true,
+        })
         .click();
-      if (code === 1) {
+      if (activity === 'trail') {
+        await completeTrail(page);
+      } else if (code === 1) {
         for (const [n, text] of [
           'Suka membaca',
           'Suka berjalan pagi',
@@ -45,57 +70,43 @@ test('FLOW-003 @P0 five missions reach 190 with one ledger entry per approval', 
           .getByRole('checkbox', { name: 'Pengirim UI', exact: true })
           .check();
       } else {
-        if (code === 5) {
-          const task = (await setup.game()).tasks.find((t) => !t.assignmentId)!;
-          await page
-            .getByLabel('Pilih tugas yang tersedia')
-            .selectOption(task.id);
-          await page
-            .getByRole('button', { name: 'Ambil tugas ini', exact: true })
-            .click();
-          await expect(
-            page.getByText('Tugas kelompok:', { exact: false }),
-          ).toBeVisible();
-        }
-        const answer =
-          code === 3
-            ? '1. Mendengarkan ilmu\n2. Menghormati teman\n3. Menjaga amanah\n4. Belajar sabar\n5. Menolong sesama\n6. Menjaga kebersihan\n7. Menjaga persaudaraan'
-            : 'Urutan dan hasil diskusi, pembagian peran, serta pelajaran kelompok telah dicatat dengan lengkap.';
-        await page.locator('.mission-form textarea').fill(answer);
+        await fillMissionAnswer(page, mission, await setup.game());
       }
-      await page
-        .getByRole('button', { name: 'Kirim jawaban', exact: true })
-        .click();
-      await expect(
-        page.getByText('Jawaban sudah masuk dan menunggu penilaian.', {
-          exact: true,
-        }),
-      ).toBeVisible();
-      expect((await setup.game()).total).toBe(total);
-      await reviewer.reload();
-      await reviewer
-        .getByRole('button', { name: new RegExp('Nilai Sesi ' + code) })
-        .click();
-      for (const [index, rubric] of mission.rubric.entries())
+      if (activity !== 'trail') {
+        await page
+          .getByRole('button', { name: 'Kirim jawaban', exact: true })
+          .click();
+        await expect(
+          page.getByText('Jawaban sudah masuk dan menunggu penilaian.', {
+            exact: true,
+          }),
+        ).toBeVisible();
+        expect((await setup.game()).total).toBe(total);
+        await reviewer.reload();
         await reviewer
-          .locator('.review-form input[type=number]')
-          .nth(index)
-          .fill(String(rubric.max));
-      await reviewer
-        .getByRole('checkbox', { name: /Saya sudah cek kiriman/ })
-        .check();
-      await reviewer
-        .getByRole('button', {
-          name: 'Selesaikan misi & tambah ' + mission.maxPoints + ' Lentera',
-          exact: true,
-        })
-        .click();
-      await expect(
-        reviewer.getByRole('heading', {
-          name: '0 kiriman menunggu',
-          exact: true,
-        }),
-      ).toBeVisible();
+          .getByRole('button', { name: new RegExp('Nilai Sesi ' + code) })
+          .click();
+        for (const [index, rubric] of mission.rubric.entries())
+          await reviewer
+            .locator('.review-form input[type=number]')
+            .nth(index)
+            .fill(String(rubric.max));
+        await reviewer
+          .getByRole('checkbox', { name: /Saya sudah cek kiriman/ })
+          .check();
+        await reviewer
+          .getByRole('button', {
+            name: 'Selesaikan misi & tambah ' + mission.maxPoints + ' Lentera',
+            exact: true,
+          })
+          .click();
+        await expect(
+          reviewer.getByRole('heading', {
+            name: '0 kiriman menunggu',
+            exact: true,
+          }),
+        ).toBeVisible();
+      }
       total += mission.maxPoints;
       const after = await setup.game();
       expect(after.total).toBe(total);

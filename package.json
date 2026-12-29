@@ -10,7 +10,7 @@
     "test": "vitest run --exclude tests/ui/**",
     "local:start": "node scripts/start-local.mjs",
     "local:fresh": "node scripts/start-local.mjs --fresh",
-    "local:test-scripts": "node --test scripts/local-fresh.check.mjs",
+    "local:test-scripts": "node --test scripts/local-fresh.check.mjs scripts/ui-local-preflight.check.mjs",
     "local:setup": "node scripts/setup-local.mjs",
     "local:e2e": "node scripts/e2e-local.mjs",
     "local:admin": "node scripts/create-local-admin.mjs",

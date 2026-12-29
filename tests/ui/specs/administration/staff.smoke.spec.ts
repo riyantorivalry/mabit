@@ -15,6 +15,7 @@ const tabs = [
   ['Pengaturan', 'Kelola Panitia', 'Kelola Panitia'],
   ['Pengaturan', 'Undangan Panitia', 'Undangan Panitia'],
   ['Pengaturan', 'Susunan acara', 'Susunan acara'],
+  ['Pengaturan', 'Pos Misi 5', 'Pos Misi 5'],
 ];
 for (const [category, tab, heading] of tabs) {
   test(

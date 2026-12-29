@@ -176,20 +176,24 @@ export async function runSocialQuizJourney({
               (canonical.correctIndex! + (question < 3 - index ? 0 : 1)) % 4
             ];
           // Match answer text, since participant option order is randomized by the server.
-          await card
-            .locator('.quiz-option')
-            .filter({ has: page.getByText(option, { exact: true }) })
-            .getByRole('radio')
-            .check();
-          const saved = page.waitForResponse(
-            (r) =>
-              r.url().endsWith('/rpc/answer_quiz') &&
-              r.request().method() === 'POST',
-          );
-          await card
-            .getByRole('button', { name: 'Kirim jawaban', exact: true })
-            .click();
-          expect((await saved).ok()).toBe(true);
+          const [saved] = await Promise.all([
+            page.waitForResponse(
+              (r) =>
+                r.url().endsWith('/rpc/answer_quiz') &&
+                r.request().method() === 'POST',
+            ),
+            (async () => {
+              await card
+                .locator('.quiz-option')
+                .filter({ has: page.getByText(option, { exact: true }) })
+                .getByRole('radio')
+                .check();
+              await card
+                .getByRole('button', { name: 'Kirim jawaban', exact: true })
+                .click();
+            })(),
+          ]);
+          expect(saved.ok()).toBe(true);
           await expect(page.locator('.quiz-score strong')).toHaveText(
             String(Math.min(question + 1, 3 - index) * 10),
           );

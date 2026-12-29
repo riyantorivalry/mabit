@@ -1,15 +1,52 @@
-# UI automation verification - 26 December 2026
+# UI automation verification - 29 December 2026
+
+## 29 December: three independent teams
+
+JOURNEY-001 now assigns Sahabat UI to Salman Al-Farisi, Sahabat UI 2 to Abu Bakar Ash-Shiddiq, and Sahabat UI 3 to Umar bin Khattab. Each participant is their team's sole member and operator. Each team completes all five missions independently. Assertions require 190 Lentera per team, 570 shared points, 15 ledger entries, a 399-point target and three separately issued finale fragments. The projector's individual team scores and completed-mission indicators are checked after every completion. Quiz and perkenalan rankings remain personal and separate from mission points.
+
+**Final headless run passed: 1 passed in 14.4 minutes (13.9 minutes inside the test).** It completed registration, ticket downloads, check-in, three-team roster/operator setup, all five missions for all teams, personal quiz scores of 30/20/10, both ranking announcements, three fragment claims, UI board reordering and completion, three keepsake downloads and actual scheduled event closure. The persisted event is finished with registration closed, the admin status is Selesai, participant activity routes close and the display retains the published message. Evidence: `.local/ui-verification/three-team-journey-final/journey.xml` and `report/`. Command: `npm.cmd run test:ui:journey -- --headless --slow-mo 0 --step-delay 0 --hold 0`. This is a zero-delay headless result; a paced visible run of the three-team variant has not been executed. The intermittent HTTP 546 recurrence below remains an open investigation despite this successful run.
+
+The roster-placement loop now waits until the refreshed row shows the saved team before opening the next participant. This prevents a stale roster-version conflict. Operator settings are reopened after each save because the controls can remount with the details panel closed. These are automation synchronization changes.
+
+An interrupted headless run passed registration, check-in, all 15 assignments, quiz and ranking publication, then exceeded the 20-minute test budget during the finale after the system clock advanced by roughly an hour. Its report records a 1.2-hour run. Evidence: `.local/ui-verification/three-team-clock-interruption/journey.xml`. This run is not counted as a complete pass.
+
+The next fresh-event run returned HTTP 546 during registration. Local Edge logs confirm CPU hard-limit worker cancellation, so UI-INV-002 is reopened despite its earlier successful validation. Evidence: `.local/ui-verification/three-team-registration-546/journey.xml`, `report/` and `runtime.log`. The journey still fails on unsuccessful registration rather than silently retrying it.
+
+A subsequent run completed all 15 assignments and introductions, then received HTTP 400 `QUIZ_TIME_UP` from `answer_quiz`. The real ten-second quiz deadline remains enforced. Evidence: `.local/ui-verification/three-team-quiz-timeout/journey.xml` and `report/`. This is not counted as a complete journey pass or evidence of a team-assignment defect.
+
+The next run completed the missions, both rankings and all three fragment claims, then exposed UI-BUG-014: the completion button accepted the saved shuffled board, and the server rejected it with `PUZZLE_NOT_SOLVED`. Evidence: `.local/ui-verification/three-team-finale-before/journey.xml` and `report/`. FinaleControls now requires the saved board to follow fragment sequence numbers; unsaved drafts still cannot complete. The journey arranges all three fragments through the UI, saves them and checks the completed-puzzle heading before publication. The focused finale tests passed (26 tests across three files), as did lint, repository test types, UI types and all eight local-script checks. The application fix and its dedicated regression are isolated in commit `51d5e27`.
+
+## 27 December: registration startup and current missions
+
+The reported registration HTTP 503 contained `{"message":"name resolution failed"}`. The local Edge runtime was stopped while Auth/REST/database services remained available. Both function readiness probes now pass. Journey/local runners check registration and check-in before browser launch and explain how to keep `npm run local:start` running. Five new readiness tests pass; all eight local script tests pass.
+
+The current working-tree mission changes affect automation: knowledge is now Mission 2, care is Mission 4, and Mission 5 is the GPS trail. FLOW-003 and JOURNEY-001 select by activity, save main checkpoints through Pengaturan ? Pos Misi 5, collect four messages and return to majlis using browser geolocation, reorder the cards and check automatic 50-point completion. Four staff-reviewed activities plus the trail produce exactly five ledger entries and 190 Lentera. Legacy controlled-response mission cases remain to cover already-started events.
+
+Execution evidence:
+
+- FLOW-003 and TRAIL-LOCAL-001 passed on desktop Chromium (1.3 minutes), including saving the main route before mission preparation and creating/resetting a team override. Evidence: `.local/ui-verification/mission-update-local.xml` and `mission-update-local-report/`.
+- The full updated journey passed headless in 6.2 minutes with five contexts in three Chromium processes. It reached actual scheduled closure, persisted finished status, both rankings and three keepsake downloads. Evidence: `mission-journey-fast-final.xml` and `mission-journey-fast-final/report/`.
+- QUIZLOCAL-003 passed with 300 ms action delay (14.1 seconds). It checks three saved correct answers and verifies that the first actual server attempt still has a 10000 ms deadline. Evidence: `quiz-playback-300.xml` and `quiz-playback-300-report/`.
+- The Pos Misi 5 staff destination passed in all five browser projects (1.2 minutes). Evidence: `mission-settings-five-project.xml` and `mission-settings-five-project-report/`.
+
+The first visible run used 300 ms actions, 5000 ms stage pauses and a 15000 ms hold. It passed registration, check-in, all five missions with 190 points and perkenalan, then stopped after 12.6 minutes waiting for a quiz-answer response. Its waiter was created after radio selection and could reject while the click was still pending, interrupting failure cleanup and leaving an incomplete trace. Response waiting now begins before selection and is awaited together with the UI actions, so failures are handled together. The successful headless journey and isolated 300 ms quiz test verify the revised synchronization; **a complete paced visible rerun after that change has not been claimed**. Earlier evidence is retained in `mission-paced-quiz-before.xml` and `mission-paced-quiz-before/`.
+
+The overall journey timeout now scales for the added checkpoint editing, action delay, stage pauses and final hold. Quiz deadlines and per-action assertion limits remain unchanged. An opt-in --use-dev-server option reuses the local frontend on port 5174, with API-origin checks guarding the journey. Controlled-response tests can use UI_TEST_PORT=5176 when the dev ports are occupied. The completed runs used the current uncommitted mission implementation and migration 202612270052; those product changes were preserved.
+
+Repository lint, test types, source formatting, all eight local-script checks, UI types, UI formatting and whitespace checks passed after the update. Two existing quiz-test files needed formatting normalization; their Git content diff is empty after line-ending normalization. No application mission files or the pending mission migration were edited by this automation update.
+
+The broader historical matrices below are earlier evidence. The entire default/browser/backend matrix and full Vitest suite have not been rerun against this in-progress mission implementation. Physical GPS accuracy, outdoor routes and hosted deployment remain release checks.
 
 ## Results
 
 | Check                                            | Result                                                                                                                          |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| Scenario discovery                               | 163 distinct scenarios: 147 browser integration scenarios, 15 local-backend scenarios and 1 multi-participant local journey    |
+| Scenario discovery                               | 167 distinct scenarios: 149 browser integration scenarios, 17 local-backend scenarios and 1 multi-participant local journey    |
 | Tickets/invitations/attendance/memory continuation | 55 passed across all five projects in a fresh serial run (11.6 minutes) |
 | Final ticket and shared photo-panel regressions | 30 passed across all five projects (2.0 minutes), after both fixes and shared photo loading were complete |
 | Ticket/mission live-backend continuation | Six successful case/project checks: four desktop/mobile Chromium passes and two isolated mobile WebKit passes; startup failures retained below |
 | Ticket/memory component and API regressions | 22 passed across three files, including both photo entry points and the delayed attendance refresh |
-| Current complete Vitest suite | 244 passed across 44 files in 114.0 seconds, using the standard command with one worker |
+| Earlier complete Vitest suite (before the mission update) | 244 passed across 44 files in 114.0 seconds, using the standard command with one worker |
 | Memory/friends continuation                      | 95 passed across five projects in 3.9 minutes, including all 65 checks for 13 new controlled-response scenarios |
 | Memory/privacy live backend                      | 3 passed: one two-participant scenario on desktop Chromium, mobile Chromium and mobile WebKit (1.1 minutes) |
 | Memory/friends/quiz components                    | 27 passed across four files, including photo-permission and throttle-message regressions plus camera-close callback safety |
@@ -76,7 +113,7 @@ Retained evidence under `.local/ui-verification/`: `required-quiz-start-before/`
 
 ## Registration HTTP 546 follow-up
 
-UI-INV-002 is fixed locally by reducing registration Edge startup/client work. The handler now uses the official same-version Auth and PostgREST clients rather than importing the full Supabase SDK and its unused Storage, Realtime, Functions and Iceberg dependencies. Its server client skips browser session initialization, refresh, persistence and URL detection. Caller verification still goes through Auth, while database requests retain service credentials. The dependency lock shrank from 11 packages to 5; rate limits, payload validation, hashes, idempotency, collision retry bounds and CPU limits are unchanged.
+The earlier UI-INV-002 mitigation reduced registration Edge startup/client work and passed the checks below. The 29 December recurrence above reopens the investigation. The handler now uses the official same-version Auth and PostgREST clients rather than importing the full Supabase SDK and its unused Storage, Realtime, Functions and Iceberg dependencies. Its server client skips browser session initialization, refresh, persistence and URL detection. Caller verification still goes through Auth, while database requests retain service credentials. The dependency lock shrank from 11 packages to 5; rate limits, payload validation, hashes, idempotency, collision retry bounds and CPU limits are unchanged.
 
 The baseline diagnostic reproduced a hard-limit shutdown before Auth verification completed, with a soft-limit warning already emitted before handler entry. Four new contract tests cover caller rejection, separate Auth/database credentials, collision error codes and missing recovery records. Those tests and existing registration SQL/schema/ticket tests passed **23/23**. Edge type checks and repository test type checks passed. Desktop/mobile **FLOW-001 passed 2/2**, exercising registration, recovery, token rotation and check-in.
 

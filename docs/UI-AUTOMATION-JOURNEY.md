@@ -14,6 +14,16 @@ In another terminal, run the visible journey:
 npm.cmd run test:ui:journey -- --slow-mo 300 --step-delay 1000 --hold 15000
 ```
 
+Wait for **Aplikasi siap** and keep the services terminal running. The runner checks registration and check-in handlers before launching browsers. HTTP 503 with `name resolution failed` means the gateway cannot resolve the stopped Edge runtime; starting only the database/Auth gateway is insufficient.
+
+If the local frontend is already using port 5174, reuse that verified local server:
+
+```powershell
+npm.cmd run test:ui:journey -- --use-dev-server --slow-mo 300 --step-delay 5000 --hold 15000
+```
+
+Without this option the runner starts its own production preview on port 5174. The journey rejects API requests outside its isolated local backend. Controlled-response browser suites can use a different preview port with `$env:UI_TEST_PORT='5176'`; live-backend tests need a frontend origin allowed by the local functions.
+
 All five windows stay open throughout the run. Some windows may overlap; resize or reposition them to suit your monitor. The window titles identify the roles. Terminal output names each stage, and the HTML report includes screenshots of all five screens after each stage.
 
 ## Speed controls
@@ -37,7 +47,21 @@ For fast verification:
 npm.cmd run test:ui:journey -- --headless --slow-mo 0 --step-delay 0 --hold 0
 ```
 
-Action delay accepts 0–5000 ms, stage delay 0–30000 ms, and final hold 0–300000 ms. These delays control playback; UI assertions still wait for actual application outcomes. `--help` prints the options.
+Action delay accepts 0–5000 ms, stage delay 0–30000 ms, and final hold 0–300000 ms. These delays control playback; UI assertions still wait for actual application outcomes. The overall test budget includes action delay, stage pauses and the final hold. `--help` prints the options.
+
+## Current mission order
+
+| Mission | Activity | Scoring |
+| --- | --- | --- |
+| 1 | Kita Punya Kesamaan | Admin approval, 30 Lentera |
+| 2 | Tujuh Poin Ilmu | Seven numbered lessons, admin approval, 40 Lentera |
+| 3 | Jembatan Amanah | Admin approval, 40 Lentera |
+| 4 | Kebaikan yang Menggerakkan | Claim an available care task, admin approval, 30 Lentera |
+| 5 | Jejak Pesan Terpisah | Four GPS checkpoints, return to majlis, order the cards; automatic 50 Lentera |
+
+Checkpoint configuration is under **Pengaturan ? Pos Misi 5**. The journey saves a synthetic main route through the UI before opening the trail. GPS positions are emulated in Chromium; the application and actual database validate the two fresh readings per checkpoint. The puzzle order is Sambut ? Dengar ? Sepakati ? Bergerak. Physical GPS accuracy and outdoor route suitability remain manual checks.
+
+Automation chooses forms by the mission's activity rather than assuming that care is always Mission 5 or knowledge is always Mission 3. Existing events using the legacy mission order remain supported by the activity fallback.
 
 ## Journey and assertions
 
@@ -46,22 +70,22 @@ Action delay accepts 0–5000 ms, stage delay 0–30000 ms, and final hold 0–3
 | Fresh event      | Opens registration                                                   | Signs in                                                                                                   | Display account signs in; event has zero participants                                                 |
 | Registration     | Completes the real form and downloads the ticket                     | Remains signed in                                                                                          | Registration is persisted                                                                             |
 | Check-in         | Ticket reflects attendance                                           | Previews the code and confirms attendance                                                                  | Registered status changes to checked in                                                               |
-| Teams            | Becomes the selected team's operator                                 | Creates groups, assigns the participant, selects the operator, creates the care task and launches the game | One active group sets a 133-point target                                                              |
-| Five missions    | Completes all five forms and claims the care task                    | Opens each session, checks answers, fills rubric scores, approves and ends the session                     | Display updates after every approval; exactly five submissions/reviews/score entries reach 190 points |
-| Finale           | Receives the puzzle fragment and downloads the keepsake card         | Starts the puzzle, completes it and publishes keepsakes                                                    | Display progresses through puzzle and publication; card award is persisted                            |
+| Teams            | Each participant becomes their own team's operator                                 | Creates groups, assigns participants, selects the operator, saves checkpoints and launches the game | Three active groups set a 399-point target                                                              |
+| Five missions    | Completes four forms, claims the care task, visits four GPS checkpoints and solves the trail puzzle                    | Opens each session, approves the first four activities and ends all sessions; the trail scores automatically                     | Display updates after each completion; 15 score entries reach 570 points: 190 per team |
+| Finale           | Each team claims its own puzzle fragment; all participants download a keepsake card         | Starts the puzzle, completes it and publishes keepsakes                                                    | Display progresses through puzzle and publication; card award is persisted                            |
 | Scheduled finish | Activities close with “Acara sudah usai”; keepsakes remain available | Schedules the ending and observes the finished status                                                      | Event becomes `finished`, registration closes, and the published display remains available            |
 
-The test uses three synthetic participants and one active team. All three register, download tickets, check in, join the team and download their own keepsake cards. One participant is the team's mission operator; all three are included in the first mission's attendance checklist. Every business action in this journey is performed through the UI. Fixture event/account creation and read-only persistence assertions use the local backend directly.
+The test uses three synthetic participants in three different active teams: Sahabat UI in Salman Al-Farisi, Sahabat UI 2 in Abu Bakar Ash-Shiddiq, and Sahabat UI 3 in Umar bin Khattab. Each participant is the sole member and operator of their own team. All three register, download tickets, check in, complete all five activities independently and download their own keepsake cards. Mission 1 checks only the member of the current team. The persisted roster and operators must match this mapping. Each team earns 190 Lentera; the shared total is 570, with 15 score entries. The finale requires three independently claimed fragments, arranges them through the UI using the staff solution, saves the board order and verifies completion before publication. Every business action in this journey is performed through the UI. Fixture event/account creation and read-only persistence assertions use the local backend directly.
 
 Before the finale, the journey also covers:
 
 - **Perkenalan:** each participant opens their own shared introduction code. Participants record a friend's nickname, origin, hobby, likes and dislikes with consent. Counts are 2, 1 and 0; recording the same friend again leaves the count unchanged. Notes persist after reload. Participant and admin rankings show the two participants with recorded introductions in the correct order; the zero-count participant has no ranking row.
-- **Personal quiz:** each participant answers three questions from a seeded published theme. Correct and deliberately incorrect answers produce 30, 20 and 10 points. Answers match the visible text because the server randomizes question and option order. The existing curated question bank is used; this stage does not complete every question in the theme. Nine answers are checked in storage, separately from the unchanged 190-point mission ledger.
+- **Personal quiz:** each participant answers three questions from a seeded published theme. Correct and deliberately incorrect answers produce 30, 20 and 10 points. Answers match the visible text because the server randomizes question and option order. The existing curated question bank is used; this stage does not complete every question in the theme. Nine answers are checked in storage, separately from the 570-point mission ledger (190 per team).
 - **Ranking announcement:** the display shows quiz ranks and scores. Admin hides rankings; both the projector quiz list and participant introduction lists disappear. Announcing results freezes both rankings, restores the lists, closes new introductions and quiz submissions, and opens quiz explanations and correct-answer feedback for all participants. The admin introduction ranking is checked again after announcement.
 
-The projector currently provides quiz rankings. Perkenalan rankings are verified on participant and admin screens; this automation does not add a new projector screen.
+This journey verifies quiz rankings on the projector and perkenalan rankings on participant and admin screens.
 
-Quiz questions keep their real **10-second deadline**. Use an action delay of 1000 ms or less for reliable quiz playback; a large delay can cause a genuine timeout. Stage pauses occur outside timed questions and can be increased independently.
+Quiz questions keep their real **10-second deadline**. Keep action delay below 1000 ms; on busy hosts use 100?300 ms and put longer pauses in --step-delay. A large action delay can cause a genuine question timeout. Stage pauses occur outside timed questions and can be increased independently.
 
 The ending is scheduled through the event editor at minute precision. The test waits for the real deadline and normal event-closing logic, usually another one to three minutes, even at zero action delay. Keep `local:start` running, including its event-clock worker.
 
