@@ -318,6 +318,9 @@ export function FinaleControls({
                     pending ||
                     data.mode === 'quiet' ||
                     data.fragments.some((f) => !f.issued) ||
+                    data.fragments.some(
+                      (f, index) => f.sequence !== index + 1,
+                    ) ||
                     JSON.stringify(order) !==
                       JSON.stringify(data.fragments.map((f) => f.id))
                   }
