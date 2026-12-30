@@ -87,13 +87,13 @@ beforeAll(async () => {
     'insert into public.team_members(event_id,team_id,participant_id,assigned_by) values($1,$2,$3,$4)',
     [event, team, participant, admin],
   );
-  await command('prepare');
   await rpc(admin, 'save_mabit_trail', [
     event,
     0,
     JSON.stringify(waypoints),
     '[]',
   ]);
+  await command('prepare');
   await command('operator', {
     teamId: team,
     participantId: participant,
@@ -243,12 +243,55 @@ it('opens the trail in order, reveals from fresh GPS fixes, and records 50 Lente
   const mission = g.missions.find((m: any) => m.code === 5);
   expect(mission.activity).toBe('trail');
   const assignment = g.assignments.find((a: any) => a.missionId === mission.id);
+  const custom = waypoints.map((point) => ({ ...point, latitude: -7.78 }));
+  const customRoute = JSON.stringify(custom);
+  await expect(
+    rpc(user, 'save_mabit_team_trail', [event, team, 0, customRoute, '[]']),
+  ).rejects.toThrow('FORBIDDEN');
+  const teamVersion = await rpc(admin, 'save_mabit_team_trail', [
+    event,
+    team,
+    0,
+    customRoute,
+    '[]',
+  ]);
+  expect(
+    (await rpc(admin, 'get_mabit_trail', [event, true])).teamRoutes[team]
+      .waypoints,
+  ).toEqual(custom);
+  await rpc(admin, 'reset_mabit_team_trail', [event, team, teamVersion]);
+  expect(
+    (await rpc(user, 'get_mabit_trail', [event, false])).route.waypoints,
+  ).toEqual(waypoints);
+  const version = await rpc(admin, 'save_mabit_team_trail', [
+    event,
+    team,
+    0,
+    customRoute,
+    '[]',
+  ]);
+  const updated = await rpc(admin, 'save_mabit_team_trail', [
+    event,
+    team,
+    version,
+    customRoute,
+    '[]',
+  ]);
+  await expect(
+    rpc(admin, 'reset_mabit_team_trail', [event, team, version]),
+  ).rejects.toThrow('VERSION_CONFLICT');
+  const playerRoute = await rpc(user, 'get_mabit_trail', [event, false]);
+  expect(playerRoute.route.waypoints).toEqual(custom);
+  expect(playerRoute.teamRoutes).toEqual({});
   await command('open_session', {
     missionId: mission.id,
     minutes: 30,
     note: 'Mulai jelajah pagi',
   });
   await command('start', { assignmentId: assignment.id }, user);
+  await expect(
+    rpc(admin, 'reset_mabit_team_trail', [event, team, updated]),
+  ).rejects.toThrow('TRAIL_ROUTE_LOCKED');
   await expect(
     rpc(user, 'complete_mabit_trail', [event, '[3,1,4,2]']),
   ).rejects.toThrow('TRAIL_RETURN_REQUIRED');
@@ -261,12 +304,12 @@ it('opens the trail in order, reveals from fresh GPS fixes, and records 50 Lente
       { ...point, accuracy, timestamp: Date.now() },
     ]);
   await expect(
-    rpc(user, 'record_mabit_trail_visit', [event, 1, fixes(waypoints[0], 60)]),
+    rpc(user, 'record_mabit_trail_visit', [event, 1, fixes(custom[0], 60)]),
   ).rejects.toThrow('TRAIL_GPS_ACCURACY');
   await expect(
-    rpc(user, 'record_mabit_trail_visit', [event, 1, fixes(waypoints[1], 8)]),
+    rpc(user, 'record_mabit_trail_visit', [event, 1, fixes(waypoints[0], 8)]),
   ).rejects.toThrow('TRAIL_GPS_DISTANCE');
-  for (const [index, point] of waypoints.entries()) {
+  for (const [index, point] of custom.entries()) {
     const args = [event, index + 1, fixes(point, 8)];
     const visit = await rpc(user, 'record_mabit_trail_visit', args);
     expect(visit.visits).toHaveLength(index + 1);

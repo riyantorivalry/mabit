@@ -72,17 +72,6 @@ export default function TrailJourney({
       })),
     [route],
   );
-  const path = useMemo(
-    () =>
-      route
-        ? [
-            route.waypoints[4],
-            ...(route.path.length ? route.path : route.waypoints.slice(0, 4)),
-            route.waypoints[4],
-          ]
-        : [],
-    [route],
-  );
   const visited = useMemo(
     () => query.data?.visits.map((v) => v.position) ?? [],
     [query.data],
@@ -108,7 +97,7 @@ export default function TrailJourney({
   if (!query.data || !route)
     return (
       <p className="notice" role={query.error ? 'alert' : 'status'}>
-        {query.error?.message ?? 'Rute sedang disiapkan panitia.'}
+        {query.error?.message ?? 'Titik pos sedang disiapkan panitia.'}
       </p>
     );
   const latest = query.data.visits.at(-1);
@@ -156,7 +145,6 @@ export default function TrailJourney({
       <Suspense fallback={<p role="status">Menyiapkan peta…</p>}>
         <TrailMap
           points={points}
-          path={path}
           visited={visited}
           active={preview || returned ? undefined : next}
           position={tracking && canTrack ? position : undefined}

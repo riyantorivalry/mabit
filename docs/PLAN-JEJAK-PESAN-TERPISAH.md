@@ -22,10 +22,11 @@ Agenda kustom tetap dikelola panitia dari **Susunan acara**. Jika acara memakai 
 
 ## Penyiapan rute
 
-1. Di **Misi & Lentera**, siapkan misi lalu buka **Rute Jejak Pesan Terpisah**. Tentukan Pos 1–4 dan titik **Majlis** sebagai awal dan finis. Setiap titik punya nama, koordinat, radius, dan petunjuk lokasi.
-2. Klik peta untuk menempatkan titik atau isi lintang dan bujur. Tambahkan titik jalur pada belokan agar garis yang tampil mengikuti lintasan yang sudah disurvei. Jika titik jalur kosong, garis panduan menghubungkan pos sesuai urutan.
+1. Di **Pengaturan → Pos Misi 5**, siapkan pos utama kapan saja sebelum sesi dibuka. Tentukan Pos 1–4 dan titik finis di majlis. Setiap titik punya nama, koordinat, radius, dan petunjuk lokasi.
+2. Klik peta untuk menempatkan titik atau isi lintang dan bujur. Peta menampilkan penanda pos dan titik finis. Kelompok bebas memilih jalan untuk mencapai pos aktif.
 3. Mulai uji radius sekitar 25–40 meter. Ukur dengan Android dan iPhone. Pilih titik yang mudah dicapai dan tersedia tempat untuk berhenti membaca pesan.
-4. Simpan rute sebelum membuka Misi 5. Rute dikunci setelah sesi dibuka agar kelompok mengikuti rute yang sama. Panitia memantau jumlah kartu dan status kembali ke majlis per kelompok.
+4. Pilih kelompok untuk membuat pos khusus dari pos utama. Ubah titik yang diperlukan dan simpan. Kelompok tanpa pos khusus mendapat pos utama. Untuk menghapus pos khusus, pilih **Pakai kembali pos utama**.
+5. Simpan pos utama sebelum membuka Misi 5. Saat sesi dibuka, pengaturan pos dikunci. Pantau jumlah kartu dan status kembali ke majlis di **Kegiatan → Misi & Lentera → Progres Jejak Pesan Terpisah**.
 
 ## Alur kelompok
 
@@ -37,7 +38,7 @@ Agenda kustom tetap dikelola panitia dari **Susunan acara**. Jika acara memakai 
 
 ## Implementasi
 
-- **React + MapLibre GL JS + OpenFreeMap.** Peta dasar memakai OpenFreeMap. Aplikasi menggambar rute, posisi HP, dan status pos sebagai lapisan tersendiri. Daftar petunjuk tetap bisa dibaca jika peta dasar gagal dimuat. [OpenFreeMap Quick Start](https://openfreemap.org/quick_start/)
+- **React + MapLibre GL JS + OpenFreeMap.** Peta dasar memakai OpenFreeMap. Aplikasi menampilkan posisi HP dan status pos sebagai lapisan tersendiri. Daftar petunjuk tetap bisa dibaca jika peta dasar gagal dimuat. [OpenFreeMap Quick Start](https://openfreemap.org/quick_start/)
 - **GPS di browser.** Izin lokasi diberikan saat operator mengaktifkan GPS di halaman HTTPS. Lokasi dipantau selama layar jelajah aktif. Permintaan ke server dikirim saat HP mendekati pos; database menyimpan kunjungan yang diterima, metode validasi, dan waktu. [Geolocation watchPosition](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/watchPosition)
 - **Supabase.** RPC memeriksa pengirim kelompok, acara aktif, status sesi, urutan pos, jarak, akurasi, dan kebaruan kedua pembacaan. Pesan dikirim setelah kunjungan tercatat. Penyelesaian menggunakan tabel skor, penilaian, dan riwayat Lentera yang sudah dipakai misi lain.
 - **Bantuan di majlis.** Bila pembacaan GPS atau jaringan bermasalah, aplikasi memberi petunjuk teks. Admin bisa mencatat pos aktif kelompok dengan alasan setelah memeriksa situasinya. Panitia tidak perlu standby di pos.

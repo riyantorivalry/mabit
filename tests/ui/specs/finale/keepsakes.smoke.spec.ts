@@ -121,6 +121,46 @@ test('DIS-002 projector supports explicit manual ranking selection', async ({
     .click();
   await expect(page.getByText('Juara UI', { exact: true })).toBeVisible();
 });
+test('DIS-004 projector fits the top ten acquaintances on one screen', async ({
+  page,
+  scene,
+}) => {
+  await page.clock.install();
+  await scene.authenticate('display');
+  scene.display.friendLeaderboard = Array.from({ length: 10 }, (_, index) => ({
+    rank: index + 1,
+    nickname: `Teman ${index + 1}`,
+    count: 20 - index,
+  }));
+  await page.goto('/e/ui-smoke/display');
+  await page.getByRole('button', { name: 'Manual', exact: true }).click();
+  await page
+    .getByRole('button', { name: '10 besar kenalan', exact: true })
+    .click();
+  const ranking = page.getByRole('region', {
+    name: '10 besar Tantangan Kenalan',
+  });
+  await expect(ranking.getByRole('listitem')).toHaveCount(10);
+  await expect(ranking.getByText('Teman 10', { exact: true })).toBeVisible();
+  await expect(page.getByText('Juara UI', { exact: true })).toHaveCount(0);
+  for (const [width, height] of [
+    [1366, 768],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollHeight))
+      .toBeLessThanOrEqual(height);
+    await expect(
+      ranking.getByText('Teman 10', { exact: true }),
+    ).toBeInViewport();
+  }
+  await page.getByRole('button', { name: 'Otomatis', exact: true }).click();
+  await page.clock.fastForward(20_000);
+  await expect(page.getByText('Juara UI', { exact: true })).toBeVisible();
+  await page.clock.fastForward(20_000);
+  await expect(ranking).toBeVisible();
+});
 test('DIS-003 projector clears old data after authorization fails', async ({
   page,
   scene,
@@ -140,4 +180,49 @@ test('DIS-003 projector clears old data after authorization fails', async ({
   await expect(page.getByText('Salman Al-Farisi', { exact: true })).toHaveCount(
     0,
   );
+});
+test('DIS-005 projector distinguishes an existing event from an account without access', async ({
+  page,
+  scene,
+}) => {
+  await scene.authenticate('display');
+  scene.handlers.get_staff_event = () => null;
+  scene.handlers.get_display_snapshot = () => {
+    throw new Error('FORBIDDEN');
+  };
+  await page.goto('/e/ui-smoke/display');
+  await expect(page.getByRole('alert')).toHaveText(
+    'Akunmu belum punya akses ke acara atau layar ini. Tanya panitia, ya.',
+  );
+  await expect(page.getByText('Acara belum tersedia.')).toHaveCount(0);
+  await expect(page.getByText('Juara UI', { exact: true })).toHaveCount(0);
+});
+test('DIS-006 projector rotates through empty leaderboards until rankings are hidden', async ({
+  page,
+  scene,
+}) => {
+  await page.clock.install();
+  await scene.authenticate('display');
+  scene.display.quizLeaderboard = [];
+  scene.display.friendLeaderboard = [];
+  await page.goto('/e/ui-smoke/display');
+  const lentera = page.getByText('Salman Al-Farisi', { exact: true });
+  await expect(lentera).toBeVisible();
+  await page.clock.fastForward(20_000);
+  await expect(
+    page.getByRole('region', { name: '10 besar kuis pribadi' }),
+  ).toContainText('Belum ada skor yang masuk');
+  await page.clock.fastForward(20_000);
+  await expect(
+    page.getByRole('region', { name: '10 besar Tantangan Kenalan' }),
+  ).toContainText('Belum ada kenalan yang tercatat');
+  await page.clock.fastForward(20_000);
+  await expect(lentera).toBeVisible();
+
+  scene.display.quizRankingState = 'hidden';
+  await page.reload();
+  await expect(lentera).toBeVisible();
+  await page.clock.fastForward(40_000);
+  await expect(lentera).toBeVisible();
+  await expect(page.getByRole('region', { name: /10 besar/ })).toHaveCount(0);
 });

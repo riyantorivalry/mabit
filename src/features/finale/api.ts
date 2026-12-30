@@ -32,6 +32,11 @@ export const displaySchema = z.object({
     .optional(),
   quizRankingState: z.enum(['live', 'hidden', 'revealed']).default('live'),
   quizLeaderboard: leaderboardSchema.default([]),
+  friendLeaderboard: z
+    .array(
+      z.object({ rank: z.number(), nickname: z.string(), count: z.number() }),
+    )
+    .optional(),
   title: z.string(),
   mode: z.enum(['active', 'quiet']),
   phase: z.enum(['progress', 'puzzle', 'ready', 'unlocked', 'quiet']),

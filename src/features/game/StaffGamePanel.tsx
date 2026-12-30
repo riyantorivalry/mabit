@@ -173,12 +173,13 @@ export default function StaffGamePanel({
                   setTrailPanelOpen(event.currentTarget.open)
                 }
               >
-                <summary>Rute Jejak Pesan Terpisah · Misi 5</summary>
+                <summary>Progres Jejak Pesan Terpisah</summary>
                 {trailPanelOpen && (
                   <TrailAdmin
                     eventId={eventId}
                     userId={userId}
                     teams={data.teams}
+                    mode="progress"
                   />
                 )}
               </details>

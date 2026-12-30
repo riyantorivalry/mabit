@@ -32,6 +32,7 @@ import {
 } from './api';
 
 import StaffGamePanel from '../game/StaffGamePanel';
+import TrailAdmin from '../game/trail/TrailAdmin';
 import { useGameSnapshot } from '../game/useGame';
 import FinaleAdmin from '../finale/FinaleAdmin';
 import QuizAdmin from '../quiz/QuizAdmin';
@@ -248,6 +249,7 @@ const staffMenu = [
       ['staff', 'Kelola Panitia'],
       ['invitations', 'Undangan Panitia'],
       ['agenda', 'Susunan acara'],
+      ['trail-route', 'Pos Misi 5'],
     ],
   },
 ] as const;
@@ -487,7 +489,10 @@ export function Dashboard({
           {activeMenu.items
             .filter(
               ([key]) =>
-                (key !== 'finale' && key !== 'agenda' && key !== 'feedback') ||
+                (key !== 'finale' &&
+                  key !== 'agenda' &&
+                  key !== 'feedback' &&
+                  key !== 'trail-route') ||
                 game.data?.isAdmin ||
                 key === tab,
             )
@@ -560,6 +565,15 @@ export function Dashboard({
           <p className="notice">
             Susunan acara hanya bisa diubah oleh admin acara.
           </p>
+        )
+      ) : tab === 'trail-route' ? (
+        game.data?.isAdmin && (
+          <TrailAdmin
+            key={eventId}
+            eventId={eventId}
+            userId={userId}
+            mode="settings"
+          />
         )
       ) : tab === 'quiz' ? (
         <QuizAdmin

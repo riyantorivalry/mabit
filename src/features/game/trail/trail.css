@@ -158,8 +158,3 @@
 .trail-route-status button {
   min-height: 44px;
 }
-.trail-toolbar button[aria-pressed='true'] {
-  background: #e5efdf;
-  border-color: #537752;
-  font-weight: 700;
-}

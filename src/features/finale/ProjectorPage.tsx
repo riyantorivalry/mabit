@@ -19,6 +19,9 @@ const displayClient =
         auth: { storageKey: 'jejak-sahabat-display-auth' },
       })
     : null;
+type Screen = 'event' | 'quiz' | 'friends';
+const automaticScreens: Screen[] = ['event', 'quiz', 'friends'];
+
 export default function ProjectorPage() {
   const { slug = import.meta.env.VITE_EVENT_SLUG || 'jejak-sahabat' } =
       useParams(),
@@ -26,7 +29,7 @@ export default function ProjectorPage() {
   const [session, setSession] = useState<Session | null>(null),
     [ready, setReady] = useState(false),
     [fullscreenError, setFullscreenError] = useState('');
-  const [screen, setScreen] = useState<'event' | 'quiz'>('event');
+  const [screen, setScreen] = useState<Screen>('event');
   const [automatic, setAutomatic] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
   useEffect(() => {
@@ -60,14 +63,20 @@ export default function ProjectorPage() {
       subscription.unsubscribe();
     };
   }, [cache]);
+  const signedIn = !!session && !session.user.is_anonymous;
   const event = useQuery({
     queryKey: ['display-event', session?.user.id, slug],
-    queryFn: () => loadEvent(slug, session ? displayClient : undefined),
+    queryFn: async () => {
+      // A staff lookup also returns null when the account lacks access to an existing event.
+      const staffEvent = signedIn ? await loadEvent(slug, displayClient) : null;
+      return staffEvent ?? loadEvent(slug);
+    },
+    enabled: ready && !!displayClient,
   });
   const snapshot = useQuery({
     queryKey: ['display', session?.user.id, event.data?.id],
     queryFn: () => loadDisplay(displayClient!, event.data!.id),
-    enabled: !!event.data && !!session && !session.user.is_anonymous,
+    enabled: !!event.data && signedIn,
     retry: false,
     refetchInterval: 5000,
     refetchOnWindowFocus: true,
@@ -76,24 +85,21 @@ export default function ProjectorPage() {
     setAutomatic(true);
     setScreen('event');
   }, [snapshot.data?.phase, snapshot.data?.quizRankingState]);
-  const hasQuizScores =
-    snapshot.data?.quizRankingState !== 'hidden' &&
-    !!snapshot.data?.quizLeaderboard.length;
+  const canRotate =
+    snapshot.data?.mode === 'active' &&
+    snapshot.data.quizRankingState !== 'hidden';
   useEffect(() => {
-    if (
-      !automatic ||
-      !hasQuizScores ||
-      snapshot.data?.mode !== 'active' ||
-      (snapshot.data?.phase !== 'progress' &&
-        snapshot.data?.quizRankingState !== 'revealed')
-    )
-      return;
-    const timer = window.setInterval(
-      () => setScreen((value) => (value === 'event' ? 'quiz' : 'event')),
-      20000,
-    );
+    if (!automatic || !canRotate) return;
+    const timer = window.setInterval(() => {
+      setScreen(
+        (value) =>
+          automaticScreens[
+            (automaticScreens.indexOf(value) + 1) % automaticScreens.length
+          ],
+      );
+    }, 20000);
     return () => window.clearInterval(timer);
-  }, [automatic, hasQuizScores, snapshot.data?.mode, snapshot.data?.phase]);
+  }, [automatic, canRotate]);
   const fullScreen = async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -171,6 +177,12 @@ export default function ProjectorPage() {
                   >
                     10 besar kuis
                   </button>
+                  <button
+                    aria-pressed={screen === 'friends'}
+                    onClick={() => setScreen('friends')}
+                  >
+                    10 besar kenalan
+                  </button>
                 </div>
               )}
             </>
@@ -204,7 +216,7 @@ export default function ProjectorPage() {
             <RefreshCw size={16} /> Coba lagi
           </button>
         </div>
-      ) : !session || session.user.is_anonymous ? (
+      ) : !signedIn ? (
         <div className="projection-gate projector-login">
           <div className="section-label">{event.data?.title || slug}</div>
           <h1>Masuk ke proyektor</h1>
@@ -242,7 +254,7 @@ export function ProjectorScreen({
 }: {
   data: DisplaySnapshot;
   capsuleUrl: string;
-  view?: 'event' | 'quiz' | 'all';
+  view?: Screen | 'all';
 }) {
   const [teamPage, setTeamPage] = useState(0);
   const [largeGrid, setLargeGrid] = useState(false);
@@ -262,7 +274,8 @@ export function ProjectorScreen({
     view === 'event' &&
     data.phase === 'progress';
   const pageSize = dense ? 20 : 6;
-  const card = data.phase === 'unlocked' && view !== 'quiz';
+  const eventView = view === 'event' || view === 'all';
+  const card = data.phase === 'unlocked' && eventView;
   const messagePages = card
     ? (data.message
         ?.trim()
@@ -317,24 +330,22 @@ export function ProjectorScreen({
         <SessionBanner
           title={data.title}
           session={data.rundown}
-          compact={dense || view === 'quiz' || data.phase !== 'progress'}
+          compact={dense || !eventView || data.phase !== 'progress'}
         />
       )}
-      {view !== 'quiz' &&
-        !card &&
-        (!data.rundown || data.phase !== 'progress') && (
-          <div className="projection-intro">
-            <div className="section-label">
-              {data.title.toUpperCase()} · LANGKAH KITA BERSAMA
-            </div>
-            <h1>
-              {data.phase === 'puzzle' || data.phase === 'ready'
-                ? 'Susun Pesan Bersama'
-                : 'Kumpulkan Lentera bareng-bareng!'}
-            </h1>
+      {eventView && !card && (!data.rundown || data.phase !== 'progress') && (
+        <div className="projection-intro">
+          <div className="section-label">
+            {data.title.toUpperCase()} · LANGKAH KITA BERSAMA
           </div>
-        )}
-      {view !== 'quiz' &&
+          <h1>
+            {data.phase === 'puzzle' || data.phase === 'ready'
+              ? 'Susun Pesan Bersama'
+              : 'Kumpulkan Lentera bareng-bareng!'}
+          </h1>
+        </div>
+      )}
+      {eventView &&
         (data.phase === 'unlocked' ? (
           <section className="projection-celebration">
             <div className="projection-card-message">
@@ -412,7 +423,7 @@ export function ProjectorScreen({
             )}
           </>
         ))}
-      {view !== 'event' && (
+      {(view === 'quiz' || view === 'all') && (
         <section
           className="quiz-leaderboard"
           aria-label="10 besar kuis pribadi"
@@ -432,17 +443,7 @@ export function ProjectorScreen({
           ) : (
             <>
               {data.quizLeaderboard?.length ? (
-                <ol>
-                  {data.quizLeaderboard.map((entry) => (
-                    <li key={`${entry.rank}:${entry.nickname}`}>
-                      <span className="quiz-rank">{entry.rank}</span>
-                      <span className="quiz-nickname">{entry.nickname}</span>
-                      <strong key={entry.score} className="score-change">
-                        {entry.score} <small>poin</small>
-                      </strong>
-                    </li>
-                  ))}
-                </ol>
+                <RankingRows entries={data.quizLeaderboard} unit="poin" />
               ) : (
                 <p>
                   {data.quizRankingState === 'revealed'
@@ -454,7 +455,42 @@ export function ProjectorScreen({
           )}
         </section>
       )}
-      {view !== 'quiz' && data.phase === 'progress' && (
+      {(view === 'friends' ||
+        (view === 'all' && !!data.friendLeaderboard?.length)) && (
+        <section
+          className="quiz-leaderboard"
+          aria-label="10 besar Tantangan Kenalan"
+        >
+          <h2>
+            {data.quizRankingState === 'revealed'
+              ? 'Hasil akhir Tantangan Kenalan'
+              : '10 besar Tantangan Kenalan'}
+          </h2>
+          {data.quizRankingState === 'hidden' ? (
+            <p>
+              Peringkat disimpan dulu, ya. Hasilnya diumumkan saat penutupan.
+            </p>
+          ) : data.friendLeaderboard?.length ? (
+            <RankingRows
+              entries={data.friendLeaderboard.map(
+                ({ rank, nickname, count }) => ({
+                  rank,
+                  nickname,
+                  score: count,
+                }),
+              )}
+              unit="kenalan"
+            />
+          ) : (
+            <p>
+              {data.quizRankingState === 'revealed'
+                ? 'Belum ada kenalan yang tercatat.'
+                : 'Belum ada kenalan yang tercatat. Yuk, kenalan dengan peserta lain!'}
+            </p>
+          )}
+        </section>
+      )}
+      {eventView && data.phase === 'progress' && (
         <section className="projection-teams">
           <div className="section-label">
             <span className="group-grid-title">Jejak setiap kelompok</span>
@@ -510,5 +546,27 @@ export function ProjectorScreen({
         </span>
       </footer>
     </main>
+  );
+}
+
+function RankingRows({
+  entries,
+  unit,
+}: {
+  entries: { rank: number; nickname: string; score: number }[];
+  unit: string;
+}) {
+  return (
+    <ol>
+      {entries.map(({ rank, nickname, score }) => (
+        <li key={rank}>
+          <span className="quiz-rank">{rank}</span>
+          <span className="quiz-nickname">{nickname}</span>
+          <strong key={score} className="score-change">
+            {score} <small>{unit}</small>
+          </strong>
+        </li>
+      ))}
+    </ol>
   );
 }

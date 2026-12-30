@@ -28,10 +28,12 @@ export default function TrailAdmin({
   eventId,
   userId,
   teams,
+  mode,
 }: {
   eventId: string;
   userId: string;
-  teams: GameSnapshot['teams'];
+  teams?: GameSnapshot['teams'];
+  mode: 'settings' | 'progress';
 }) {
   const query = useTrail(staffClient!, eventId, userId, true);
   const cache = useQueryClient();
@@ -62,19 +64,18 @@ export default function TrailAdmin({
         </button>
       </>
     );
-  const { locked, route, groups } = query.data;
+  const { locked, groups } = query.data;
+  if (mode === 'settings')
+    return (
+      <TrailSettings eventId={eventId} userId={userId} data={query.data} />
+    );
 
   return (
     <>
-      {locked ? (
-        <p className="notice">Rute dikunci setelah Misi 5 dibuka.</p>
-      ) : (
-        <TrailRouteForm
-          key={route?.version ?? 0}
-          route={route}
-          eventId={eventId}
-          userId={userId}
-        />
+      {groups.length === 0 && (
+        <p className="muted">
+          Progres muncul setelah kelompok dibentuk dan permainan dimulai.
+        </p>
       )}
       {groups.length > 0 && (
         <section
@@ -85,7 +86,7 @@ export default function TrailAdmin({
           <ul role="list">
             {groups.map((group) => {
               const name =
-                teams.find((team) => team.id === group.teamId)?.name ??
+                teams?.find((team) => team.id === group.teamId)?.name ??
                 'Kelompok';
               return (
                 <li key={group.teamId}>
@@ -142,7 +143,7 @@ export default function TrailAdmin({
           >
             <p>
               Cek kedatangan{' '}
-              {teams.find((team) => team.id === help.team)?.name ?? 'kelompok'}{' '}
+              {teams?.find((team) => team.id === help.team)?.name ?? 'kelompok'}{' '}
               sebelum mencatat pos secara manual.
             </p>
             <label className="field">
@@ -166,41 +167,156 @@ export default function TrailAdmin({
   );
 }
 
+function TrailSettings({
+  eventId,
+  userId,
+  data,
+}: {
+  eventId: string;
+  userId: string;
+  data: NonNullable<ReturnType<typeof useTrail>['data']>;
+}) {
+  const [selected, setSelected] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
+  const cache = useQueryClient();
+  const team = data.routeTeams.find(({ id }) => id === selected);
+  const route = team ? data.teamRoutes[team.id] : data.route;
+  const reset = useMutation({
+    mutationFn: () =>
+      trailRpc(staffClient!, 'reset_mabit_team_trail', {
+        p_event: eventId,
+        p_team: team?.id,
+        p_version: route?.version,
+      }),
+    onSuccess: async () => {
+      await cache.invalidateQueries({
+        queryKey: trailKey(eventId, userId, true),
+      });
+      setConfirmReset(false);
+    },
+  });
+
+  return (
+    <section className="game-panel" aria-label="Pengaturan pos Misi 5">
+      <h2>Pos Misi 5</h2>
+      <p className="muted">
+        Siapkan empat pos dan titik finis untuk semua kelompok. Pilih kelompok
+        untuk menentukan titik khusus. Pengaturan dikunci saat Misi 5 dibuka.
+      </p>
+      <label className="field">
+        Atur pos untuk
+        <select
+          value={team?.id ?? ''}
+          onChange={(event) => setSelected(event.target.value)}
+        >
+          <option value="">Semua kelompok · Pos utama</option>
+          {data.routeTeams.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name} · {data.teamRoutes[id] ? 'Pos khusus' : 'Ikut pos utama'}
+            </option>
+          ))}
+        </select>
+      </label>
+      {data.locked ? (
+        <p className="notice">
+          Misi 5 sudah dibuka.{' '}
+          {route || data.route
+            ? 'Pos dan finis sudah ditetapkan.'
+            : 'Titik pos belum tersedia.'}
+        </p>
+      ) : (
+        <>
+          {team && !route && data.route && (
+            <p className="muted">
+              Form ini memakai pos utama. Ubah titik yang diperlukan, lalu
+              simpan sebagai pos khusus.
+            </p>
+          )}
+          <TrailRouteForm
+            key={`${team?.id ?? 'main'}:${route?.version ?? 0}:${team && !route ? (data.route?.version ?? 0) : 0}`}
+            route={route ?? null}
+            startingRoute={route ?? data.route}
+            teamId={team?.id ?? null}
+            eventId={eventId}
+            userId={userId}
+          />
+          {team && route && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                reset.reset();
+                setConfirmReset(true);
+              }}
+            >
+              Pakai kembali pos utama
+            </button>
+          )}
+        </>
+      )}
+      {confirmReset && (
+        <CenteredDialog
+          title="Pakai pos utama?"
+          busy={reset.isPending}
+          onClose={() => setConfirmReset(false)}
+        >
+          <p>
+            Pos khusus untuk {team?.name} akan dihapus. Kelompok ini akan
+            mendapat pos utama.
+          </p>
+          {reset.error && <p role="alert">{reset.error.message}</p>}
+          <button
+            type="button"
+            className="primary"
+            disabled={reset.isPending}
+            onClick={() => reset.mutate()}
+          >
+            Pakai pos utama
+          </button>
+        </CenteredDialog>
+      )}
+    </section>
+  );
+}
+
 function TrailRouteForm({
   route,
+  startingRoute,
+  teamId,
   eventId,
   userId,
 }: {
   route: TrailRoute | null;
+  startingRoute: TrailRoute | null;
+  teamId: string | null;
   eventId: string;
   userId: string;
 }) {
   const [points, setPoints] = useState<DraftPoint[]>(
     () =>
-      route?.waypoints.map((point) => ({
+      startingRoute?.waypoints.map((point) => ({
         ...point,
         latitude: String(point.latitude),
         longitude: String(point.longitude),
       })) ?? defaults.map(emptyPoint),
   );
-  const [path, setPath] = useState<Coordinate[]>(route?.path ?? []);
   const [selected, setSelected] = useState(4);
-  const [drawing, setDrawing] = useState(false);
   const [locationError, setLocationError] = useState('');
   const cache = useQueryClient();
   const save = useMutation({
     mutationFn: async () => {
       if (points.some((p) => !p.latitude.trim() || !p.longitude.trim()))
         throw Error('Tentukan koordinat keempat pos dan majlis dulu, ya.');
-      await trailRpc(staffClient!, 'save_mabit_trail', {
+      await trailRpc(staffClient!, 'save_mabit_team_trail', {
         p_event: eventId,
+        p_team: teamId,
         p_version: route?.version ?? 0,
         p_waypoints: points.map((p) => ({
           ...p,
           latitude: Number(p.latitude),
           longitude: Number(p.longitude),
         })),
-        p_path: path,
+        p_path: route?.path ?? [],
       });
     },
     onSuccess: () =>
@@ -230,11 +346,6 @@ function TrailRouteForm({
         ]
       : [],
   );
-  const majlis = markers.find((point) => point.number === 5);
-  const ordered = path.length
-    ? path
-    : markers.filter((point) => point.number !== 5);
-  const visiblePath = majlis ? [majlis, ...ordered, majlis] : ordered;
   const point = points[selected];
 
   return (
@@ -245,69 +356,16 @@ function TrailRouteForm({
         save.mutate();
       }}
     >
-      <p>
-        Tentukan koordinat majlis dan empat pos. Untuk mengikuti belokan jalan,
-        gambar jalur dari majlis kembali ke majlis.
-      </p>
-      <div className="trail-toolbar">
-        <button
-          type="button"
-          className="secondary"
-          aria-pressed={!drawing}
-          onClick={() => setDrawing(false)}
-        >
-          Tempatkan pos
-        </button>
-        <button
-          type="button"
-          className="secondary"
-          aria-pressed={drawing}
-          onClick={() => setDrawing(true)}
-        >
-          Gambar jalur
-        </button>
-        {path.length > 0 && (
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => setPath((current) => current.slice(0, -1))}
-          >
-            Batalkan titik jalur terakhir
-          </button>
-        )}
-      </div>
-      <Suspense fallback={<p role="status">Memuat peta…</p>}>
-        <TrailMap
-          points={markers}
-          path={visiblePath}
-          active={drawing ? undefined : selected + 1}
-          onPick={(location) => {
-            if (drawing)
-              setPath((current) =>
-                current.length < 150 ? [...current, location] : current,
-              );
-            else place(location);
-          }}
-        />
-      </Suspense>
-      <p className="muted">
-        {drawing
-          ? `Ketuk peta di sepanjang jalur jalan kaki. ${path.length} titik jalur ditambahkan.`
-          : `Ketuk peta untuk menempatkan ${defaults[selected]}, atau masukkan koordinat di bawah.`}
-      </p>
       <div className="fields-grid">
         <label className="field">
           Titik yang diatur
           <select
             value={selected}
-            onChange={(event) => {
-              setSelected(Number(event.target.value));
-              setDrawing(false);
-            }}
+            onChange={(event) => setSelected(Number(event.target.value))}
           >
             {defaults.map((name, index) => (
               <option key={name} value={index}>
-                {name}
+                {index === 4 ? 'Titik finis (majlis)' : name}
               </option>
             ))}
           </select>
@@ -363,6 +421,14 @@ function TrailRouteForm({
           />
         </label>
       </div>
+      <p className="muted">
+        Ketuk peta untuk menempatkan{' '}
+        {selected === 4 ? 'titik finis' : defaults[selected]}, atau isi lintang
+        dan bujur di atas.
+      </p>
+      <Suspense fallback={<p role="status">Memuat peta…</p>}>
+        <TrailMap points={markers} active={selected + 1} onPick={place} />
+      </Suspense>
       <div className="trail-toolbar">
         <button
           type="button"
@@ -388,14 +454,18 @@ function TrailRouteForm({
           Gunakan posisi saya
         </button>
         <button className="primary" disabled={save.isPending}>
-          {save.isPending ? 'Menyimpan…' : 'Simpan rute'}
+          {save.isPending
+            ? 'Menyimpan…'
+            : teamId
+              ? 'Simpan pos kelompok'
+              : 'Simpan pos utama'}
         </button>
       </div>
       {locationError && <p role="alert">{locationError}</p>}
       {save.error && <p role="alert">{save.error.message}</p>}
       {route && (
         <p role="status" className="muted">
-          Rute tersimpan. Keempat pos dan titik kembali sudah siap dipakai.
+          Pos tersimpan. Keempat pos dan titik finis sudah siap dipakai.
         </p>
       )}
     </form>

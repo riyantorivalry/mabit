@@ -1,6 +1,8 @@
 // Refresh built-in instructions for existing events without rewriting event data.
 // Text written by participants or organizers passes through unchanged.
 const instructions: Record<string, string> = {
+  'Jelajahi empat pos bersama kelompok. Pesan muncul otomatis saat GPS mendeteksi kalian sudah sampai. Ikuti rute pulang ke majlis lalu susun keempat pesan.':
+    'Datangi empat pos bersama kelompok sesuai urutan di peta. Kalian bebas memilih jalan. Pesan terbuka otomatis saat tiba. Setelah itu, kembali ke majlis untuk menyusun keempat pesan.',
   'Kenali teman satu kelompok. Temukan tiga kesamaan yang tidak hanya berupa identitas umum. Beri kesempatan semua anggota berpartisipasi lewat bicara, tulisan, atau teman pendamping.':
     'Kenalan dulu sama teman sekelompok, yuk! Cari tiga kesamaan, misalnya hobi atau kebiasaan. Jangan cuma “sama-sama peserta”, ya. Ajak semua anggota ikut. Boleh cerita langsung, tulis, atau minta teman bantu menyampaikan.',
   'Terima kartu informasi dari petugas. Bagikan petunjuk masing-masing dan susun urutan jawaban bersama. Maksimal tiga percobaan; sesudahnya petugas membantu menyelesaikan. Alat dan kunci dipegang petugas, tidak dibagikan lewat aplikasi.':

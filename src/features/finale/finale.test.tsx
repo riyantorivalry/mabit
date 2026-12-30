@@ -185,6 +185,44 @@ it('hides stale quiz scores before the finale announcement even if they remain i
   expect(screen.queryByText('Rahasia Akhir')).toBeNull();
   expect(screen.getByText('Peringkat disimpan dulu, ya.')).toBeTruthy();
 });
+it('shows the top ten acquaintances on their own screen and hides stale results', () => {
+  const data: DisplaySnapshot = {
+    ...display,
+    friendLeaderboard: Array.from({ length: 10 }, (_, index) => ({
+      rank: index + 1,
+      nickname: `Teman ${index + 1}`,
+      count: 20 - index,
+    })),
+    quizLeaderboard: [
+      { rank: 1, nickname: 'Jago Kuis', score: 100, correct: 10 },
+    ],
+  };
+  const capsuleUrl = 'https://example.test/capsule';
+  const { rerender } = render(
+    <ProjectorScreen data={data} view="friends" capsuleUrl={capsuleUrl} />,
+  );
+  expect(screen.getAllByRole('listitem')).toHaveLength(10);
+  expect(screen.getByText('Teman 10')).toBeTruthy();
+  expect(screen.queryByText('Jago Kuis')).toBeNull();
+  rerender(
+    <ProjectorScreen
+      data={{ ...data, quizRankingState: 'hidden' }}
+      view="friends"
+      capsuleUrl={capsuleUrl}
+    />,
+  );
+  expect(screen.queryByText('Teman 10')).toBeNull();
+  rerender(
+    <ProjectorScreen
+      data={{ ...data, quizRankingState: 'revealed' }}
+      view="friends"
+      capsuleUrl={capsuleUrl}
+    />,
+  );
+  expect(
+    screen.getByRole('heading', { name: 'Hasil akhir Tantangan Kenalan' }),
+  ).toBeTruthy();
+});
 it('ready projection still waits for explicit capsule publication', () => {
   render(
     <ProjectorScreen

@@ -101,12 +101,12 @@ export default function MissionGuide({ mission }: { mission: Mission }) {
             membuka peta di HP.
           </li>
           <li>
-            Ikuti jalur ke pos yang disorot. Saat tiba, berhenti sejenak sampai
-            pesan terbuka otomatis.
+            Datangi pos yang disorot. Kalian bebas memilih jalan. Saat tiba,
+            berhenti sejenak sampai pesan terbuka otomatis.
           </li>
           <li>
-            Setelah empat pesan terkumpul, ikuti jalur kembali ke majlis untuk
-            membuka puzzle.
+            Setelah empat pesan terkumpul, kembali ke majlis untuk membuka
+            puzzle.
           </li>
           <li>
             Susun empat kartu berdasarkan petunjuknya, lalu kirim jawaban

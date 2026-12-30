@@ -99,6 +99,8 @@ beforeAll(async () => {
     '202611140005_participant_codes.sql',
     '202611140006_personal_quiz.sql',
     '202611140007_quiz_timer_and_final_ranking.sql',
+    '202611140012_acquaintance_challenge.sql',
+    '202612290053_projector_friend_ranking.sql',
   ])
     await db.exec(readFileSync('supabase/migrations/' + file, 'utf8'));
   await db.exec(readFileSync('supabase/seed.sql', 'utf8'));
@@ -336,12 +338,27 @@ it('returns only the event top ten, ranks tied scores by time earned and shares 
     /participantId|phone|fullName|correctIndex|auth_user/,
   );
   await expect(board(user)).rejects.toThrow('FORBIDDEN');
+  await db.query(
+    `insert into public.acquaintances(event_id,participant_id,friend_id,origin,hobby,likes,dislikes)
+     select $1, p.id, $2, 'Asal pribadi', 'Hobi pribadi', 'Suka pribadi', 'Tidak suka pribadi'
+     from public.participants p where p.event_id=$1 and p.nickname like 'Peserta %'`,
+    [event, participant],
+  );
+  const friends = (await board()).friendLeaderboard;
+  expect(friends).toHaveLength(10);
+  expect(friends?.[0]).toEqual({
+    rank: 1,
+    nickname: expect.stringMatching(/^Peserta /),
+    count: 1,
+  });
+  expect(JSON.stringify(friends)).not.toContain('pribadi');
 });
 it('redacts the entire leaderboard and pauses personal quizzes during quiet mode', async () => {
   await db.query("update public.events set game_mode='quiet' where id=$1", [
     event,
   ]);
   expect((await board()).quizLeaderboard).toEqual([]);
+  expect((await board()).friendLeaderboard).toEqual([]);
   expect((await snapshot()).canPlay).toBe(false);
   expect((await snapshot()).blockReason).toBe('quiet');
   await expect(start()).rejects.toThrow('QUIZ_BLOCKED_QUIET');
@@ -426,6 +443,7 @@ it('automatically hides rankings at the finale and keeps them inaccessible throu
   expect((await snapshot(admin, true)).rankingState).toBe('hidden');
   expect((await board()).quizLeaderboard).toEqual([]);
   expect((await board()).quizRankingState).toBe('hidden');
+  expect((await board()).friendLeaderboard).toEqual([]);
   await expect(
     as(user, () =>
       db.query("select public.set_quiz_ranking($1,'reveal',1)", [event]),
@@ -461,6 +479,7 @@ it('reveals and freezes the final ranking atomically, closes quizzes and rejects
   const final = await board();
   expect(final.quizRankingState).toBe('revealed');
   expect(final.quizLeaderboard).toHaveLength(10);
+  expect(final.friendLeaderboard).toHaveLength(10);
   expect((await snapshot()).blockReason).toBe('final');
   await expect(start()).rejects.toThrow('QUIZ_BLOCKED_FINAL');
   await db.query(
@@ -468,6 +487,8 @@ it('reveals and freezes the final ranking atomically, closes quizzes and rejects
     [event],
   );
   expect((await board()).quizLeaderboard).toEqual(final.quizLeaderboard);
+  await db.query('delete from public.acquaintances where event_id=$1', [event]);
+  expect((await board()).friendLeaderboard).toEqual(final.friendLeaderboard);
   await expect(
     as(admin, () =>
       db.query("select public.set_quiz_ranking($1,'hide',$2)", [

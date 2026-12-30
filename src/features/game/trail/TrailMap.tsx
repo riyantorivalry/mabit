@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LocateFixed, Route } from 'lucide-react';
+import { LocateFixed, MapPinned } from 'lucide-react';
 import {
   LngLatBounds,
   Map,
@@ -41,16 +41,15 @@ function accuracyRing({ latitude, longitude, accuracy }: TrailLocation) {
   });
 }
 
-function showRoute(instance: Map, points: MapPoint[], path: Coordinate[]) {
+function showPoints(instance: Map, points: MapPoint[]) {
   if (!points.length) return;
   const box = new LngLatBounds();
-  for (const point of [...points, ...path]) box.extend(coordinates(point));
+  for (const point of points) box.extend(coordinates(point));
   instance.fitBounds(box, { padding: 46, maxZoom: 17, duration: 0 });
 }
 
 export default function TrailMap({
   points,
-  path,
   active,
   visited = [],
   position,
@@ -59,7 +58,6 @@ export default function TrailMap({
   onPick,
 }: {
   points: MapPoint[];
-  path: Coordinate[];
   active?: number;
   visited?: number[];
   position?: TrailLocation;
@@ -106,7 +104,7 @@ export default function TrailMap({
       setImpaired(true);
       if (
         !fallback &&
-        !instance.getSource('trail-path') &&
+        !instance.getSource('trail-accuracy') &&
         !instance.isStyleLoaded()
       ) {
         fallback = true;
@@ -124,24 +122,6 @@ export default function TrailMap({
       }
     });
     instance.on('style.load', () => {
-      instance.addSource('trail-path', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-      instance.addLayer({
-        id: 'trail-outline',
-        type: 'line',
-        source: 'trail-path',
-        paint: { 'line-color': '#fcf9f0', 'line-width': 8 },
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-      });
-      instance.addLayer({
-        id: 'trail-line',
-        type: 'line',
-        source: 'trail-path',
-        paint: { 'line-color': '#167052', 'line-width': 5 },
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-      });
       instance.addSource('trail-accuracy', {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
@@ -171,26 +151,8 @@ export default function TrailMap({
   useEffect(() => {
     const instance = map.current;
     if (!instance || !ready) return;
-    instance
-      .getSource<import('maplibre-gl').GeoJSONSource>('trail-path')
-      ?.setData({
-        type: 'FeatureCollection',
-        features:
-          path.length < 2
-            ? []
-            : [
-                {
-                  type: 'Feature',
-                  properties: {},
-                  geometry: {
-                    type: 'LineString',
-                    coordinates: path.map(coordinates),
-                  },
-                },
-              ],
-      });
     if (!fit.current && points.length > 0) {
-      showRoute(instance, points, path);
+      showPoints(instance, points);
       fit.current = true;
     }
     const markers = points.map((point) => {
@@ -203,7 +165,7 @@ export default function TrailMap({
         .addTo(instance);
     });
     return () => markers.forEach((pin) => pin.remove());
-  }, [ready, points, path, active, visited]);
+  }, [ready, points, active, visited]);
 
   useEffect(() => {
     const instance = map.current;
@@ -268,20 +230,20 @@ export default function TrailMap({
         <div
           ref={container}
           className="trail-map"
-          aria-label="Peta jalur Jejak Pesan Terpisah"
+          aria-label="Peta pos Jejak Pesan Terpisah"
         />
         {ready && tracking !== undefined && (
           <div className="trail-map-actions">
             <button
               type="button"
-              aria-label="Lihat seluruh rute"
-              title="Lihat seluruh rute"
+              aria-label="Lihat semua pos"
+              title="Lihat semua pos"
               onClick={() => {
                 setFollowing(false);
-                if (map.current) showRoute(map.current, points, path);
+                if (map.current) showPoints(map.current, points);
               }}
             >
-              <Route size={20} aria-hidden="true" />
+              <MapPinned size={20} aria-hidden="true" />
             </button>
             <button
               type="button"

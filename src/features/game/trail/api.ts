@@ -14,10 +14,12 @@ const waypoint = coordinate.extend({
 const route = z.object({
   version: z.number(),
   waypoints: z.array(waypoint).length(5),
-  path: z.array(coordinate),
+  path: z.array(coordinate).default([]),
 });
 const trail = z.object({
   route: route.nullable(),
+  teamRoutes: z.record(z.uuid(), route).default({}),
+  routeTeams: z.array(z.object({ id: z.uuid(), name: z.string() })).default([]),
   locked: z.boolean(),
   visits: z.array(
     z.object({
@@ -59,7 +61,8 @@ const errors: Record<string, string> = {
   MISSION_NOT_OPEN: 'Kelompok belum memulai sesi jelajah.',
   TRAIL_GPS_ACCURACY:
     'Posisi belum cukup akurat. Berhenti sebentar di tempat terbuka.',
-  TRAIL_GPS_DISTANCE: 'Kamu belum masuk radius pos. Ikuti jalur di peta, ya.',
+  TRAIL_GPS_DISTANCE:
+    'Kamu belum masuk radius pos. Dekati titik aktif di peta, ya.',
   TRAIL_WRONG_POINT: 'Kelompokmu sudah berganti pos. Cek petunjuk terbaru, ya.',
   TRAIL_WRONG_ORDER:
     'Urutannya belum cocok. Baca lagi hubungan antarpesan, lalu coba ulang.',

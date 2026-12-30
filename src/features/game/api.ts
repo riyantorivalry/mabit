@@ -139,7 +139,7 @@ const errors: Record<string, string> = {
   GLOBAL_SESSION_REQUIRED:
     'Sesi berlaku untuk seluruh kelompok di acara ini. Gunakan Akhiri sesi di panel sesi acara.',
   TRAIL_ROUTE_REQUIRED:
-    'Simpan rute Jejak Pesan Terpisah dulu sebelum membuka sesi.',
+    'Simpan pos utama di Pengaturan → Pos Misi 5 sebelum membuka sesi.',
   TRAIL_RETURN_REQUIRED:
     'Kumpulkan empat pesan dan kembali ke majlis untuk membuka puzzle.',
   SESSION_REVIEW_CLOSED:
