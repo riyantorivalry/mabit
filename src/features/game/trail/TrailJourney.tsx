@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../../lib/supabase';
 import type { Assignment } from '../api';
@@ -63,7 +63,43 @@ export default function TrailJourney({
     next,
     inProgress ? target : undefined,
     visit.mutateAsync,
+    tracking && inProgress,
   );
+  const latestPosition = useRef(position);
+  useEffect(() => {
+    latestPosition.current = position;
+  }, [position]);
+  useEffect(() => {
+    if (!tracking || !inProgress) return;
+    let sent = 0;
+    let sending = false;
+    const timer = window.setInterval(() => {
+      const fix = latestPosition.current;
+      if (
+        sending ||
+        !fix ||
+        fix.timestamp <= sent ||
+        Date.now() - fix.timestamp > 30_000 ||
+        fix.accuracy <= 0 ||
+        fix.accuracy > 100
+      )
+        return;
+      const { latitude, longitude, timestamp, accuracy } = fix;
+      sent = timestamp;
+      sending = true;
+      void trailRpc(client, 'publish_mabit_trail_location', {
+        p_event: eventId,
+        p_fix: { latitude, longitude, timestamp, accuracy },
+      })
+        .catch(() => {
+          sent = 0;
+        })
+        .finally(() => {
+          sending = false;
+        });
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [client, eventId, tracking, inProgress]);
   const points = useMemo(
     () =>
       (route?.waypoints ?? []).map((point, index) => ({
@@ -128,6 +164,12 @@ export default function TrailJourney({
           </button>
         )}
       </div>
+      {inProgress && (
+        <p className="muted">
+          Saat GPS aktif dan halaman ini terbuka, panitia bisa melihat posisi HP
+          kelompok.
+        </p>
+      )}
       {!preview && target?.hint && <p className="notice">{target.hint}</p>}
       {tracking && canTrack && (
         <p role="status" className="muted">
@@ -299,6 +341,7 @@ function useTrailGps(
   next: number,
   target: TrailWaypoint | undefined,
   submit: (input: { position: number; fixes: TrailFix[] }) => Promise<unknown>,
+  shareLocation: boolean,
 ) {
   const [position, setPosition] = useState<TrailLocation>();
   const [gpsMessage, setGpsMessage] = useState('');
@@ -316,6 +359,7 @@ function useTrailGps(
     let first: TrailFix | undefined;
     let checking = false;
     let requesting = false;
+    let lastRequest = 0;
     let disposed = false;
     const options = { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 };
     const received = ({ coords, timestamp }: GeolocationPosition) => {
@@ -375,8 +419,14 @@ function useTrailGps(
     );
     // A stationary device may not emit a second watch update on its own.
     const repeat = window.setInterval(() => {
-      if (!first || checking || requesting) return;
+      const checkArrival = !!first && !checking;
+      if (
+        requesting ||
+        (!checkArrival && (!shareLocation || Date.now() - lastRequest < 6000))
+      )
+        return;
       requesting = true;
+      lastRequest = Date.now();
       navigator.geolocation.getCurrentPosition(
         (sample) => {
           requesting = false;
@@ -394,6 +444,6 @@ function useTrailGps(
       navigator.geolocation.clearWatch(watch);
       window.clearInterval(repeat);
     };
-  }, [active, next, target, submit]);
+  }, [active, next, target, submit, shareLocation]);
   return { position, gpsMessage };
 }

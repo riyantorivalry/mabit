@@ -37,6 +37,134 @@ for (const [category, tab, heading] of tabs) {
     },
   );
 }
+test('STAFF locked Mission 5 still shows saved checkpoints and switches to team points', async ({
+  page,
+  scene,
+}) => {
+  await scene.authenticate('staff');
+  scene.game.isAdmin = true;
+  const teamId = '55555555-5555-4555-8555-555555555555';
+  const waypoints = Array.from({ length: 5 }, (_, index) => ({
+    name: index === 4 ? 'Majlis UI' : `Titik utama ${index + 1}`,
+    latitude: -7.8 + index * 0.002,
+    longitude: 110.36,
+    radius: 30,
+    hint: '',
+  }));
+  const route = { version: 1, waypoints, path: [] };
+  scene.handlers.get_mabit_trail = () => ({
+    route,
+    locked: true,
+    groups: [],
+    visits: [],
+    routeTeams: [{ id: teamId, name: 'Kelompok UI' }],
+    teamRoutes: {
+      [teamId]: {
+        ...route,
+        waypoints: [
+          { ...waypoints[0], name: 'Titik khusus' },
+          ...waypoints.slice(1),
+        ],
+      },
+    },
+  });
+  await page.goto('/e/ui-smoke/staff');
+  const nav = page.getByRole('navigation', { name: 'Menu panitia' });
+  await nav.getByRole('button', { name: 'Pengaturan', exact: true }).click();
+  await nav.getByRole('button', { name: 'Pos Misi 5', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Pengaturan pos Misi 5' });
+  const points = panel.getByRole('list', { name: 'Pos tersimpan' });
+  await expect(points.getByRole('listitem')).toHaveCount(5);
+  await expect(points).toContainText('Titik utama 1');
+  await expect(panel.getByLabel('Peta pos Jejak Pesan Terpisah')).toBeVisible();
+  await expect(panel.getByRole('button', { name: /Simpan pos/ })).toHaveCount(
+    0,
+  );
+  await panel
+    .getByRole('combobox', { name: 'Atur pos untuk' })
+    .selectOption(teamId);
+  await expect(points).toContainText('Titik khusus');
+  await expect(points).not.toContainText('Titik utama 1');
+});
+test('STAFF Mission 5 monitoring shows both destinations and the age of each location', async ({
+  page,
+  scene,
+}) => {
+  await scene.authenticate('staff');
+  scene.game.isAdmin = true;
+  scene.game.missions = [
+    {
+      id: '77777777-7777-4777-8777-777777777777',
+      code: 5,
+      activity: 'trail',
+      title: 'Jejak Pesan Terpisah',
+      instructions: '',
+      maxPoints: 50,
+      rubric: [],
+    },
+  ];
+  const first = scene.game.teams[0].id;
+  const second = '55555555-5555-4555-8555-555555555555';
+  const waypoints = Array.from({ length: 5 }, (_, index) => ({
+    name: index === 4 ? 'Majlis UI' : `Titik ${index + 1}`,
+    hint: '',
+    radius: 30,
+    latitude: -7.8 + index * 0.002,
+    longitude: 110.36,
+  }));
+  scene.handlers.get_mabit_trail = () => ({
+    locked: true,
+    route: { version: 1, waypoints, path: [] },
+    visits: [],
+    groups: [
+      { teamId: first, complete: false, returned: false, visited: 1 },
+      { teamId: second, complete: false, returned: false, visited: 4 },
+    ],
+    routeTeams: [{ id: second, name: 'Kelompok Kedua' }],
+    teamRoutes: {
+      [first]: {
+        version: 1,
+        waypoints: waypoints.map((point, index) =>
+          index === 1 ? { ...point, name: 'Titik Khusus' } : point,
+        ),
+        path: [],
+      },
+    },
+  });
+  scene.handlers.get_mabit_trail_locations = () => ({
+    serverTime: '2026-12-31T03:00:00Z',
+    locations: {
+      [first]: {
+        latitude: -7.8,
+        longitude: 110.36,
+        updatedAt: '2026-12-31T02:59:57Z',
+      },
+      [second]: {
+        latitude: -7.79,
+        longitude: 110.36,
+        updatedAt: '2026-12-31T02:59:30Z',
+      },
+    },
+  });
+  await page.goto('/e/ui-smoke/staff');
+  await page
+    .getByRole('navigation', { name: 'Menu panitia' })
+    .getByRole('button', { name: 'Kegiatan', exact: true })
+    .click();
+  await page.getByText('Progres Jejak Pesan Terpisah', { exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Progres jelajah kelompok' });
+  await expect(panel.getByLabel('Peta posisi kelompok')).toBeVisible();
+  const firstRow = panel
+    .getByRole('listitem')
+    .filter({ hasText: 'Salman Al-Farisi' });
+  await expect(firstRow).toContainText('Pos 2 · Titik Khusus');
+  await expect(firstRow).toContainText(/Diperbarui.*09[.:]59[.:]57 WIB/);
+  const secondRow = panel
+    .getByRole('listitem')
+    .filter({ hasText: 'Kelompok Kedua' });
+  await expect(secondRow).toContainText('Finis · Majlis UI');
+  await expect(secondRow).toContainText(/Lokasi lama.*09[.:]59[.:]30 WIB/);
+});
 test('EVENT-002 creation converts WIB entry to UTC independently of browser timezone', async ({
   page,
   scene,

@@ -243,6 +243,16 @@ it('opens the trail in order, reveals from fresh GPS fixes, and records 50 Lente
   const mission = g.missions.find((m: any) => m.code === 5);
   expect(mission.activity).toBe('trail');
   const assignment = g.assignments.find((a: any) => a.missionId === mission.id);
+  const position = {
+    latitude: -7.77,
+    longitude: 110.395,
+    accuracy: 8,
+    timestamp: Date.now(),
+  };
+  const publish = (actor: string, fix = position) =>
+    rpc(actor, 'publish_mabit_trail_location', [event, JSON.stringify(fix)]);
+  const live = () => rpc(admin, 'get_mabit_trail_locations', [event]);
+  await expect(publish(user)).rejects.toThrow('FORBIDDEN');
   const custom = waypoints.map((point) => ({ ...point, latitude: -7.78 }));
   const customRoute = JSON.stringify(custom);
   await expect(
@@ -289,6 +299,31 @@ it('opens the trail in order, reveals from fresh GPS fixes, and records 50 Lente
     note: 'Mulai jelajah pagi',
   });
   await command('start', { assignmentId: assignment.id }, user);
+  await expect(publish(admin)).rejects.toThrow('FORBIDDEN');
+  await expect(rpc(user, 'get_mabit_trail_locations', [event])).rejects.toThrow(
+    'FORBIDDEN',
+  );
+  await publish(user);
+  expect((await live()).locations[team]).toMatchObject({
+    latitude: position.latitude,
+    longitude: position.longitude,
+    updatedAt: expect.any(String),
+  });
+  expect(
+    (await rpc(user, 'get_mabit_trail', [event, false])).visits,
+  ).toHaveLength(0);
+  await db.query(
+    "update public.trail_live_locations set received_at=received_at-interval '5 seconds' where assignment_id=$1",
+    [assignment.id],
+  );
+  const moved = {
+    ...position,
+    longitude: position.longitude + 0.001,
+    timestamp: position.timestamp + 1000,
+  };
+  await publish(user, moved);
+  await publish(user, position);
+  expect((await live()).locations[team].longitude).toBe(moved.longitude);
   await expect(
     rpc(admin, 'reset_mabit_team_trail', [event, team, updated]),
   ).rejects.toThrow('TRAIL_ROUTE_LOCKED');
@@ -323,6 +358,8 @@ it('opens the trail in order, reveals from fresh GPS fixes, and records 50 Lente
   ).rejects.toThrow('TRAIL_WRONG_ORDER');
   await rpc(user, 'complete_mabit_trail', [event, '[3,1,4,2]']);
   await rpc(user, 'complete_mabit_trail', [event, '[3,1,4,2]']);
+  expect((await live()).locations).toEqual({});
+  await expect(publish(user)).rejects.toThrow('FORBIDDEN');
   total += 50;
   expect((await game()).total).toBe(total);
   expect((await rpc(user, 'get_quiz_snapshot', [event, false])).canPlay).toBe(

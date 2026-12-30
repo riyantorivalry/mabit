@@ -42,6 +42,33 @@ export type TrailRoute = z.infer<typeof route>;
 export type TrailSnapshot = z.infer<typeof trail>;
 export type TrailFix = Coordinate & { accuracy: number; timestamp: number };
 export type TrailLocation = TrailFix & { heading?: number };
+const trailLocations = z.object({
+  serverTime: z.iso.datetime({ offset: true }),
+  locations: z.record(
+    z.uuid(),
+    coordinate.extend({ updatedAt: z.iso.datetime({ offset: true }) }),
+  ),
+});
+
+export function useTrailLocations(
+  client: SupabaseClient,
+  eventId: string,
+  userId: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ['mabit-trail-locations', eventId, userId],
+    queryFn: async () =>
+      trailLocations.parse(
+        await trailRpc(client, 'get_mabit_trail_locations', {
+          p_event: eventId,
+        }),
+      ),
+    enabled,
+    retry: false,
+    refetchInterval: 5000,
+  });
+}
 
 export const trailKey = (eventId: string, userId: string, staff: boolean) =>
   ['mabit-trail', eventId, userId, staff] as const;

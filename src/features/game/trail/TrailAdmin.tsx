@@ -8,12 +8,20 @@ import {
   trailKey,
   trailRpc,
   useTrail,
+  useTrailLocations,
   type Coordinate,
   type TrailRoute,
 } from './api';
+import type { LiveTeamPoint } from './TrailMap';
 import './trail.css';
 
 const TrailMap = lazy(() => import('./TrailMap'));
+const trackingTime = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'Asia/Jakarta',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
 const defaults = ['Pos 1', 'Pos 2', 'Pos 3', 'Pos 4', 'Majlis'];
 const emptyPoint = (name: string) => ({
   name,
@@ -36,6 +44,12 @@ export default function TrailAdmin({
   mode: 'settings' | 'progress';
 }) {
   const query = useTrail(staffClient!, eventId, userId, true);
+  const live = useTrailLocations(
+    staffClient!,
+    eventId,
+    userId,
+    mode === 'progress' && !!query.data?.locked,
+  );
   const cache = useQueryClient();
   const [help, setHelp] = useState<{ team: string; position: number } | null>(
     null,
@@ -64,11 +78,61 @@ export default function TrailAdmin({
         </button>
       </>
     );
-  const { locked, groups } = query.data;
+  const { locked, groups, route, teamRoutes, routeTeams } = query.data;
   if (mode === 'settings')
     return (
       <TrailSettings eventId={eventId} userId={userId} data={query.data} />
     );
+  const now = live.data ? Date.parse(live.data.serverTime) : Date.now();
+  const groupsWithLocation = groups
+    .map((group) => {
+      const name =
+        teams?.find((team) => team.id === group.teamId)?.name ??
+        routeTeams.find(({ id }) => id === group.teamId)?.name ??
+        'Kelompok';
+      const next = (teamRoutes[group.teamId] ?? route)?.waypoints[
+        group.visited
+      ];
+      const nextLabel = `Pos ${group.visited + 1}`;
+      const target = group.complete
+        ? 'Misi selesai'
+        : group.returned
+          ? 'Sudah di majlis'
+          : group.visited === 4
+            ? `Finis · ${next?.name ?? 'Majlis'}`
+            : next?.name && next.name !== nextLabel
+              ? `${nextLabel} · ${next.name}`
+              : nextLabel;
+      const location = group.complete
+        ? undefined
+        : live.data?.locations[group.teamId];
+      const stale =
+        !!location &&
+        (live.isError || now - Date.parse(location.updatedAt) > 20_000);
+      const lastUpdate = location
+        ? `${trackingTime.format(new Date(location.updatedAt))} WIB`
+        : '';
+      return { ...group, name, target, location, stale, lastUpdate };
+    })
+    .sort(
+      (a, b) =>
+        a.name.localeCompare(b.name, 'id') || a.teamId.localeCompare(b.teamId),
+    );
+  const markers = groupsWithLocation.flatMap((group, index): LiveTeamPoint[] =>
+    group.location
+      ? [
+          {
+            ...group.location,
+            teamId: group.teamId,
+            number: index + 1,
+            name: group.name,
+            target: group.target,
+            lastUpdate: `${group.stale ? 'Lokasi lama · ' : ''}${group.lastUpdate}`,
+            stale: group.stale,
+          },
+        ]
+      : [],
+  );
 
   return (
     <>
@@ -82,26 +146,55 @@ export default function TrailAdmin({
           className="trail-progress"
           aria-label="Progres jelajah kelompok"
         >
-          <h3>Progres kelompok</h3>
+          <h3>{locked ? 'Pantau posisi kelompok' : 'Progres kelompok'}</h3>
+          {locked && (
+            <>
+              <p className="muted">
+                Posisi dari HP operator diperbarui sekitar setiap 5 detik saat
+                GPS aktif. Titik abu-abu menandakan lokasi lama.
+              </p>
+              {live.isError && (
+                <p role="status">Posisi terbaru belum bisa dimuat.</p>
+              )}
+              {markers.length > 0 ? (
+                <Suspense fallback={<p role="status">Memuat peta…</p>}>
+                  <TrailMap points={[]} liveTeams={markers} />
+                </Suspense>
+              ) : (
+                <p className="notice">
+                  {live.isPending
+                    ? 'Memuat posisi kelompok…'
+                    : 'Belum ada kelompok yang membagikan posisi.'}
+                </p>
+              )}
+            </>
+          )}
           <ul role="list">
-            {groups.map((group) => {
-              const name =
-                teams?.find((team) => team.id === group.teamId)?.name ??
-                'Kelompok';
+            {groupsWithLocation.map((group, index) => {
               return (
                 <li key={group.teamId}>
                   <div>
-                    <strong>{name}</strong>
+                    <strong>
+                      {locked && group.location ? `${index + 1}. ` : ''}
+                      {group.name}
+                    </strong>
                     <p>
-                      {group.visited}/4 pesan ·{' '}
-                      {group.complete
-                        ? 'Selesai'
-                        : group.returned
-                          ? 'Kembali ke majlis'
-                          : group.visited === 4
-                            ? 'Menuju majlis'
-                            : `Pos ${group.visited + 1} berikutnya`}
+                      {group.visited}/4 pesan · {group.target}
                     </p>
+                    {locked && !group.complete && (
+                      <p className="muted">
+                        {group.location ? (
+                          <>
+                            {group.stale ? 'Lokasi lama' : 'Diperbarui'} ·{' '}
+                            <time dateTime={group.location.updatedAt}>
+                              {group.lastUpdate}
+                            </time>
+                          </>
+                        ) : (
+                          'Menunggu lokasi operator'
+                        )}
+                      </p>
+                    )}
                   </div>
                   {locked && !group.returned && !group.complete && (
                     <button
@@ -181,6 +274,7 @@ function TrailSettings({
   const cache = useQueryClient();
   const team = data.routeTeams.find(({ id }) => id === selected);
   const route = team ? data.teamRoutes[team.id] : data.route;
+  const visibleRoute = route ?? data.route;
   const reset = useMutation({
     mutationFn: () =>
       trailRpc(staffClient!, 'reset_mabit_team_trail', {
@@ -218,14 +312,43 @@ function TrailSettings({
         </select>
       </label>
       {data.locked ? (
-        <p className="notice">
-          Misi 5 sudah dibuka.{' '}
-          {route || data.route
-            ? 'Pos dan finis sudah ditetapkan.'
-            : 'Titik pos belum tersedia.'}
-        </p>
+        <>
+          <p className="notice">
+            {visibleRoute
+              ? 'Misi 5 sudah dibuka. Titik yang tersimpan masih bisa dilihat.'
+              : 'Belum ada titik pos yang tersimpan.'}
+          </p>
+          {visibleRoute && (
+            <>
+              <Suspense fallback={<p role="status">Memuat peta…</p>}>
+                <TrailMap
+                  key={team?.id ?? 'main'}
+                  points={visibleRoute.waypoints.map((point, index) => ({
+                    ...point,
+                    number: index + 1,
+                  }))}
+                />
+              </Suspense>
+              <ol className="trail-stop-list" aria-label="Pos tersimpan">
+                {visibleRoute.waypoints.map(({ name }, index) => (
+                  <li key={index}>
+                    <strong>
+                      {index === 4 ? 'Finis' : `Pos ${index + 1}`}
+                    </strong>
+                    <span>{name}</span>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </>
       ) : (
         <>
+          {!visibleRoute && (
+            <p className="notice">
+              Belum ada titik pos yang tersimpan untuk pilihan ini.
+            </p>
+          )}
           {team && !route && data.route && (
             <p className="muted">
               Form ini memakai pos utama. Ubah titik yang diperlukan, lalu
@@ -235,7 +358,7 @@ function TrailSettings({
           <TrailRouteForm
             key={`${team?.id ?? 'main'}:${route?.version ?? 0}:${team && !route ? (data.route?.version ?? 0) : 0}`}
             route={route ?? null}
-            startingRoute={route ?? data.route}
+            startingRoute={visibleRoute}
             teamId={team?.id ?? null}
             eventId={eventId}
             userId={userId}

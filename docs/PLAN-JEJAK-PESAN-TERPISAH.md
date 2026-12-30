@@ -28,6 +28,8 @@ Agenda kustom tetap dikelola panitia dari **Susunan acara**. Jika acara memakai 
 4. Pilih kelompok untuk membuat pos khusus dari pos utama. Ubah titik yang diperlukan dan simpan. Kelompok tanpa pos khusus mendapat pos utama. Untuk menghapus pos khusus, pilih **Pakai kembali pos utama**.
 5. Simpan pos utama sebelum membuka Misi 5. Saat sesi dibuka, pengaturan pos dikunci. Pantau jumlah kartu dan status kembali ke majlis di **Kegiatan → Misi & Lentera → Progres Jejak Pesan Terpisah**.
 
+Pada panel progres, admin acara bisa melihat posisi terbaru HP operator setiap kelompok, pos tujuan, dan waktu pembaruan dalam WIB. Operator mengirim posisi saat GPS aktif dan layar jelajah terbuka. Lokasi yang tidak diperbarui lebih dari 20 detik ditandai abu-abu. Aplikasi menyimpan satu posisi terbaru per kelompok selama misi, tanpa riwayat perjalanan.
+
 ## Alur kelompok
 
 1. Operator yang sudah check-in memulai misi dan menekan **Aktifkan GPS**. Anggota lain bisa mengikuti progres di aplikasi masing-masing.

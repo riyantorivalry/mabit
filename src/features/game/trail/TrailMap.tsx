@@ -5,6 +5,7 @@ import {
   Map,
   Marker,
   NavigationControl,
+  Popup,
   setWorkerUrl,
 } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -18,6 +19,14 @@ const coordinates = ({ latitude, longitude }: Coordinate): [number, number] => [
   latitude,
 ];
 type MapPoint = Coordinate & { number: number; name: string };
+export type LiveTeamPoint = Coordinate & {
+  teamId: string;
+  number: number;
+  name: string;
+  target: string;
+  lastUpdate: string;
+  stale: boolean;
+};
 
 function accuracyRing({ latitude, longitude, accuracy }: TrailLocation) {
   const radians = Math.PI / 180;
@@ -41,7 +50,7 @@ function accuracyRing({ latitude, longitude, accuracy }: TrailLocation) {
   });
 }
 
-function showPoints(instance: Map, points: MapPoint[]) {
+function showPoints(instance: Map, points: Coordinate[]) {
   if (!points.length) return;
   const box = new LngLatBounds();
   for (const point of points) box.extend(coordinates(point));
@@ -56,6 +65,7 @@ export default function TrailMap({
   tracking,
   onTrack,
   onPick,
+  liveTeams,
 }: {
   points: MapPoint[];
   active?: number;
@@ -64,15 +74,18 @@ export default function TrailMap({
   tracking?: boolean;
   onTrack?: () => void;
   onPick?: (coordinate: Coordinate) => void;
+  liveTeams?: LiveTeamPoint[];
 }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<Map | null>(null);
   const marker = useRef<Marker | null>(null);
+  const teamMarkers = useRef(new globalThis.Map<string, Marker>());
   const fit = useRef(false);
   const [ready, setReady] = useState(false);
   const [impaired, setImpaired] = useState(false);
   const [following, setFollowing] = useState(true);
   const centered = useRef(false);
+  const fitLive = useRef(false);
   const picker = useRef(onPick);
 
   useEffect(() => {
@@ -142,6 +155,8 @@ export default function TrailMap({
       picker.current?.({ latitude: lngLat.lat, longitude: lngLat.wrap().lng }),
     );
     return () => {
+      for (const pin of teamMarkers.current.values()) pin.remove();
+      teamMarkers.current.clear();
       instance.remove();
       map.current = null;
       marker.current = null;
@@ -166,6 +181,46 @@ export default function TrailMap({
     });
     return () => markers.forEach((pin) => pin.remove());
   }, [ready, points, active, visited]);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !ready || !liveTeams) return;
+    const pins = teamMarkers.current;
+    const visible = new Set(liveTeams.map(({ teamId }) => teamId));
+    for (const [id, pin] of pins) {
+      if (!visible.has(id)) {
+        pin.remove();
+        pins.delete(id);
+      }
+    }
+    for (const team of liveTeams) {
+      let pin = pins.get(team.teamId);
+      if (!pin) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        pin = new Marker({ element: button })
+          .setLngLat(coordinates(team))
+          .setPopup(new Popup({ offset: 20, focusAfterOpen: false }))
+          .addTo(instance);
+        pins.set(team.teamId, pin);
+      } else {
+        pin.setLngLat(coordinates(team));
+      }
+      const button = pin.getElement();
+      button.classList.add('trail-group-marker');
+      button.classList.toggle('trail-group-stale', team.stale);
+      button.textContent = String(team.number);
+      const label = `${team.name} · ${team.target} · ${team.lastUpdate}`;
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      const popup = pin.getPopup();
+      if (popup.getElement()?.textContent !== label) popup.setText(label);
+    }
+    if (liveTeams.length > 0 && !fitLive.current) {
+      showPoints(instance, liveTeams);
+      fitLive.current = true;
+    }
+  }, [ready, liveTeams]);
 
   useEffect(() => {
     const instance = map.current;
@@ -230,8 +285,24 @@ export default function TrailMap({
         <div
           ref={container}
           className="trail-map"
-          aria-label="Peta pos Jejak Pesan Terpisah"
+          aria-label={
+            liveTeams ? 'Peta posisi kelompok' : 'Peta pos Jejak Pesan Terpisah'
+          }
         />
+        {ready && !!liveTeams?.length && (
+          <div className="trail-map-actions">
+            <button
+              type="button"
+              aria-label="Lihat semua kelompok"
+              title="Lihat semua kelompok"
+              onClick={() => {
+                if (map.current) showPoints(map.current, liveTeams);
+              }}
+            >
+              <MapPinned size={20} aria-hidden="true" />
+            </button>
+          </div>
+        )}
         {ready && tracking !== undefined && (
           <div className="trail-map-actions">
             <button
@@ -276,7 +347,9 @@ export default function TrailMap({
       )}
       {impaired && (
         <p role="status" className="muted">
-          Peta dasar belum lengkap. Ikuti daftar petunjuk pos di halaman ini.
+          {liveTeams
+            ? 'Peta dasar belum lengkap. Cek status di daftar kelompok.'
+            : 'Peta dasar belum lengkap. Ikuti daftar petunjuk pos di halaman ini.'}
         </p>
       )}
     </div>
