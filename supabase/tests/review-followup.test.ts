@@ -177,8 +177,8 @@ it('R14 enforces roster authorization, filtering, and a maximum of 20 rows', asy
       )
     ).rows[0].id;
     await db.query(
-      "insert into public.participant_private values($1,$2,'Peserta Halaman','+6281234567890','Depok',false,null,null,false,null,'2026-11-14')",
-      [p, b],
+      "insert into public.participant_private values($1,$2,'Peserta Halaman','+6281234567890','Depok',false,null,null,false,null,'2026-11-14',$3)",
+      [p, b, i < 21 ? 'Cabang Depok' : i === 21 ? 'Cabang Mlati' : null],
     );
   }
   await expect(
@@ -211,6 +211,31 @@ it('R14 enforces roster authorization, filtering, and a maximum of 20 rows', asy
     new Set([...first.participants, ...next.participants].map((p) => p.id))
       .size,
   ).toBe(25);
+  expect(first.branchOptions).toEqual(['Cabang Depok', 'Cabang Mlati']);
+  const forBranch = (page: number, branch: string, status = 'all') =>
+    rpc(admin, 'get_staff_dashboard_page', [
+      b,
+      page,
+      '',
+      status,
+      'all',
+      false,
+      branch,
+    ]);
+  const depok = await forBranch(0, 'cabang depok');
+  expect(depok.filteredTotal).toBe(21);
+  expect(depok.participants).toHaveLength(20);
+  expect((await forBranch(1, 'Cabang Depok')).participants).toHaveLength(1);
+  expect((await forBranch(0, 'Cabang Mlati')).participants[0].branchName).toBe(
+    'Cabang Mlati',
+  );
+  expect((await forBranch(0, '')).filteredTotal).toBe(3);
+  expect(
+    (await forBranch(0, '', 'checked_in')).participants.map((p) => p.id),
+  ).toEqual([pb]);
+  await expect(
+    rpc(user, 'get_staff_dashboard_page', [b, 0, '', 'all', 'all', false, '']),
+  ).rejects.toThrow('FORBIDDEN');
 });
 it('R04 allows approval after global closure but rejects impossible revision requests', async () => {
   const team = (

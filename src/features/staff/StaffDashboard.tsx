@@ -279,15 +279,25 @@ export function Dashboard({
   const [search, setSearch] = useState(''),
     [filter, setFilter] = useState('all'),
     [teamFilter, setTeamFilter] = useState('all'),
+    [branchFilter, setBranchFilter] = useState<string | null>(null),
     [page, setPage] = useState(0);
   const query = useQuery({
-    queryKey: [...queryKey, page, search, filter, teamFilter, tab === 'teams'],
+    queryKey: [
+      ...queryKey,
+      page,
+      search,
+      filter,
+      teamFilter,
+      branchFilter,
+      tab === 'teams',
+    ],
     queryFn: () =>
       loadDashboard(eventId, {
         page,
         search,
         status: filter,
         team: teamFilter,
+        branch: branchFilter,
         members: tab === 'teams',
       }),
     refetchInterval: 30000,
@@ -348,7 +358,7 @@ export function Dashboard({
   useEffect(() => {
     setPage(0);
     setSelectedId(null);
-  }, [search, filter, teamFilter]);
+  }, [search, filter, teamFilter, branchFilter]);
   if (query.isPending)
     return (
       <div className="staff-gate" role="status">
@@ -375,15 +385,33 @@ export function Dashboard({
     data.stats?.unassigned ??
     data.participants.filter((p) => p.status !== 'inactive' && !p.teamId)
       .length;
-  const list = data.participants.filter(
-    (p) =>
-      (filter === 'all' || p.status === filter) &&
-      (teamFilter === 'all' ||
-        (teamFilter === 'none' ? !p.teamId : p.teamId === teamFilter)) &&
-      [p.fullName, p.nickname, p.phone, p.origin, p.branchName ?? ''].some(
-        (v) => v.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
+  const branchOptions =
+    data.branchOptions ??
+    Array.from(
+      new Set(
+        data.participants.flatMap(({ branchName }) =>
+          branchName?.trim() ? [branchName.trim()] : [],
+        ),
       ),
-  );
+    ).sort((a, b) => a.localeCompare(b, 'id'));
+  const branchValues =
+    branchFilter && !branchOptions.includes(branchFilter)
+      ? [...branchOptions, branchFilter]
+      : branchOptions;
+  const list = data.stats
+    ? data.participants
+    : data.participants.filter(
+        (p) =>
+          (filter === 'all' || p.status === filter) &&
+          (teamFilter === 'all' ||
+            (teamFilter === 'none' ? !p.teamId : p.teamId === teamFilter)) &&
+          (branchFilter === null ||
+            (p.branchName?.trim() ?? '').toLowerCase() ===
+              branchFilter.toLowerCase()) &&
+          [p.fullName, p.nickname, p.phone, p.origin, p.branchName ?? ''].some(
+            (v) => v.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
+          ),
+      );
   const pageCount = Math.max(
       1,
       Math.ceil((data.filteredTotal ?? list.length) / 20),
@@ -709,7 +737,30 @@ export function Dashboard({
                 </option>
               ))}
             </select>
-            {(search || filter !== 'all' || teamFilter !== 'all') && (
+            <select
+              aria-label="Filter asal cabang"
+              value={branchFilter === null ? 'all' : `branch:${branchFilter}`}
+              onChange={(event) => {
+                const value = event.target.value;
+                setBranchFilter(
+                  value === 'all' ? null : value.slice('branch:'.length),
+                );
+                setPage(0);
+                setSelectedId(null);
+              }}
+            >
+              <option value="all">Semua asal cabang</option>
+              {branchValues.map((branch) => (
+                <option key={branch} value={`branch:${branch}`}>
+                  {branch}
+                </option>
+              ))}
+              <option value="branch:">Belum diisi</option>
+            </select>
+            {(search ||
+              filter !== 'all' ||
+              teamFilter !== 'all' ||
+              branchFilter !== null) && (
               <button
                 type="button"
                 className="secondary"
@@ -717,6 +768,7 @@ export function Dashboard({
                   setSearch('');
                   setFilter('all');
                   setTeamFilter('all');
+                  setBranchFilter(null);
                 }}
               >
                 Hapus filter

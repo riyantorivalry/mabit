@@ -701,7 +701,7 @@ td small {
   }
   .roster-toolbar select {
     max-width: 100%;
-    flex: 1;
+    flex: 1 1 calc(50% - 5px);
     min-width: 0;
   }
   .search-input {

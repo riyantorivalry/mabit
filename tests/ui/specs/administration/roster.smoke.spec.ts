@@ -3,6 +3,43 @@ import { arrangeRoster } from '../../support/roster';
 import { loginStaff } from '../../pages/staff.page';
 import { writeFile } from 'node:fs/promises';
 
+test('ROSTER-branch filters across pages and finds participants without a branch', async ({
+  page,
+  scene,
+}) => {
+  const roster = arrangeRoster(scene, 23);
+  for (const participant of roster.participants.slice(0, 21))
+    participant.branchName = 'Cabang Depok';
+  roster.participants[22].branchName = 'Cabang Mlati';
+  await scene.authenticate('staff');
+  await page.goto('/e/ui-smoke/staff');
+
+  const branch = page.getByRole('combobox', { name: 'Filter asal cabang' });
+  await expect(
+    branch.locator('option[value="branch:Cabang Mlati"]'),
+  ).toHaveText('Cabang Mlati');
+  await page.getByRole('button', { name: 'Berikutnya', exact: true }).click();
+  await expect(
+    page.getByText('23 dari 23 peserta · Halaman 2 dari 2'),
+  ).toBeVisible();
+  await branch.selectOption({ label: 'Cabang Mlati' });
+  await expect(
+    page.getByText('1 dari 23 peserta · Halaman 1 dari 1'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('row').filter({ hasText: 'Peserta Misi UI 23' }),
+  ).toBeVisible();
+  await branch.selectOption({ label: 'Belum diisi' });
+  await expect(
+    page.getByRole('row').filter({ hasText: 'Peserta Misi UI 22' }),
+  ).toContainText('Belum diisi');
+  await page.getByRole('button', { name: 'Hapus filter', exact: true }).click();
+  await expect(branch).toHaveValue('all');
+  await expect(
+    page.getByText('23 dari 23 peserta · Halaman 1 dari 2'),
+  ).toBeVisible();
+});
+
 for (const entry of ['restored session', 'password login']) {
   test(`ROSTER-open-${entry} activates participant Detail without forced input`, async ({
     page,

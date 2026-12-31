@@ -46,6 +46,7 @@ const dashboardSchema = z.object({
     .object({ total: z.number(), checked: z.number(), unassigned: z.number() })
     .optional(),
   filteredTotal: z.number().optional(),
+  branchOptions: z.array(z.string()).optional(),
   rosterVersion: z.number(),
   participants: z.array(participantSchema),
   teams: z.array(teamSchema),
@@ -110,6 +111,7 @@ export async function loadDashboard(
     search: string;
     status: string;
     team: string;
+    branch: string | null;
     members: boolean;
   },
 ) {
@@ -126,6 +128,7 @@ export async function loadDashboard(
             p_status: options.status,
             p_team: options.team,
             p_members: options.members,
+            p_branch: options.branch,
           }
         : {}),
     },

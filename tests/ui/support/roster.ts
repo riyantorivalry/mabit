@@ -46,11 +46,15 @@ export function arrangeRoster(scene: Scene, count = 1) {
           (body.p_team === 'none'
             ? !participant.teamId
             : participant.teamId === body.p_team)) &&
+        (body.p_branch == null ||
+          (participant.branchName?.trim() ?? '').toLowerCase() ===
+            String(body.p_branch).toLowerCase()) &&
         [
           participant.fullName,
           participant.nickname,
           participant.phone,
           participant.origin,
+          participant.branchName ?? '',
         ].some((text) =>
           text
             .toLowerCase()
@@ -63,6 +67,13 @@ export function arrangeRoster(scene: Scene, count = 1) {
         ? filtered
         : filtered.slice(body.p_page * 20, (body.p_page + 1) * 20),
       filteredTotal: filtered.length,
+      branchOptions: Array.from(
+        new Set(
+          roster.participants.flatMap(({ branchName }) =>
+            branchName ? [branchName] : [],
+          ),
+        ),
+      ).sort(),
       stats: {
         total: roster.participants.length,
         checked: roster.participants.filter((p) => p.status === 'checked_in')
