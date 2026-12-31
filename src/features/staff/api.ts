@@ -9,6 +9,74 @@ export const staffClient =
         auth: { storageKey: 'jejak-sahabat-staff-auth' },
       })
     : null;
+
+export async function changeStaffPassword(
+  userId: string,
+  currentPassword: string,
+  password: string,
+) {
+  if (!staffClient || !url || !key) throw Error('Aplikasi belum terhubung.');
+  const {
+    data: { session },
+  } = await staffClient.auth.getSession();
+  const user = session?.user;
+  if (!user || user.id !== userId || user.is_anonymous)
+    throw Error('Masuk kembali ke akun panitia, ya.');
+  const identifier = user.email
+    ? { email: user.email }
+    : user.phone
+      ? { phone: user.phone }
+      : null;
+  if (!identifier) throw Error('Akun ini belum punya email atau nomor HP.');
+
+  // Update only the short-lived session verified with the current password.
+  const verifier = createClient(url, key, {
+    auth: {
+      storageKey: 'jejak-sahabat-password-verification',
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+  let adopted = false;
+  try {
+    const { data, error } = await verifier.auth.signInWithPassword({
+      ...identifier,
+      password: currentPassword,
+    });
+    if (error?.code === 'invalid_credentials')
+      throw Error('Kata sandi saat ini belum cocok.');
+    if (error || !data.session || data.user?.id !== userId)
+      throw Error('Kata sandi saat ini belum bisa diperiksa. Coba lagi, ya.');
+    const update = await verifier.auth.updateUser({
+      current_password: currentPassword,
+      password,
+    });
+    if (update.error?.code === 'weak_password')
+      throw Error('Pilih kata sandi baru yang lebih kuat, ya.');
+    if (update.error?.code === 'same_password')
+      throw Error('Pilih kata sandi yang berbeda dari kata sandi saat ini.');
+    if (update.error)
+      throw Error('Kata sandi belum bisa diubah. Coba lagi, ya.');
+
+    try {
+      const active = await staffClient.auth.getSession();
+      if (active.data.session?.user.id === userId) {
+        const renewed = await staffClient.auth.setSession({
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token,
+        });
+        adopted = !renewed.error;
+      }
+    } catch {
+      // The password changed successfully even if this tab cannot renew its session.
+    }
+    return adopted;
+  } finally {
+    if (!adopted)
+      await verifier.auth.signOut({ scope: 'local' }).catch(() => {});
+  }
+}
 export const companionNames = [
   'Abu Bakar Ash-Shiddiq',
   'Umar bin Khattab',

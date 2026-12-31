@@ -40,6 +40,7 @@ import RequiredQuizAdmin from '../quiz/RequiredQuizAdmin';
 import StaffManager from './StaffManager';
 import StaffInvitations from './StaffInvitations';
 import StaffLoginForm from './StaffLoginForm';
+import StaffPasswordSettings from './StaffPasswordSettings';
 import AgendaEditor from './AgendaEditor';
 import FeedbackAdmin from './FeedbackAdmin';
 import { FriendsPanel } from '../friends/FriendsPage';
@@ -63,17 +64,22 @@ export default function StaffDashboard({
       return;
     }
     let live = true;
+    let currentUserId: string | undefined;
     void staffClient.auth.getSession().then(({ data }) => {
       if (live) {
+        currentUserId = data.session?.user.id;
         setSession(data.session);
         setReady(true);
       }
     });
     const {
       data: { subscription },
-    } = staffClient.auth.onAuthStateChange((_event, value) => {
+    } = staffClient.auth.onAuthStateChange((authEvent, value) => {
       if (live) {
+        const sameUser = !!value && value.user.id === currentUserId;
+        currentUserId = value?.user.id;
         setSession(value);
+        if (sameUser && authEvent === 'SIGNED_IN') return;
         cache.removeQueries({ queryKey: ['staff-dashboard'] });
         cache.removeQueries({ queryKey: ['game', 'staff'] });
         cache.removeQueries({ queryKey: ['finale', 'staff'] });
@@ -250,6 +256,7 @@ const staffMenu = [
       ['invitations', 'Undangan Panitia'],
       ['agenda', 'Susunan acara'],
       ['trail-route', 'Pos Misi 5'],
+      ['account', 'Akun saya'],
     ],
   },
 ] as const;
@@ -520,7 +527,8 @@ export function Dashboard({
                 (key !== 'finale' &&
                   key !== 'agenda' &&
                   key !== 'feedback' &&
-                  key !== 'trail-route') ||
+                  key !== 'trail-route' &&
+                  key !== 'account') ||
                 game.data?.isAdmin ||
                 key === tab,
             )
@@ -603,6 +611,8 @@ export function Dashboard({
             mode="settings"
           />
         )
+      ) : tab === 'account' ? (
+        game.data?.isAdmin && <StaffPasswordSettings userId={userId} />
       ) : tab === 'quiz' ? (
         <QuizAdmin
           key={`${eventId}:${userId}`}
