@@ -9,7 +9,8 @@ for (const entry of ['restored session', 'password login']) {
     scene,
     isMobile,
   }) => {
-    arrangeRoster(scene);
+    const roster = arrangeRoster(scene);
+    roster.participants[0].branchName = 'Cabang Depok';
     if (entry === 'restored session') {
       await scene.authenticate('staff');
       await page.goto('/e/ui-smoke/staff');
@@ -21,10 +22,14 @@ for (const entry of ['restored session', 'password login']) {
         password: 'Synthetic-password-123!',
       });
     }
-    const detail = page
-      .getByRole('row')
-      .filter({ hasText: 'Peserta Misi UI 1' })
-      .getByRole('button', { name: 'Detail', exact: true });
+    const row = page.getByRole('row').filter({ hasText: 'Peserta Misi UI 1' });
+    await expect(
+      page.getByRole('columnheader', { name: 'Asal cabang', exact: true }),
+    ).toBeVisible();
+    await expect(
+      row.getByRole('cell', { name: 'Cabang Depok', exact: true }),
+    ).toBeVisible();
+    const detail = row.getByRole('button', { name: 'Detail', exact: true });
     await expect(detail).toBeVisible();
     const beforeScroll = await page.evaluate(() => ({
       innerWidth,

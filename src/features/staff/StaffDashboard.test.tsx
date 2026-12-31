@@ -87,6 +87,32 @@ afterEach(() => {
 });
 const wrap = (ui: React.ReactNode) =>
   render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+it('shows the registered branch in the roster and labels missing branch data', async () => {
+  vi.mocked(loadDashboard).mockResolvedValue({
+    ...data,
+    participants: [
+      { ...participant, branchName: 'Cabang Depok' },
+      {
+        ...participant,
+        id: '33333333-3333-4333-8333-333333333333',
+        fullName: 'Peserta Lama',
+        nickname: 'Lama',
+        branchName: null,
+      },
+    ],
+  });
+  wrap(<Dashboard eventId={eventId} userId="admin" title="Mabit" />);
+  const roster = await screen.findByRole('table');
+  expect(
+    within(roster).getByRole('columnheader', { name: 'Asal cabang' }),
+  ).toBeTruthy();
+  expect(
+    within(roster).getByRole('cell', { name: 'Cabang Depok' }),
+  ).toBeTruthy();
+  expect(
+    within(roster).getByRole('cell', { name: 'Belum diisi' }),
+  ).toBeTruthy();
+});
 it('confirms both status actions from the selected roster row', async () => {
   const user = userEvent.setup();
   vi.mocked(deactivateParticipant).mockImplementation(async () => {

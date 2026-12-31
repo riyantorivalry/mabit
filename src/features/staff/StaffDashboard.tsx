@@ -753,6 +753,7 @@ export function Dashboard({
                 <tr>
                   <th>Peserta</th>
                   <th>Kontak & asal</th>
+                  <th>Asal cabang</th>
                   <th>Kehadiran</th>
                   <th>Kelompok</th>
                   <th>
@@ -788,6 +789,7 @@ export function Dashboard({
                       <span>{p.phone}</span>
                       <small>{p.origin}</small>
                     </td>
+                    <td>{p.branchName?.trim() || 'Belum diisi'}</td>
                     <td>
                       <span
                         className={`status-pill ${p.status === 'checked_in' ? 'present' : ''}`}
