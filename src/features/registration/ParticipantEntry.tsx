@@ -38,6 +38,7 @@ import { useEventClosed } from '../EventBoundary';
 import { clearParticipantDrafts } from '../game/drafts';
 import CurrentActivity from '../CurrentActivity';
 import EventAgenda from './EventAgenda';
+import EventBrochure from './EventBrochure';
 import ParticipantNav from '../ParticipantNav';
 import Feedback from '../Feedback';
 
@@ -237,6 +238,7 @@ function RegistrationPage() {
               </button>
             )}
             {event.data && <EventAgenda event={event.data} />}
+            {event.data && <EventBrochure slug={event.data.slug} />}
             <div className="journey-card">
               <div className="journey-top">
                 <span>
@@ -376,6 +378,7 @@ function RegistrationPage() {
                   )}
                 </header>
                 {!closed && <EventAgenda event={event.data} />}
+                <EventBrochure slug={event.data.slug} />
                 {participant.data &&
                   participant.data.status !== 'inactive' &&
                   (checkedIn ||
@@ -550,6 +553,7 @@ function RegistrationPage() {
               <div className="form-content">
                 <p className="section-label">{event.data.title}</p>
                 <h1>{closed ? 'Pulihkan akses' : 'Buka tiketmu'}</h1>
+                {!showInvitation && <EventBrochure slug={event.data.slug} />}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();

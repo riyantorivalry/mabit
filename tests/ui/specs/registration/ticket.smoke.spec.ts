@@ -1,5 +1,59 @@
 import { test, expect, id } from '../../fixtures/scene';
 
+test('brochure opens inline on the Mabit invitation and participant ticket', async ({
+  page,
+  scene,
+}) => {
+  const supported = 'mabit-pemuda-mta';
+  scene.handlers.get_public_event = ({ p_slug }) => ({
+    ...scene.event,
+    slug: p_slug,
+    server_time: new Date().toISOString(),
+  });
+  await page.goto('/e/ui-smoke');
+  await expect(page.getByRole('heading', { name: /Satu malam/ })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Baca brosur', exact: true }),
+  ).toHaveCount(0);
+  await page.goto(`/e/${supported}`);
+
+  const open = page.getByRole('button', { name: 'Baca brosur', exact: true });
+  await open.click();
+  const viewer = page.getByRole('dialog', { name: 'Brosur Mabit' });
+  await expect(viewer.getByRole('img')).toHaveCount(19);
+  await expect
+    .poll(() =>
+      viewer
+        .getByRole('img')
+        .first()
+        .evaluate((img: HTMLImageElement) => img.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  const pdf = viewer.getByRole('link', { name: 'Buka PDF asli' });
+  await expect(pdf).toHaveAttribute(
+    'href',
+    '/brochures/mabit-pemuda-mta/brosur-mabit.pdf',
+  );
+  const response = await page.request.head(
+    new URL((await pdf.getAttribute('href'))!, page.url()).href,
+  );
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toContain('application/pdf');
+  await viewer.getByRole('button', { name: 'Perbesar', exact: true }).click();
+  await expect(
+    viewer.getByRole('button', { name: 'Perkecil', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await viewer.getByRole('button', { name: 'Tutup dialog' }).click();
+  await expect(open).toBeFocused();
+
+  await scene.authenticate();
+  scene.attendee!.status = 'registered';
+  scene.attendee!.checked_in_at = null;
+  await page.goto(`/e/${supported}/ticket`);
+  await open.click();
+  await expect(viewer).toBeVisible();
+});
+
 test('REC-004 reissued credentials stay visible after a delayed checked-in refresh', async ({
   page,
   scene,

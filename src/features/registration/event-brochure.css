@@ -1,0 +1,36 @@
+.story > .agenda-trigger + .brochure-trigger {
+  margin-inline-start: 8px;
+}
+.form-content:not(.ticket) > .brochure-trigger {
+  margin-bottom: 16px;
+}
+.brochure-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.brochure-controls > .secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  text-decoration: none;
+}
+.brochure-scroll {
+  overflow-x: auto;
+  border-radius: 8px;
+  background: #edf2e8;
+}
+.brochure-pages {
+  display: grid;
+  gap: 12px;
+}
+.brochure-pages.is-zoomed {
+  width: 175%;
+}
+.brochure-pages img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
